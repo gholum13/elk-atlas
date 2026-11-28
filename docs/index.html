@@ -136,6 +136,7 @@ body.hunt header{padding:8px 14px 6px;gap:6px 16px;align-items:center}body.hunt 
 .hgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px;margin-top:10px}.hgrid h3{margin:0 0 6px}
 .ok{color:#2e7d32;font-weight:700}.bad{color:#c62828;font-weight:700}
 .btn.pri{background:#1f4d3a;color:#fff;border-color:#1f4d3a}
+.msel{font:600 16px Barlow,sans-serif;min-height:42px;padding:6px 10px;border-radius:8px;border:1px solid var(--line);background:var(--chip);color:var(--ink);min-width:260px;max-width:100%}
 .next{background:#fff4e5;border-left:4px solid var(--blaze);padding:8px 12px;border-radius:6px;margin:12px 0 0}
 .sos{border:2px solid #c62828;border-radius:10px;padding:10px 12px}.sosb{background:#c62828!important;color:#fff!important;border-color:#c62828!important}
 #pMeals h4,#pExp h4{font:700 15px "Barlow Condensed",sans-serif;letter-spacing:.03em;text-transform:uppercase;color:var(--mute)}
@@ -156,7 +157,7 @@ footer{padding:16px max(3vw,14px) 30px;color:var(--mute);font-size:13px;border-t
   <div class="hbtn"><div class="seg" id="modeSw" role="group" aria-label="Mode"><button data-v="plan" aria-pressed="true">Planning</button><button data-v="hunt" aria-pressed="false">On the hunt</button></div><a class="btn huntOnlyI" href="#hunt">Hunt dashboard</a><a class="btn planOnly" id="back" href="#map-view">← Statewide map</a><a class="btn planOnly" id="cmpBtn" href="#compare">★ Compare (0)</a><a class="btn" id="planBtn" href="#plan">Plan 2027</a><a class="btn planOnly" id="tblBtn" href="#tables">Tables</a><a class="btn" href="https://cpw.state.co.us/activities/hunting/big-game/hunting-elk" target="_blank" rel="noopener" title="Colorado Parks and Wildlife elk hunting page">CPW elk ↗</a><button class="btn" id="nightBtn" aria-pressed="false" title="Red night mode for use before dawn">Night</button></div>
 </header>
 <div class="ctrl planOnly" id="ctrl">
-  <div class="grp"><span>Shade units by</span><div class="seg" id="mMetric"></div></div>
+  <div class="grp"><label for="mMetric" style="font-size:13px;color:var(--mute);font-weight:600">Shade units by</label><select id="mMetric" class="msel"></select></div>
   <div class="grp"><span>Draw year</span><div class="seg" id="mYear"></div></div>
   <div class="grp"><span>Season</span><div class="seg" id="mSeason"></div></div>
   <div class="grp"><span>Tag</span><div class="seg" id="mSex"></div></div>
@@ -327,6 +328,10 @@ const SEXES=[['MB','Bull or either'],['M','Bull'],['E','Either sex'],['F','Cow']
 const LOWBETTER={press:1,drive:1,spress:1};
 const save=()=>{try{localStorage.setItem('elkAtlas',JSON.stringify(cur));localStorage.setItem('elkStars',JSON.stringify(stars))}catch(e){}};
 
+const MGRP=[['Draw and harvest',['draw','fill','succ','usucc','otc']],['Elk and hunters',['herd','press','spress','summer','wolf']],['Land and access',['pub','remote','sxs','drive']],['Conditions',['burn','snow']],['Your picks',['fit']]];
+function metricSel(){const el=$('#mMetric');const nm=Object.fromEntries(METRICS);const used=new Set(MGRP.flatMap(g=>g[1]));
+  el.innerHTML=MGRP.map(([g,ks])=>`<optgroup label="${g}">${ks.filter(k=>nm[k]).map(k=>`<option value="${k}">${nm[k]}</option>`).join('')}</optgroup>`).join('')+METRICS.filter(m=>!used.has(m[0])).map(m=>`<option value="${m[0]}">${m[1]}</option>`).join('');
+  el.value=cur.metric;el.onchange=()=>{cur.metric=el.value;refresh()}}
 function seg(el,list,key){el.innerHTML=list.map(([v,l])=>`<button data-v="${v}" aria-pressed="${cur[key]==v}">${l}</button>`).join('');
   el.onclick=e=>{const b=e.target.closest('button');if(!b)return;cur[key]=b.dataset.v;el.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x==b));refresh()}}
 
@@ -1331,7 +1336,7 @@ async function init(){
   try{setMode(localStorage.getItem('elkMode')=='hunt'?'hunt':'plan')}catch(e){}loadHunt();
   $('#modeSw').onclick=e=>{const b=e.target.closest('button');if(!b)return;setMode(b.dataset.v);const t=b.dataset.v=='hunt'?'#hunt':'#map-view';if(location.hash==t)route();else if(b.dataset.v=='hunt'||!location.hash.startsWith('#gmu-'))location.hash=t;else route()};
   initGroup();
-  seg($('#mMetric'),METRICS,'metric');seg($('#mSeason'),SEASONS,'season');seg($('#mSex'),SEXES,'sex');seg($('#mYear'),YEARS,'yr');
+  metricSel();seg($('#mSeason'),SEASONS,'season');seg($('#mSex'),SEXES,'sex');seg($('#mYear'),YEARS,'yr');
   $('#pubOnly').checked=cur.pub;$('#showCab').checked=cur.cab;
   $('#pubOnly').onchange=e=>{cur.pub=e.target.checked;refresh()};$('#showCab').onchange=e=>{cur.cab=e.target.checked;refresh()};
   $('#hcClose').onclick=closeHc;$('#hcModal').onclick=e=>{if(e.target.id=='hcModal')closeHc()};document.addEventListener('keydown',e=>{if(e.key=='Escape'&&$('#hcModal').classList.contains('on'))closeHc()});
