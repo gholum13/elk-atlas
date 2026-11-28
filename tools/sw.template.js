@@ -8,7 +8,7 @@ const CORE_CACHE = 'elk-core-' + VERSION, ASSET_CACHE = 'elk-assets', FONT_CACHE
 self.addEventListener('install', e => {
   e.waitUntil((async () => {
     const c = await caches.open(CORE_CACHE);
-    await c.addAll(CORE);
+    await c.addAll(CORE.map(u => new Request(u, { cache: 'reload' })));
     const a = await caches.open(ASSET_CACHE);
     for (const u of FIRST) { if (!(await a.match(u))) { try { const r = await fetch(u); if (r.ok) await a.put(u, r); } catch (err) {} } }
     await self.skipWaiting();
@@ -36,7 +36,7 @@ async function cacheFirst(req, name) {
 async function networkFirst(req) {
   const c = await caches.open(CORE_CACHE);
   try {
-    const res = await Promise.race([fetch(req), new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 6000))]);
+    const res = await Promise.race([fetch(req.url, { cache: 'no-cache', credentials: 'same-origin' }), new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 6000))]);
     if (res.ok) c.put(req, res.clone());
     return res;
   } catch (err) {
