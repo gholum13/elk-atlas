@@ -66,7 +66,7 @@ ol.rank b{font:700 20px "Barlow Condensed"}
 .zoom{position:absolute;right:8px;top:8px;display:flex;flex-direction:column;gap:4px}
 .zoom button{width:40px;height:40px;font-size:22px;border-radius:8px;border:1px solid #0003;background:#fff;color:#222;cursor:pointer}
 .tbar{position:absolute;left:8px;top:8px;right:56px;display:flex;flex-wrap:wrap;gap:4px;align-items:flex-start;pointer-events:none}.tbar>*{pointer-events:auto}
-.lbtn{font:600 14px Barlow,sans-serif;min-height:34px;padding:4px 10px;border-radius:8px;border:1px solid #0002;background:#fffffff0;color:#222;cursor:pointer}.lbtn[aria-expanded=true]{background:#1f4d3a;color:#fff}
+.lbtn{font:600 14px Barlow,sans-serif;min-height:34px;padding:4px 10px;border-radius:8px;border:1px solid light-dark(#0002,#3a474c);background:light-dark(#fffffff0,#22302f);color:light-dark(#222,#e8ece9);cursor:pointer}.cv .lbtn{background:#fffffff0;color:#222;border-color:#0002}.lbtn[aria-expanded=true]{background:#1f4d3a;color:#fff}
 #lyr{position:absolute;left:8px;top:50px;width:min(300px,calc(100% - 70px));max-height:calc(100% - 110px);overflow:auto;background:#fffffff7;color:#222;border-radius:10px;padding:8px 12px 10px;font-size:14px;box-shadow:0 4px 18px #0003;z-index:3}
 #lyr b{display:block;font:700 15px 'Barlow Condensed',sans-serif;letter-spacing:.03em;text-transform:uppercase;margin:8px 0 2px;color:#1f4d3a}
 #lyr label{display:flex;align-items:center;gap:8px;min-height:30px;cursor:pointer}#lyr input{width:18px;height:18px;accent-color:#1f4d3a}
@@ -93,7 +93,7 @@ th{font-size:12.5px;color:var(--mute);font-weight:600}
 td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
 tr.off td{color:var(--mute)}tr.off b{font-weight:500}
 .pill{display:inline-block;padding:0 6px;border-radius:99px;font-size:11.5px;font-weight:600;background:var(--chip);color:var(--mute)}
-.pill.ok{background:#d9eedd;color:#1d5e3a}.pill.warn{background:#fde3d2;color:#8a3a0c}
+.pill.ok{background:#d9eedd;color:#1d5e3a}.pill.warn{background:light-dark(#fde3d2,#4a2814);color:light-dark(#8a3a0c,#ffb38a)}
 .cab{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:8px;padding:8px 0;border-bottom:1px solid var(--line);font-size:14px}
 .cab i{font-style:normal;width:24px;height:24px;border-radius:50%;background:var(--blaze);color:#fff;display:grid;place-items:center;font-weight:700;font-size:12px}
 .cab a,.lnk{color:var(--forest);font-weight:600}
@@ -132,14 +132,17 @@ body.hunt .planOnly{display:none!important}.huntOnly,.huntOnlyI{display:none!imp
 body.hunt header{padding:8px 14px 6px;gap:6px 16px;align-items:center}body.hunt h1{font-size:24px}body.hunt .cv canvas{height:min(74vh,780px)}body.hunt #uSub{display:none}
 @media(max-width:600px){body.hunt header .hbtn a[href="#plan"],body.hunt header .hbtn a[href*="cpw.state"],body.hunt header .hbtn a[href="#hunt"]{display:none!important}body.hunt .uhead h2{font-size:24px}body.hunt .uhead{margin-bottom:4px}.hbar{padding:6px 10px}}
 .hbar{background:#1f4d3a14;border:1px solid var(--line);border-radius:10px;padding:8px 12px;margin-bottom:10px}
-.hcard{border:2px solid #1f4d3a;border-radius:12px;padding:12px 14px;background:var(--panel);margin-top:12px}
+.hcard{border:2px solid var(--forest);border-radius:12px;padding:12px 14px;background:var(--panel);margin-top:12px}
 .hgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px;margin-top:10px}.hgrid h3{margin:0 0 6px}
-.ok{color:#2e7d32;font-weight:700}.bad{color:#c62828;font-weight:700}
-.btn.pri{background:#1f4d3a;color:#fff;border-color:#1f4d3a}
+.ok{color:light-dark(#2e7d32,#7ad487);font-weight:700}.bad{color:light-dark(#c62828,#ff7b72);font-weight:700}
+.btn.pri{background:var(--forest);color:var(--bg);border-color:var(--forest)}
 .msel{font:600 16px Barlow,sans-serif;min-height:42px;padding:6px 10px;border-radius:8px;border:1px solid var(--line);background:var(--chip);color:var(--ink);min-width:260px;max-width:100%}
-.next{background:#fff4e5;border-left:4px solid var(--blaze);padding:8px 12px;border-radius:6px;margin:12px 0 0}
+.next{background:light-dark(#fff4e5,#33261a);border-left:4px solid var(--blaze);padding:8px 12px;border-radius:6px;margin:12px 0 0}
 .sos{border:2px solid #c62828;border-radius:10px;padding:10px 12px}.sosb{background:#c62828!important;color:#fff!important;border-color:#c62828!important}
 #pMeals h4,#pExp h4{font:700 15px "Barlow Condensed",sans-serif;letter-spacing:.03em;text-transform:uppercase;color:var(--mute)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .cv canvas{filter:brightness(.88)}}:root[data-theme=dark] .cv canvas{filter:brightness(.88)}
+html.dim{filter:brightness(.62) contrast(1.05);background:#000}
+.dispL{display:inline-flex}.dispL .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}#dispSel{font:600 15px Barlow,sans-serif;padding-right:28px;cursor:pointer;-webkit-appearance:auto;appearance:auto}
 html.night{filter:grayscale(1) invert(1) sepia(1) saturate(5) hue-rotate(-38deg) brightness(.62) contrast(1.1);background:#000}
 #field{position:absolute;left:8px;right:8px;bottom:8px;background:#fffffff7;color:#222;border-radius:10px;padding:8px 12px;font-size:14px;box-shadow:0 4px 18px #0003;display:none;z-index:3;max-height:70%;overflow:auto}
 #field .hbtn{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}#field button,#field select{font:600 14px Barlow,sans-serif;min-height:34px;padding:4px 10px;border-radius:8px;border:1px solid #0003;background:#fff;color:#222;cursor:pointer}#field button.pri{background:#1f4d3a;color:#fff}#field button.rec{background:#c62828;color:#fff}
@@ -154,7 +157,7 @@ footer{padding:16px max(3vw,14px) 30px;color:var(--mute);font-size:13px;border-t
 <header>
   <div><h1>Colorado elk unit atlas</h1>
   <p class="planOnly">Every game management unit, shaded by nonresident draw odds at 0 preference points, harvest success, public land, pressure, herd numbers, OTC tags or drive time. Click a unit for its land sheet and star units to compare.</p></div>
-  <div class="hbtn"><div class="seg" id="modeSw" role="group" aria-label="Mode"><button data-v="plan" aria-pressed="true">Planning</button><button data-v="hunt" aria-pressed="false">On the hunt</button></div><a class="btn huntOnlyI" href="#hunt">Hunt dashboard</a><a class="btn planOnly" id="back" href="#map-view">← Statewide map</a><a class="btn planOnly" id="cmpBtn" href="#compare">★ Compare (0)</a><a class="btn" id="planBtn" href="#plan">Plan 2027</a><a class="btn planOnly" id="tblBtn" href="#tables">Tables</a><a class="btn" href="https://cpw.state.co.us/activities/hunting/big-game/hunting-elk" target="_blank" rel="noopener" title="Colorado Parks and Wildlife elk hunting page">CPW elk ↗</a><button class="btn" id="nightBtn" aria-pressed="false" title="Red night mode for use before dawn">Night</button></div>
+  <div class="hbtn"><div class="seg" id="modeSw" role="group" aria-label="Mode"><button data-v="plan" aria-pressed="true">Planning</button><button data-v="hunt" aria-pressed="false">On the hunt</button></div><a class="btn huntOnlyI" href="#hunt">Hunt dashboard</a><a class="btn planOnly" id="back" href="#map-view">← Statewide map</a><a class="btn planOnly" id="cmpBtn" href="#compare">★ Compare (0)</a><a class="btn" id="planBtn" href="#plan">Plan 2027</a><a class="btn planOnly" id="tblBtn" href="#tables">Tables</a><a class="btn" href="https://cpw.state.co.us/activities/hunting/big-game/hunting-elk" target="_blank" rel="noopener" title="Colorado Parks and Wildlife elk hunting page">CPW elk ↗</a><label class="dispL"><span class="sr">Display</span><select id="dispSel" class="btn" aria-label="Display colours"><option value="auto">Display: match device</option><option value="light">Display: light</option><option value="dark">Display: dark</option><option value="dim">Display: dim (low light)</option><option value="red">Display: red (night vision)</option></select></label></div>
 </header>
 <div class="ctrl planOnly" id="ctrl">
   <div class="grp"><label for="mMetric" style="font-size:13px;color:var(--mute);font-weight:600">Shade units by</label><select id="mMetric" class="msel"></select></div>
@@ -540,7 +543,7 @@ function unitSheet(id){const g=G[id];const PV=V.id;V.id=id;show('unit');renderUn
   $('#uBars').innerHTML=order.map(i=>`<span title="${LAND[i][0]}" style="width:${v(i)*100}%;background:${LAND[i][1]}"></span>`).join('');
   $('#uBarKey').innerHTML=order.map(i=>`<span><span class="sw" style="background:${LAND[i][1]}"></span>${LAND[i][0]} ${Math.round(v(i)*100)}%</span>`).join('');
   const m=g.m,h=g.herd,T=D.terrStats[id];
-  $('#uKv').innerHTML=[['Huntable federal land',pct(g.pub)],['Best 0-pt draw ('+({avg3:'3-yr avg',avg5:'5-yr avg'}[cur.yr]||cur.yr)+')',m.draw!=null?pct(m.draw):'—'],['Harvest success',m.succ!=null?pct(m.succ):'—'],['Hunters /10 sq mi public',g.pressPub!=null?Math.round(g.pressPub):'—'],['Bulls per 100 cows',m.herd!=null?Math.round(m.herd):'—'],['Herd (post-hunt)',h?h.pop.toLocaleString():'—'],['OTC bull 2nd rifle',g.otc2?'Yes':'No'],['OTC bull 3rd rifle',g.otc3?'Yes':'No'],['Drive from Minneapolis',g.mi?g.mi.toLocaleString()+' mi · ~'+Math.round(g.chi)+' h':'—'],['Elevation (low–median–high)',T?`${(T[0]/1000).toFixed(1)}–${(T[1]/1000).toFixed(1)}–${(T[2]/1000).toFixed(1)}k ft`:'—'],['Above 9,500 ft (dark timber zone)',T?pct(T[3]):'—']].map(([a,b])=>`<div><b>${b}</b><span>${a}</span></div>`).join('');
+  $('#uKv').innerHTML=[['Huntable federal land',pct(g.pub)],['Best 0-pt draw ('+({avg3:'3-yr avg',avg5:'5-yr avg'}[cur.yr]||cur.yr)+', '+((SEASONS.find(x=>x[0]==cur.season)||[,''])[1]+', '+(SEXES.find(x=>x[0]==cur.sex)||[,''])[1]).toLowerCase()+'; set on the statewide map)',m.draw!=null?pct(m.draw):'—'],['Harvest success',m.succ!=null?pct(m.succ):'—'],['Hunters /10 sq mi public',g.pressPub!=null?Math.round(g.pressPub):'—'],['Bulls per 100 cows',m.herd!=null?Math.round(m.herd):'—'],['Herd (post-hunt)',h?h.pop.toLocaleString():'—'],['OTC bull 2nd rifle',g.otc2?'Yes':'No'],['OTC bull 3rd rifle',g.otc3?'Yes':'No'],['Drive from Minneapolis',g.mi?g.mi.toLocaleString()+' mi · ~'+Math.round(g.chi)+' h':'—'],['Elevation (low–median–high)',T?`${(T[0]/1000).toFixed(1)}–${(T[1]/1000).toFixed(1)}–${(T[2]/1000).toFixed(1)}k ft`:'—'],['Above 9,500 ft (dark timber zone)',T?pct(T[3]):'—']].map(([a,b])=>`<div><b>${b}</b><span>${a}</span></div>`).join('');
   const all=unitCodes(id,true).sort((a,b)=>(codeMatch(b)-codeMatch(a))||(b[2]=='O')-(a[2]=='O')||a[0].localeCompare(b[0]));
   $('#uCodes').innerHTML=`<tr><th>Code</th><th>Tag</th><th>Season</th><th class="n">0-pt apps</th><th class="n">Drew</th><th class="n">Min pts</th><th class="n">Success</th></tr>`+all.map(c=>{const p=c[7]>0?Math.round(c[8]/c[7]*100)+'%':(c[10]>0?'leftover':'—');
     return `<tr class="${codeMatch(c)?'':'off'}"><td><b>${esc(c[0])}</b>${c[2]!='O'?' <span class="pill">'+(TYP[c[2]]||c[2])+'</span>':''}</td><td>${sxn[c[1]]||c[1]}</td><td>${snm(c)}</td><td class="n">${c[7]}</td><td class="n">${p}</td><td class="n">${c[9]??'—'}</td><td class="n" title="${c[12]??'?'} hunters in 2025">${c[11]!=null?c[11]+'%':'—'}</td></tr>`}).join('')+(g.otc2||g.otc3?`<tr><td><b>OTC bull</b> <span class="pill ok">no draw</span></td><td>Bull</td><td>${[g.otc2?'2nd':'',g.otc3?'3rd':''].filter(Boolean).join(' & ')} rifle</td><td class="n" colspan="3">buy over the counter</td><td class="n">${g.otc2?'19%':'12%'} statewide</td></tr>`:'');
@@ -862,9 +865,11 @@ function renderPack(id){const b=$('#uPack');if(!b)return;if(!('caches' in window
 /* ---------- installed app ---------- */
 let GPS=null,GPSW=null;
 const isStandalone=()=>window.matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
-function setNight(on){document.documentElement.classList.toggle('night',on);$('#nightBtn').setAttribute('aria-pressed',on);$('#nightBtn').textContent=on?'Day':'Night';try{localStorage.setItem('elkNight',on?'1':'0')}catch(e){}}
+function setDisp(v){const r=document.documentElement;r.classList.toggle('night',v=='red');r.classList.toggle('dim',v=='dim');if(v=='auto')r.removeAttribute('data-theme');else r.dataset.theme=(v=='light'||v=='red'?'light':'dark');
+  const dk=v=='dark'||v=='dim'||v=='red'||(v=='auto'&&matchMedia('(prefers-color-scheme: dark)').matches);const tc=document.querySelector('meta[name=theme-color]');if(tc)tc.content=v=='red'?'#000000':dk?'#11171a':'#1f4d3a';
+  const sl=$('#dispSel');if(sl)sl.value=v;try{localStorage.setItem('elkDisp',v)}catch(e){}try{if(V.id!=null&&$('#unit').classList.contains('on'))drawUnit()}catch(e){}}
 function appInit(){
-  let nt=false;try{nt=localStorage.getItem('elkNight')=='1'}catch(e){}setNight(nt);$('#nightBtn').onclick=()=>setNight(!document.documentElement.classList.contains('night'));
+  let dv='auto';try{dv=localStorage.getItem('elkDisp')||(localStorage.getItem('elkNight')=='1'?'red':'auto')}catch(e){}setDisp(dv);$('#dispSel').onchange=e=>setDisp(e.target.value);
   if('serviceWorker' in navigator&&window.isSecureContext){const had=!!navigator.serviceWorker.controller;
     navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(reg=>{const chk=()=>{if(document.visibilityState=='visible')reg.update().catch(()=>{})};document.addEventListener('visibilitychange',chk);setInterval(chk,30*60e3)}).catch(e=>console.warn(e));
     navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!had||$('#updBar'))return;const d=document.createElement('div');d.id='updBar';d.style.cssText='position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:99;background:#1f4d3a;color:#fff;padding:10px 14px;border-radius:10px;box-shadow:0 4px 18px #0005;font:500 15px Barlow,sans-serif;display:flex;gap:12px;align-items:center';d.innerHTML='The atlas has been updated. <button style="font:600 15px Barlow,sans-serif;padding:6px 12px;border-radius:8px;border:0;background:#fff;color:#1f4d3a">Reload</button>';d.querySelector('button').onclick=()=>location.reload();document.body.appendChild(d)})}
@@ -1325,7 +1330,7 @@ function kml(){const pts=[...wpPts(),...exportPts()];return `<?xml version="1.0"
 function gpx(){return `<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="Colorado Elk Unit Atlas" xmlns="http://www.topografix.com/GPX/1/1">\n`+[...wpPts(),...exportPts()].map(p=>`<wpt lat="${p.lat.toFixed(5)}" lon="${p.lng.toFixed(5)}"><name>${xml(p.n)}</name><desc>${xml(p.d)}</desc></wpt>`).join('\n')+'\n</gpx>'}
 async function copyOut(t,label){$('#cpOut').value=t;if(!stars.length){$('#cpMsg').textContent='Shortlist some units first.';return}try{await navigator.clipboard.writeText(t);$('#cpMsg').textContent=label+' copied. Paste it into a text file and save it as .'+label.toLowerCase()+'.'}catch(e){$('#cpOut').select();$('#cpMsg').textContent='Copy was blocked here; the text is selected below, press Ctrl/Cmd+C.'}}
 /* ---------- routing ---------- */
-function show(v){for(const id of ['state','unit','compare','plan','tables','hunt'])$('#'+id).classList.toggle('on',id==v);$('#ctrl').style.display=v=='compare'||v=='plan'||v=='tables'||v=='hunt'?'none':'';$('#back').style.display=v=='state'?'none':'';if(v!='state')window.scrollTo(0,0)}
+function show(v){for(const id of ['state','unit','compare','plan','tables','hunt'])$('#'+id).classList.toggle('on',id==v);$('#ctrl').style.display=v=='state'?'':'none';$('#back').style.display=v=='state'?'none':'';if(v!='state')window.scrollTo(0,0)}
 function route(){const h=location.hash;const m=h.match(/^#gmu-(\d+)$/);if(m&&G[+m[1]])unitSheet(+m[1]);else if(h=='#hunt'||(isHunt()&&(h==''||h=='#'||h=='#map-view')))hunt();else if(h=='#compare')compare();else if(h=='#plan')plan();else if(h=='#tables')tables();else show('state')}
 function refresh(){metrics();drawState();save();if($('#unit').classList.contains('on'))unitSheet(V.id)}
 async function init(){
