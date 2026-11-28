@@ -54,6 +54,7 @@ self.addEventListener('fetch', e => {
   if (u.origin === location.origin && u.searchParams.has('v')) { e.respondWith(cacheFirst(req, ASSET_CACHE)); return; }
   if (u.hostname === 'fonts.googleapis.com' || u.hostname === 'fonts.gstatic.com') { e.respondWith(cacheFirst(req, FONT_CACHE)); return; }
   if (u.hostname === 'gis.blm.gov' && u.pathname.includes('/MapServer/tile/')) { e.respondWith((async () => { const hit = await caches.match(req.url, { cacheName: 'elk-tiles' }); return hit || fetch(req); })()); return; }
+  if (u.hostname === 'www.mrlc.gov' && u.pathname.includes('/wms')) { e.respondWith((async () => { const hit = await caches.match(req.url, { cacheName: 'elk-tiles' }); return hit || fetch(req); })()); return; }
   if (u.hostname === 'basemap.nationalmap.gov') { e.respondWith((async () => { const hit = await caches.match(req.url, { cacheName: 'elk-tiles' }); return hit || fetch(req); })()); return; }
   if (u.origin === location.origin) e.respondWith(networkFirst(req));
 });
