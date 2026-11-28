@@ -14,5 +14,36 @@ An installable web app for planning a Colorado elk hunt: statewide GMU map shade
 2. `python3 tools/build.py`
 3. Commit and push to `main`. GitHub Pages republishes in a minute or two; installed apps pick up the new version the next time they're opened online.
 
+## Group sharing (free Firebase)
+
+Shared picks, notes, the checklist and the trip sheet sync through a free Firebase (Spark plan) project. Until `docs/firebase-config.js` holds a config, the Group panel only shows setup instructions; everything else works without it.
+
+1. Go to https://console.firebase.google.com, choose **Create a project** (no Google Analytics needed). The free Spark plan is enough; it never bills.
+2. In **Project settings → General → Your apps**, add a **Web** app. Copy the `firebaseConfig` object it shows into `docs/firebase-config.js` as `window.FIREBASE_CONFIG = {...};`. This config is public by design; the rules below are what protect the data.
+3. **Build → Authentication → Get started → Sign-in method**: enable **Anonymous**. Under **Settings → Authorized domains**, add `gholum13.github.io`.
+4. **Build → Firestore Database → Create database** (production mode, a US region), then paste these rules under **Rules** and publish:
+
+```
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{db}/documents {
+    match /groups/{code}/members/{uid} {
+      allow read: if request.auth != null;
+      allow write: if request.auth != null && request.auth.uid == uid;
+    }
+    match /groups/{code}/items/{id} {
+      allow read, write: if request.auth != null;
+    }
+    match /groups/{code}/meta/{id} {
+      allow read, write: if request.auth != null;
+    }
+  }
+}
+```
+
+5. Run `python3 tools/build.py`, commit and push.
+
+Anyone with the 8-letter group code can read and write that group, so share the code only with your party.
+
 ## Data sources
 CPW draw recaps, harvest reports, population estimates, GMU boundaries, species activity mapping, managed properties and monthly wolf map; BLM Colorado surface management agency and GTLF routes; USFS motor vehicle use maps, trails, recreation sites and wilderness; USGS 3DEP elevation; NLCD 2021 land cover; NIFC fire perimeters; NRCS SNOTEL; Census TIGER roads; OSRM routing. Always confirm boundaries, access and regulations before hunting.
