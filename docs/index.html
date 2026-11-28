@@ -67,7 +67,7 @@ ol.rank b{font:700 20px "Barlow Condensed"}
 .zoom button{width:40px;height:40px;font-size:22px;border-radius:8px;border:1px solid #0003;background:#fff;color:#222;cursor:pointer}
 .tbar{position:absolute;left:8px;top:8px;right:56px;display:flex;flex-wrap:wrap;gap:4px;align-items:flex-start;pointer-events:none}.tbar>*{pointer-events:auto}
 .lbtn{font:600 14px Barlow,sans-serif;min-height:34px;padding:4px 10px;border-radius:8px;border:1px solid #0002;background:#fffffff0;color:#222;cursor:pointer}.lbtn[aria-expanded=true]{background:#1f4d3a;color:#fff}
-#lyr{position:absolute;left:8px;top:50px;width:min(300px,calc(100% - 70px));max-height:calc(100% - 64px);overflow:auto;background:#fffffff7;color:#222;border-radius:10px;padding:8px 12px 10px;font-size:14px;box-shadow:0 4px 18px #0003;z-index:3}
+#lyr{position:absolute;left:8px;top:50px;width:min(300px,calc(100% - 70px));max-height:calc(100% - 110px);overflow:auto;background:#fffffff7;color:#222;border-radius:10px;padding:8px 12px 10px;font-size:14px;box-shadow:0 4px 18px #0003;z-index:3}
 #lyr b{display:block;font:700 15px 'Barlow Condensed',sans-serif;letter-spacing:.03em;text-transform:uppercase;margin:8px 0 2px;color:#1f4d3a}
 #lyr label{display:flex;align-items:center;gap:8px;min-height:30px;cursor:pointer}#lyr input{width:18px;height:18px;accent-color:#1f4d3a}
 #lyr select{font:500 14px Barlow,sans-serif;padding:3px 4px;border-radius:6px;border:1px solid #0003;background:#fff;color:#222}
@@ -434,9 +434,9 @@ function drawUnit(){const cv=$('#cv');const dpr=window.devicePixelRatio||1;const
   if(veg){c.imageSmoothingEnabled=false;c.globalAlpha=.78;c.drawImage(vegCv(),X(-109.1),Y(41.05),X(-104.6)-X(-109.1),Y(36.95)-Y(41.05));c.globalAlpha=1;c.imageSmoothingEnabled=true}
   if(mode=='img'||mode=='topo')drawBaseTiles(c,mode,X,Y,l0,l1,a0,a1);
   if(mode=='land'&&OWN)drawTiles(c,ownTiles('land'),X,Y);
-  else if(!terr&&mode!='veg')for(let y=iy0;y<=iy1;y++){let x=ix0;while(x<=ix1){const v=RAS[y*450+x];let e=x;while(e+1<=ix1&&RAS[y*450+e+1]==v)e++;if(v){c.fillStyle=LAND[v][1];c.fillRect(...cell(x,e,y))}x=e+1}}
+  else if(!terr&&mode!='veg'&&mode!='img'&&mode!='topo')for(let y=iy0;y<=iy1;y++){let x=ix0;while(x<=ix1){const v=RAS[y*450+x];let e=x;while(e+1<=ix1&&RAS[y*450+e+1]==v)e++;if(v){c.fillStyle=LAND[v][1];c.fillRect(...cell(x,e,y))}x=e+1}}
   const gx0=X(-109.1),gy0=Y(41.05),gw=X(-104.6)-gx0,gh=Y(36.95)-gy0;c.imageSmoothingEnabled=true;
-  if((terr||mode=='veg'||mode=='img'||mode=='topo')&&LYR.priv){if(OWN)drawTiles(c,ownTiles('priv'),X,Y);else c.drawImage(privCv(),gx0,gy0,gw,gh)}
+  if((terr||mode=='veg')&&LYR.priv){if(OWN)drawTiles(c,ownTiles('priv'),X,Y);else c.drawImage(privCv(),gx0,gy0,gw,gh)}
   if(mode!='land'&&LYR.ll&&OWN)drawTiles(c,ownTiles('ll'),X,Y);
   // CPW access hatch
   const pat=document.createElement('canvas');pat.width=pat.height=8;const pg=pat.getContext('2d');pg.fillStyle='rgba(31,140,140,.35)';pg.fillRect(0,0,8,8);pg.strokeStyle='#0f6b6b';pg.lineWidth=1.6;pg.beginPath();pg.moveTo(0,8);pg.lineTo(8,0);pg.stroke();
@@ -529,7 +529,8 @@ function bindUnit(){const cv=$('#cv');
   lyr.querySelectorAll('[data-k]').forEach(el=>{const k=el.dataset.k;if(el.type=='checkbox')el.checked=!!LYR[k];else el.value=String(LYR[k]);
     el.onchange=()=>{LYR[k]=el.type=='checkbox'?(el.checked?1:0):+el.value;if(k=='bmin'&&LYR.bmin>LYR.bmax){LYR.bmax=LYR.bmin;$('select[data-k=bmax]').value=LYR.bmax}if(k=='bmax'&&LYR.bmax<LYR.bmin){LYR.bmin=LYR.bmax;$('select[data-k=bmin]').value=LYR.bmin}
       if((k=='bmin'||k=='bmax')&&!LYR.band){LYR.band=1;$('input[data-k=band]').checked=true}if(k=='wmi'&&!LYR.walk){LYR.walk=1;$('input[data-k=walk]').checked=true}if(k=='fyr'&&!LYR.fire){LYR.fire=1;$('input[data-k=fire]').checked=true}saveLY();legendFor();drawUnit()}});
-  $('#lyrBtn').onclick=()=>{const o=lyr.hidden;lyr.hidden=!o;$('#lyrBtn').setAttribute('aria-expanded',o)};
+  const lb=$('#lyrBtn');lb.onclick=e=>{e.stopPropagation();const o=lyr.hidden;if(o)lyr.style.top=(lb.offsetTop+lb.offsetHeight+14)+'px';lyr.hidden=!o;lb.setAttribute('aria-expanded',o)};
+  document.addEventListener('pointerdown',e=>{if(lyr.hidden||lyr.contains(e.target)||lb.contains(e.target))return;lyr.hidden=true;lb.setAttribute('aria-expanded',false)});
   const setMeas=on=>{MEAS=on;$('#zmeas').setAttribute('aria-pressed',on);cv.style.cursor=on?'crosshair':'grab';if(on){SPOT=null;lyr.hidden=true;$('#lyrBtn').setAttribute('aria-expanded',false)}updMeas();drawUnit()};
   const setPin=on=>{PIN=on;$('#zpin').setAttribute('aria-pressed',on);if(on&&MEAS)setMeas(false);cv.style.cursor=on?'crosshair':'grab';const pk=$('#pick');if(on){pk.textContent='Tap the map to drop a waypoint. Tap the flag button again when you’re done.';pk.style.display='block'}else pk.style.display='none'};
   $('#zpin').onclick=()=>setPin(!PIN);
