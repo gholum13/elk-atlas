@@ -147,7 +147,11 @@ body.homeV footer,body.homeV .modeRow,body.homeV header>div>p,body.homeV header>
 .chips{display:flex;flex-wrap:wrap;gap:6px}.chip{background:var(--chip);border:1px solid var(--line);border-radius:999px;padding:3px 6px 3px 12px;font-weight:500}.chip button{border:0;background:none;cursor:pointer;color:var(--mute)}
 .invl{font:600 15px ui-monospace,Menlo,monospace;background:var(--chip);border:1px solid var(--line);border-radius:8px;padding:10px;word-break:break-all;margin:8px 0}
 .hhead{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-top:8px}.hhead h2{margin:0}
-.hcard2{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.hn{font:700 20px "Barlow Condensed",sans-serif}
+.hcard2{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.rmc{flex-basis:100%;display:flex;flex-direction:column;gap:6px;border-top:1px solid var(--line);padding-top:10px;margin-top:4px}.btn.danger{background:#c62828;color:#fff;border-color:#c62828}.hn{font:700 20px "Barlow Condensed",sans-serif}
+.notState header>div>p.planOnly{display:none}#plan #pNext{display:none}
+.psec{border:1px solid var(--line);border-radius:12px;margin:10px 0;background:var(--panel)}.psec>summary{list-style:none;cursor:pointer;display:flex;align-items:baseline;gap:6px 14px;flex-wrap:wrap;padding:12px 40px 12px 14px;position:relative}.psec>summary::-webkit-details-marker{display:none}
+.psec>summary::after{content:"▾";position:absolute;right:14px;top:12px;font-size:18px;color:var(--mute);transition:transform .15s}.psec[open]>summary::after{transform:rotate(180deg)}
+.pst{font:700 20px "Barlow Condensed",sans-serif;color:var(--ink)}.psum{color:var(--mute);font-size:14px}.pbody{padding:0 14px 14px}.psec[open]>summary{border-bottom:1px solid var(--line);margin-bottom:10px}
 .next{background:light-dark(#fff4e5,#33261a);border-left:4px solid var(--blaze);padding:8px 12px;border-radius:6px;margin:12px 0 0}
 .sos{border:2px solid #c62828;border-radius:10px;padding:10px 12px}.sosb{background:#c62828!important;color:#fff!important;border-color:#c62828!important}
 #pMeals h4,#pExp h4{font:700 15px "Barlow Condensed",sans-serif;letter-spacing:.03em;text-transform:uppercase;color:var(--mute)}
@@ -169,7 +173,7 @@ footer{padding:16px max(3vw,14px) 30px;color:var(--mute);font-size:13px;border-t
   <div><div class="ttl"><h1 id="ttlH">Colorado elk unit atlas</h1><a class="huntChip" id="huntChip" href="#home">🏕 Hunts</a><button class="shareB" id="shareBtn" type="button" title="Copy the link to this app">🔗 Share this app</button></div>
 <div class="modeRow"><div class="modeSw" id="modeSw" role="group" aria-label="Mode"><button data-v="plan" aria-pressed="true">Planning</button><button data-v="hunt" aria-pressed="false">On the hunt</button></div></div>
   <p class="planOnly">Every game management unit, shaded by nonresident draw odds at 0 preference points, harvest success, public land, pressure, herd numbers, OTC tags or drive time. Click a unit for its land sheet and star units to compare.</p></div>
-  <div class="hbtn"><a class="btn huntOnlyI" href="#hunt">Hunt dashboard</a><a class="btn planOnly" id="back" href="#map-view">← Statewide map</a><a class="btn planOnly" id="cmpBtn" href="#compare">★ Compare (0)</a><a class="btn" id="planBtn" href="#plan">Plan 2027</a><a class="btn planOnly" id="tblBtn" href="#tables">Tables</a><a class="btn" href="https://cpw.state.co.us/activities/hunting/big-game/hunting-elk" target="_blank" rel="noopener" title="Colorado Parks and Wildlife elk hunting page">CPW elk ↗</a><label class="dispL"><span class="sr">Display</span><select id="dispSel" class="btn" aria-label="Display colours"><option value="auto">Display: match device</option><option value="light">Display: light</option><option value="dark">Display: dark</option><option value="dim">Display: dim (low light)</option><option value="red">Display: red (night vision)</option></select></label></div>
+  <div class="hbtn"><a class="btn huntOnlyI" href="#hunt">Hunt dashboard</a><a class="btn planOnly" id="back" href="#map-view">← Statewide map</a><a class="btn planOnly" id="cmpBtn" href="#compare">★ Compare (0)</a><a class="btn" id="planBtn" href="#plan">Trip plan</a><a class="btn planOnly" id="tblBtn" href="#tables">Tables</a><a class="btn" href="https://cpw.state.co.us/activities/hunting/big-game/hunting-elk" target="_blank" rel="noopener" title="Colorado Parks and Wildlife elk hunting page">CPW elk ↗</a><label class="dispL"><span class="sr">Display</span><select id="dispSel" class="btn" aria-label="Display colours"><option value="auto">Display: match device</option><option value="light">Display: light</option><option value="dark">Display: dark</option><option value="dim">Display: dim (low light)</option><option value="red">Display: red (night vision)</option></select></label></div>
 </header>
 <div class="ctrl planOnly" id="ctrl">
   <div class="grp"><label for="mMetric" style="font-size:13px;color:var(--mute);font-weight:600">Shade units by</label><select id="mMetric" class="msel"></select></div>
@@ -274,13 +278,31 @@ footer{padding:16px max(3vw,14px) 30px;color:var(--mute);font-size:13px;border-t
   </div>
 </section>
 <section id="plan" class="view"><div class="plan">
-  <div class="uhead"><h2>Planning the 2027 hunt</h2><span class="note">Fees and rules from CPW documents as of November 2026. The 2027 brochure isn’t out yet; check it when it is.</span></div>
-  <div class="kv" id="pKv"></div>
-  <div class="hbtn" style="margin-top:10px"><a class="btn" href="https://cpw.state.co.us/activities/hunting/big-game/hunting-elk" target="_blank" rel="noopener">CPW elk hunting ↗</a><a class="btn" href="https://cpw.state.co.us/rules-and-regulations" target="_blank" rel="noopener">Brochures &amp; regulations ↗</a><a class="btn" href="https://www.cpwshop.com/home.page" target="_blank" rel="noopener">Buy licenses / apply (CPWshop) ↗</a></div>
+  <div class="uhead"><h2 id="pTitle">Trip plan</h2><span class="note" id="pSub"></span></div>
   <p class="next" id="pNext"></p>
-  <h3 style="margin-top:16px">Important dates</h3>
+  <details class="psec" data-k="dates"><summary><span class="pst">Important dates</span><span class="psum" id="sum_dates"></span></summary><div class="pbody">
   <div id="pImp"></div>
-  <h3 style="margin-top:16px">Cost per hunter</h3>
+  </div></details>
+  <details class="psec" data-k="mem"><summary><span class="pst">Hunt members</span><span class="psum" id="sum_mem"></span></summary><div class="pbody">
+  <div class="grp" id="pGrp"></div>
+  <div id="pHEdit"></div>
+  </div></details>
+  <details class="psec" data-k="lodge"><summary><span class="pst">Where to stay</span><span class="psum" id="sum_lodge"></span></summary><div class="pbody">
+  <div id="pLodge"></div>
+  </div></details>
+  <details class="psec" data-k="drive"><summary><span class="pst">Getting there</span><span class="psum" id="sum_drive"></span></summary><div class="pbody">
+  <div id="pDrive"></div>
+  </div></details>
+  <details class="psec" data-k="meals"><summary><span class="pst">Meals and groceries</span><span class="psum" id="sum_meals"></span></summary><div class="pbody">
+  <div id="pMeals"></div>
+  </div></details>
+  <details class="psec" data-k="pack"><summary><span class="pst">Packing list</span><span class="psum" id="sum_pack"></span></summary><div class="pbody">
+  <div id="pPack"></div>
+  </div></details>
+  <details class="psec" data-k="exp"><summary><span class="pst">Shared expenses</span><span class="psum" id="sum_exp"></span></summary><div class="pbody">
+  <div id="pExp"></div>
+  </div></details>
+  <details class="psec" data-k="cost"><summary><span class="pst">Cost per hunter</span><span class="psum" id="sum_cost"></span></summary><div class="pbody">
   <div class="calc" id="pCalc">
     <label>Unit (sets the drive)<select id="cU"></select></label>
     <label>Hunters in the group<input id="cH" type="number" min="1" value="4"></label>
@@ -293,23 +315,16 @@ footer{padding:16px max(3vw,14px) 30px;color:var(--mute);font-size:13px;border-t
   </div>
   <div class="kv" id="pOut"></div>
   <p class="note2" id="pNote"></p>
-  <h3 style="margin-top:16px">How the 2027 draw works for you</h3>
+  </div></details>
+  <details class="psec" data-k="lic"><summary><span class="pst">Licenses and the draw</span><span class="psum" id="sum_lic"></span></summary><div class="pbody">
+  <div class="kv" id="pKv"></div>
   <ul id="pTips"></ul>
-  <h3 style="margin-top:16px">Hunt members</h3>
-  <div class="grp" id="pGrp"></div>
-  <div id="pHEdit"></div>
-  <h3 style="margin-top:20px">Where to stay</h3>
-  <div id="pLodge"></div>
-  <h3 style="margin-top:20px">Drive plan</h3>
-  <div id="pDrive"></div>
-  <h3 style="margin-top:20px">Meals and groceries</h3>
-  <div id="pMeals"></div>
-  <h3 style="margin-top:20px">Packing list</h3>
-  <div id="pPack"></div>
-  <h3 style="margin-top:20px">Shared expenses</h3>
-  <div id="pExp"></div>
-  <h3 style="margin-top:20px">Hunt log</h3>
+  <div class="hbtn" style="margin-top:10px"><a class="btn" href="https://cpw.state.co.us/activities/hunting/big-game/hunting-elk" target="_blank" rel="noopener">CPW elk hunting ↗</a><a class="btn" href="https://cpw.state.co.us/rules-and-regulations" target="_blank" rel="noopener">Brochures &amp; regulations ↗</a><a class="btn" href="https://www.cpwshop.com/home.page" target="_blank" rel="noopener">Buy licenses / apply (CPWshop) ↗</a></div>
+
+  </div></details>
+  <details class="psec" data-k="log"><summary><span class="pst">Hunt log</span><span class="psum" id="sum_log"></span></summary><div class="pbody">
   <div id="pLog"></div>
+  </div></details>
 </div></section>
 <section id="home" class="view"><div class="plan"><div id="homeBody"></div></div></section>
 <section id="hunt" class="view"><div class="plan"><div id="huntBody"></div></div></section>
@@ -959,7 +974,7 @@ async function offlineBox(){const b=$('#offBox');if(!b||!('caches' in window)){i
 
 /* ---------- 2027 plan ---------- */
 const FEE={lic:872.95,qual:105.80,hab:13.20,app:11.90};
-function plan(){show('plan');renderPlanX();setTimeout(editFlag,50);const box=$('#pKv');
+function plan(){show('plan');{const h=activeHunt();$('#pTitle').textContent=h?h.name:'Trip plan';$('#pSub').textContent='Trip plan · fees and rules from CPW documents as of November 2026; the 2027 brochure isn’t out yet.'}renderPlanX();setTimeout(editFlag,50);const box=$('#pKv');
   box.innerHTML=[['Nonresident elk license (2027)','$'+FEE.lic.toFixed(2)],['Qualifying license: NR small game','$'+FEE.qual.toFixed(2)],['Habitat stamp','$'+FEE.hab.toFixed(2)],['NR application fee per species','$'+FEE.app.toFixed(2)]].map(([a,b])=>`<div><b>${b}</b><span>${a}</span></div>`).join('');
   const sel=$('#cU');if(!sel.options.length){const ids=[...new Set([...stars,...GLIST.filter(g=>g.mi).sort((a,b)=>a.id-b.id).map(g=>g.id)])];sel.innerHTML=ids.map(i=>`<option value="${i}">GMU ${i}${stars.includes(i)?' ★':''}</option>`).join('');sel.value=String(stars[0]||(G[421]?421:ids[0]))}
   const calc=()=>{const g=G[+sel.value]||{},H=Math.max(1,+$('#cH').value||1),Vh=Math.max(1,+$('#cV').value||1),M=Math.max(5,+$('#cM').value||17),Gp=+$('#cG').value||0,N=+$('#cN').value||0,L=+$('#cL').value||0,P=+$('#cP').value||0;
@@ -1081,6 +1096,19 @@ const STARTER=[['Licenses & docs',[['Elk license (printed or in the app)','all']
  ['Kitchen & food',[['Breakfasts',''],['Trail lunches and snacks','all'],['Dinners',''],['Coffee and maker',''],['Water jugs and filter',''],['Cooking gear (if the cabin is short)','']]],
  ['Vehicles',[['Side-by-side, trailer and straps',''],['Tire chains, shovel, tow strap',''],['Spare tire and jack',''],['Extra fuel cans','']]],
  ['First aid & safety',[['Personal first-aid kit and medications','all'],['Group trauma kit',''],['Satellite messenger (inReach, Zoleo)',''],['Fire starter and emergency blanket','all'],['Water bottles or bladder','all']]]];
+function planSecInit(){let o;try{o=JSON.parse(localStorage.getItem('elkPlanOpen')||'null')}catch(e){}o=o||{dates:1};
+  document.querySelectorAll('.psec').forEach(d=>{if(d.dataset.init)return;d.dataset.init=1;d.open=!!o[d.dataset.k];d.addEventListener('toggle',()=>{let q={};try{q=JSON.parse(localStorage.getItem('elkPlanOpen')||'{}')||{}}catch(e){}q[d.dataset.k]=d.open?1:0;try{localStorage.setItem('elkPlanOpen',JSON.stringify(q))}catch(e){}})})}
+function planSums(){const set=(k,t)=>{const e=$('#sum_'+k);if(e)e.innerHTML=t};const it=allIt(),mine=myId(),ppl=people(),d=tripDates();
+  const nx=allDates().find(e=>dDays(e.d2||e.d)>=0);set('dates',nx?`Next: ${esc(nx.t.replace(/ \(.*$|,.*$/,''))} · ${Math.max(0,dDays(nx.d))} days`:'');
+  set('mem',grpOn()?Object.keys(MEMB).length+' in · '+Object.entries(MEMB).map(([id,m])=>id==FBU?'you':esc(m.name||'?')).join(', '):'Just you, on this device');
+  const lod=it.filter(i=>i.kind=='lodge');const av=lod.filter(i=>i.avail=='yes').length;set('lodge',lod.length?`${lod.length} place${lod.length>1?'s':''}${av?' · '+av+' available':''} · ${fmtD(d.lin)}–${fmtD(d.lout)}`:`Nothing picked yet · ${fmtD(d.lin)}–${fmtD(d.lout)}`);
+  const veh=it.filter(i=>i.kind=='veh');set('drive',veh.length?veh.length+' vehicle'+(veh.length>1?'s':''):'No vehicles yet');
+  const ml=it.filter(i=>i.kind=='meal'&&i.what).length,gl=it.filter(i=>i.kind=='groc'&&!i.got).length;set('meals',`${ml} meal${ml==1?'':'s'} planned${gl?' · '+gl+' groceries to buy':''}`);
+  const pk=it.filter(i=>i.kind=='pack');const pid=ppl.map(p=>p[0]);const dn=pk.filter(x=>x.who=='all'?pid.every(k=>(x.packed||{})[k]):!!(x.who&&(x.packed||{})[x.who])).length;const my=pk.filter(x=>(x.who=='all'||x.who==mine)&&!(x.packed||{})[mine]).length;
+  set('pack',pk.length?`${dn} of ${pk.length} packed${my?' · '+my+' left for you':''}`:'Empty');
+  const ex=it.filter(i=>i.kind=='exp');const tot=ex.reduce((a,e)=>a+(e.amt||0),0);set('exp',ex.length?`${money(tot)} spent`:'Nothing logged');
+  const to=$('#pOut b:last-of-type');const tt=[...document.querySelectorAll('#pOut b')].pop();set('cost',tt?'About '+tt.textContent+' each':'');
+  set('lic','Fees, points and how the draw works');const lg=it.filter(i=>i.kind=='log').length;set('log',lg?lg+' entr'+(lg==1?'y':'ies'):'No entries yet')}
 function renderPlanX(){const L=$('#pLodge'),P=$('#pPack');if(!L||!P||!D||!D.cabins)return;
   const ae=document.activeElement;if(ae&&PXC().some(c=>c.contains(ae))&&(ae.tagName=='TEXTAREA'||(ae.tagName=='INPUT'&&!['checkbox','button','date'].includes(ae.type)))){PXP=true;return}PXP=false;
   const items=allIt(),d=tripDates(),n=nightsOf(d),mine=myId(),ppl=people(),shared=grpOn();
@@ -1150,7 +1178,7 @@ function renderPlanX(){const L=$('#pLodge'),P=$('#pPack');if(!L||!P||!D||!D.cabi
   const padd=()=>{const t=$('#pText').value.trim();if(!t)return;itAdd({kind:'pack',text:t,qty:$('#pQty').value.trim(),cat:$('#pCat').value,who:$('#pWho').value,packed:{}});$('#pText').value='';$('#pQty').value='';$('#pText').focus()};
   $('#pAdd').onclick=padd;$('#pText').onkeydown=e=>{if(e.key=='Enter')padd()};
   const ps=$('#pStart');if(ps)ps.onclick=()=>{ps.disabled=true;let k=0;for(const [cat,list] of STARTER)for(const [t,w] of list)itAdd({kind:'pack',text:t,qty:'',cat,who:w,packed:{},at:Date.now()+k++})};
-  for(const f of [renderDates,renderDrive,renderMeals,renderExp,renderLog])try{f()}catch(e){console.warn(e)}
+  for(const f of [renderDates,renderDrive,renderMeals,renderExp,renderLog,planSecInit,planSums])try{f()}catch(e){console.warn(e)}
 }
 const PXC=()=>['#pLodge','#pPack','#pDrive','#pMeals','#pExp','#pLog','#pImp'].map(x=>$(x)).filter(Boolean);
 document.addEventListener('focusout',e=>{if(!PXP)return;setTimeout(()=>{const ae=document.activeElement;if(!(ae&&PXC().some(c=>c.contains(ae))))renderPlanX()},0)});
@@ -1185,15 +1213,18 @@ function icsFor(list){const z=n=>String(n).padStart(2,'0');const now=new Date().
     return `BEGIN:VEVENT\r\nUID:elk-${d}-${i}-${e.t.length}@gholum13.github.io\r\nDTSTAMP:${now}\r\n${when}\r\nSUMMARY:${('Elk: '+e.t).replace(/[,;]/g,m=>'\\'+m)}\r\n${desc?'DESCRIPTION:'+desc+'\r\n':''}BEGIN:VALARM\r\nTRIGGER:-P3D\r\nACTION:DISPLAY\r\nDESCRIPTION:Reminder\r\nEND:VALARM\r\nEND:VEVENT`}).join('\r\n');
   return `BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Colorado Elk Unit Atlas//EN\r\nCALSCALE:GREGORIAN\r\n${ev}\r\nEND:VCALENDAR\r\n`}
 function dlICS(list,name){const a=document.createElement('a');a.href='data:text/calendar;charset=utf-8,'+encodeURIComponent(icsFor(list));a.download=name;document.body.appendChild(a);a.click();a.remove()}
-function renderDates(){const B=$('#pImp');if(!B)return;const L=allDates();const nxt=L.find(e=>dDays(e.d2||e.d)>=0);
+let DEXP=false;
+function renderDates(){const B=$('#pImp');if(!B)return;const LA=allDates();const up=LA.filter(e=>dDays(e.d2||e.d)>=0);const L=DEXP?LA:up.slice(0,4);const nxt=up[0];
   const nb=$('#pNext');if(nb)nb.innerHTML=nxt?`<b>Next:</b> ${esc(nxt.t)} · ${fmtL(nxt.d)}${nxt.est?' (est.)':''} · <b>${Math.max(0,dDays(nxt.d))} days</b>`:'';
   B.innerHTML=`<div>${L.map((e,i)=>{const dd=dDays(e.d),past=dDays(e.d2||e.d)<0;return `<div class="drow" style="${past?'opacity:.45':''}"><div class="dd">${e.key?'<b>':''}${fmtL(e.d)}${e.d2?' – '+new Date(e.d2+'T12:00:00').toLocaleDateString('en-US',{month:'short',day:'numeric'}):''}${e.key?'</b>':''}<br><span class="note">${e.own?'Added by '+esc(e.who||'you'):e.est==1?'Estimated from 2026':e.est==2?'Announced by CPW':'Set by CPW regulation'} · ${past?'done':dd<=0?'now':dd+' days'}</span></div><div class="dt">${e.key?'<b>':''}${esc(e.t)}${e.key?'</b>':''}${e.note?`<div class="note">${esc(e.note)}</div>`:''}</div><div class="da"><button class="lbtn" data-ics="${i}" title="Add to your calendar" aria-label="Add to calendar">📅</button>${e.own?`<button class="lbtn" data-ddel="${esc(e.id)}" aria-label="Delete date">✕</button>`:''}</div></div>`}).join('')}</div>
-  <div class="hbtn"><button class="btn" id="icsAll">Add all to my calendar (.ics)</button><input type="date" id="dD" style="${INP}"><input id="dT" maxlength="80" placeholder="Add your own date, e.g. Cabin deposit due" style="${INP};flex:1;min-width:200px"><button class="btn" id="dAdd">Add</button></div>
-  <p class="note">“Estimated from 2026” dates follow CPW’s 2026 schedule; CPW announces the 2027 dates with the brochure, and this list will be updated then. Season dates are already set in CPW’s regulations. Calendar files include a reminder 3 days before.</p>`;
+  <div class="hbtn"><button class="btn" id="dExp">${DEXP?'Show fewer':`Show all ${LA.length} dates`}</button><button class="btn" id="icsAll">📅 Add all to my calendar</button></div>
+  ${DEXP?`<div class="hbtn"><input type="date" id="dD" style="${INP}"><input id="dT" maxlength="80" placeholder="Add your own date, e.g. Cabin deposit due" style="${INP};flex:1;min-width:200px"><button class="btn" id="dAdd">Add</button></div>
+  <p class="note">“Estimated from 2026” dates follow CPW’s 2026 schedule and will be updated when the 2027 brochure is out. Season dates are already set in CPW’s regulations. Calendar files include a reminder 3 days before.</p>`:''}`;
+  $('#dExp').onclick=()=>{DEXP=!DEXP;renderDates()};
   B.querySelectorAll('[data-ics]').forEach(b=>b.onclick=()=>{const e=L[+b.dataset.ics];dlICS([e],'elk-'+e.d+'.ics')});
   B.querySelectorAll('[data-ddel]').forEach(b=>b.onclick=()=>itDel(b.dataset.ddel));
-  $('#icsAll').onclick=()=>dlICS(L.filter(e=>dDays(e.d2||e.d)>=0),'elk-2027-dates.ics');
-  $('#dAdd').onclick=()=>{const d=$('#dD').value,t=$('#dT').value.trim();if(!d||!t)return;itAdd({kind:'date',d,t})}}
+  $('#icsAll').onclick=()=>dlICS(up,'elk-2027-dates.ics');
+  if($('#dAdd'))$('#dAdd').onclick=()=>{const d=$('#dD').value,t=$('#dT').value.trim();if(!d||!t)return;itAdd({kind:'date',d,t})}}
 /* drive plan */
 function renderDrive(){const B=$('#pDrive');if(!B)return;const ppl=people(),items=allIt(),mine=myId();
   const lod=items.filter(i=>i.kind=='lodge'&&i.lat!=null);const dest=tripMeta('dest','');
@@ -1628,6 +1659,7 @@ function renderHome(){const B=$('#homeBody');const hs=huntList().sort((a,b)=>(b.
         await Promise.all([fs.setDoc(fs.doc(db,base+'/meta/hunt'),{name,state,invited:P,createdBy:me,created:Date.now(),v:1}),fs.setDoc(fs.doc(db,base+'/members/'+uid),{name:me,stars:[],at:Date.now()},{merge:true})]);
         const a=huntList();a.push({id:code,code,name,state,me,at:Date.now(),owner:true});saveHunts(a);HOMEV='created:'+code;renderHome()}
       catch(e){$('#nhGo').disabled=false;$('#nhMsg').textContent='Couldn’t create the hunt'+(navigator.onLine?'':' (you’re offline; a connection is needed to create one)')+': '+(e.message||e)}};return}
+  if(HOMEV.startsWith('edit:')){homeEdit(B,HOMEV.slice(5));return}
   if(HOMEV.startsWith('created:')){const h=huntList().find(x=>x.id==HOMEV.slice(8));B.innerHTML=`<div class="lcard hform"><h2>“${esc(h.name)}” is ready</h2><p>Send this invite link to your hunting partners. They open it, pick their name, and they’re in.</p>
     <div class="invl">${esc(inviteUrl(h.code))}</div><p class="note">Or they can choose “Join a hunt” and type the code <b>${esc(h.code)}</b>. Anyone with the link can join, so only send it to your party.</p>
     <div class="hbtn"><button class="btn" id="hcS">${navigator.share?'Send invite':'Copy invite'}</button><button class="btn pri" id="hcO">Open the hunt</button></div></div>`;
@@ -1651,16 +1683,43 @@ function renderHome(){const B=$('#homeBody');const hs=huntList().sort((a,b)=>(b.
       catch(e){$('#jhMsg').textContent='Couldn’t join: '+(e.message||e)}};return}
   B.innerHTML=`<div class="hhead"><h2>Your hunts</h2><div class="hbtn" style="margin:0"><button class="btn pri" id="hNew">+ New hunt</button><button class="btn" id="hJoin">Join a hunt</button></div></div>
     ${hs.length?hs.map(h=>`<div class="lcard hcard2" data-id="${esc(h.id)}"><div style="flex:1;min-width:0"><div class="hn">${esc(h.name)}${h.id==act?' <span class="pill">current</span>':''}</div><div class="note">${esc((STATES[h.state]||{}).name||h.state)} · ${h.solo?'just you, on this device':'you’re '+esc(h.me||'')}<span class="hm" data-m="${esc(h.code||'')}"></span></div></div>
-      <div class="hbtn" style="margin:0"><button class="btn pri" data-open="${esc(h.id)}">Open</button>${h.code?`<button class="btn" data-ed="${esc(h.id)}">Edit</button><button class="btn" data-inv="${esc(h.id)}">Invite</button>`:''}<button class="lbtn" data-rm="${esc(h.id)}" title="Remove from this device">✕</button></div></div>`).join(''):'<p class="note">No hunts yet. Start one and invite your partners, or join one with the invite link or code you were sent.</p>'}
+      <div class="hbtn" style="margin:0"><button class="btn pri" data-open="${esc(h.id)}">Open</button><button class="btn" data-ed="${esc(h.id)}">Edit</button>${h.code?`<button class="btn" data-inv="${esc(h.id)}">Invite</button>`:''}<button class="lbtn" data-rm="${esc(h.id)}" title="${h.code?'Leave this hunt':'Delete this plan'}" aria-label="${h.code?'Leave this hunt':'Delete this plan'}">✕</button></div>${RMID==h.id?`<div class="rmc"><b>${h.code?`Leave “${esc(h.name)}”?`:`Delete “${esc(h.name)}”?`}</b><span class="note">${h.code?'It’s removed from this device and your stars, notes and waypoints leave the group plan. Everyone else keeps the hunt, and you can rejoin with the invite link.':'Its stars, notes, waypoints and plan on this device are deleted. This can’t be undone.'}</span><div class="hbtn" style="margin:0"><button class="btn danger" data-rmy="${esc(h.id)}">${h.code?'Leave hunt':'Delete'}</button><button class="btn" data-rmn="1">Cancel</button></div></div>`:''}</div>`).join(''):'<p class="note">No hunts yet. Start one and invite your partners, or join one with the invite link or code you were sent.</p>'}
     <p class="note" style="margin-top:14px">Hunts you’re invited to show up here once you open the invite link on this device. Your list lives on this device; join the same hunt on your phone and laptop to have it on both.</p>
     <h3 style="margin-top:18px">Just looking around?</h3><div class="hbtn">${Object.entries(STATES).filter(([,v])=>v.ready).map(([k,v])=>`<button class="btn" data-browse="${k}">Explore ${v.name}</button>`).join('')}</div>`;
   $('#hNew').onclick=()=>{HOMEV='new';renderHome()};$('#hJoin').onclick=()=>{HOMEV='join';renderHome()};
   B.querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>openHunt(b.dataset.open));
-  B.querySelectorAll('[data-ed]').forEach(b=>b.onclick=()=>{try{sessionStorage.setItem('elkEditHunt','1')}catch(e){}if(activeId()==b.dataset.ed){location.hash='#plan'}else openHunt(b.dataset.ed,'#plan')});
+  B.querySelectorAll('[data-ed]').forEach(b=>b.onclick=()=>{RMID=null;HOMEV='edit:'+b.dataset.ed;renderHome();window.scrollTo(0,0)});
+  B.querySelectorAll('[data-rmy]').forEach(b=>b.onclick=()=>homeRemove(b.dataset.rmy));B.querySelectorAll('[data-rmn]').forEach(b=>b.onclick=()=>{RMID=null;renderHome()});
   B.querySelectorAll('[data-inv]').forEach(b=>b.onclick=()=>shareInvite(huntList().find(h=>h.id==b.dataset.inv),b));
-  B.querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{const h=huntList().find(x=>x.id==b.dataset.rm);if(confirm(`Remove “${h.name}” from this device?${h.code?' You can rejoin later with the invite link; the group keeps its shared plan.':' Its stars, notes and waypoints on this device will be deleted.'}`)){forgetHunt(h.id);renderHome()}});
+  B.querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{RMID=RMID==b.dataset.rm?null:b.dataset.rm;renderHome()});
   B.querySelectorAll('[data-browse]').forEach(b=>b.onclick=()=>{const id='solo-'+b.dataset.browse;if(!huntList().some(h=>h.id==id)){const a=huntList();a.push({id,name:'My '+STATES[b.dataset.browse].name+' plan',state:b.dataset.browse,solo:true,at:Date.now()});saveHunts(a)}openHunt(id,'#map-view')});
-  fbCore().then(async({fs,db})=>{for(const h of hs){if(!h.code)continue;try{const ms=await fs.getDocs(fs.collection(db,'groups/'+h.code+'/members'));const n=[];ms.forEach(x=>n.push(x.data().name||'?'));const el=B.querySelector(`.hm[data-m="${h.code}"]`);if(el)el.textContent=' · '+n.join(', ')}catch(e){}}}).catch(()=>{})}
+  fbCore().then(async({fs,db})=>{for(const h of hs){if(!h.code)continue;try{const md=await fs.getDoc(fs.doc(db,'groups/'+h.code+'/meta/hunt'));const rm=new Set((md.exists()&&md.data().removed)||[]);if(md.exists()&&md.data().name&&md.data().name!=h.name){const a=huntList(),x=a.find(q=>q.id==h.id);if(x){x.name=md.data().name;saveHunts(a);const hn=B.querySelector(`.hcard2[data-id="${h.id}"] .hn`);if(hn)hn.firstChild.textContent=x.name}}const ms=await fs.getDocs(fs.collection(db,'groups/'+h.code+'/members'));const n=[];ms.forEach(x=>{if(!rm.has(x.id))n.push(x.data().name||'?')});const el=B.querySelector(`.hm[data-m="${h.code}"]`);if(el)el.textContent=' · '+n.join(', ')}catch(e){}}}).catch(()=>{})}
+let RMID=null;
+async function homeEdit(B,id){const h=huntList().find(x=>x.id==id);if(!h){HOMEV='list';return renderHome()}
+  const back=()=>{HOMEV='list';renderHome()};
+  if(h.solo){B.innerHTML=`<div class="lcard hform"><h2>Edit plan</h2><label>Name<input id="heN" maxlength="50" value="${esc(h.name)}" style="${INP}"></label><p class="note">This is a personal plan on this device. To plan with partners, start a new hunt and invite them.</p><div class="hbtn"><button class="btn pri" id="heS">Save</button><button class="btn" id="heC">Cancel</button></div></div>`;
+    $('#heC').onclick=back;$('#heS').onclick=()=>{const n=$('#heN').value.trim();if(!n)return;const a=huntList(),x=a.find(q=>q.id==id);x.name=n;saveHunts(a);back()};return}
+  B.innerHTML='<div class="lcard hform"><p class="note">Loading the hunt…</p></div>';
+  let fs,db,uid,meta,mem=[];try{({fs,db,uid}=await fbCore());const d=await fs.getDoc(fs.doc(db,'groups/'+h.code+'/meta/hunt'));meta=d.exists()?d.data():{name:h.name,state:h.state||'CO',invited:[]};const ms=await fs.getDocs(fs.collection(db,'groups/'+h.code+'/members'));const rm=new Set(meta.removed||[]);ms.forEach(x=>{if(!rm.has(x.id))mem.push([x.id,x.data().name||'Someone'])})}
+  catch(e){B.innerHTML=`<div class="lcard hform"><h2>Edit hunt</h2><p class="note">Couldn’t reach the hunt${navigator.onLine?'':' (you’re offline)'}. Editing needs a connection.</p><div class="hbtn"><button class="btn" id="heC">Back</button></div></div>`;$('#heC').onclick=back;return}
+  mem.sort((a,b)=>a[0]==uid?-1:b[0]==uid?1:a[1].localeCompare(b[1]));let inv=(meta.invited||[]).filter(n=>!mem.some(m=>m[1]==n));const rmv=new Set();
+  const draw=()=>{B.innerHTML=`<div class="lcard hform"><h2>Edit hunt</h2>
+    <label>Hunt name<input id="heN" maxlength="50" value="${esc($('#heN')?$('#heN').value:meta.name||h.name)}" style="${INP}"></label>
+    <div><b>In the hunt</b>${mem.map(([i,n])=>`<div class="prow"><span style="flex:1;${rmv.has(i)?'opacity:.45;text-decoration:line-through':''}">${esc(n)}${i==uid?' <span class="note">(you)</span>':''}</span>${i==uid?'':`<button class="lbtn" data-rm="${esc(i)}">${rmv.has(i)?'Undo':'Remove'}</button>`}</div>`).join('')||'<p class="note">Nobody yet.</p>'}</div>
+    <div style="margin-top:10px"><b>Invited, not joined yet</b><div class="chips" style="margin-top:4px">${inv.length?inv.map(n=>`<span class="chip">${esc(n)} <button data-ri="${esc(n)}" aria-label="Remove ${esc(n)}">✕</button></span>`).join(''):'<span class="note">Nobody waiting.</span>'}</div>
+      <div class="hbtn" style="margin:6px 0 0"><input id="heP" maxlength="30" placeholder="Add a partner’s name" style="${INP};flex:1;min-width:160px"><button class="btn" id="hePA" type="button">Add</button></div></div>
+    <p class="note">New people still need the invite link. Removing someone takes them out of the group’s picks and plan and closes the hunt on their devices; the link stays the same, so they could rejoin with it.</p>
+    <div class="hbtn"><button class="btn pri" id="heS">Save changes</button><button class="btn" id="heInv">Send invite link</button><button class="btn" id="heC">Cancel</button></div><p class="note" id="heMsg"></p></div>`;
+    const addP=()=>{const n=$('#heP').value.trim();if(n&&!inv.includes(n)&&!mem.some(m=>m[1]==n)){inv.push(n);draw();$('#heP').focus()}else $('#heP').value=''};
+    $('#hePA').onclick=addP;$('#heP').onkeydown=e=>{if(e.key=='Enter'){e.preventDefault();addP()}};
+    B.querySelectorAll('[data-ri]').forEach(b=>b.onclick=()=>{inv=inv.filter(n=>n!=b.dataset.ri);draw()});
+    B.querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{const i=b.dataset.rm;rmv.has(i)?rmv.delete(i):rmv.add(i);draw()});
+    $('#heC').onclick=back;$('#heInv').onclick=e=>shareInvite(h,e.target);
+    $('#heS').onclick=async()=>{const n=$('#heN').value.trim();if(!n){$('#heMsg').textContent='Give the hunt a name.';return}$('#heS').disabled=true;
+      try{const remNames=mem.filter(m=>rmv.has(m[0])).map(m=>m[1]);await fs.setDoc(fs.doc(db,'groups/'+h.code+'/meta/hunt'),{name:n,state:meta.state||h.state||'CO',invited:inv.filter(x=>!remNames.includes(x)),removed:[...new Set([...(meta.removed||[]),...rmv])]},{merge:true});
+        const a=huntList(),x=a.find(q=>q.id==id);x.name=n;saveHunts(a);back()}catch(e){$('#heS').disabled=false;$('#heMsg').textContent='Couldn’t save: '+(e.message||e)}}};
+  draw()}
+async function homeRemove(id){const h=huntList().find(x=>x.id==id);if(!h)return;if(h.code){try{const {fs,db,uid}=await fbCore();await fs.deleteDoc(fs.doc(db,'groups/'+h.code+'/members/'+uid))}catch(e){}}forgetHunt(id);RMID=null;renderHome()}
 function huntHeader(){const h=activeHunt();const st=STATES[(h&&h.state)||'CO'];const t=$('#ttlH');if(t)t.textContent=st.name+' elk unit atlas';const c=$('#huntChip');if(c){c.innerHTML=h?`🏕 <b>${esc(h.name)}</b> <span class="note">· all hunts</span>`:'🏕 Hunts';}}
 /* ---------- edit hunt: name, invited people, remove members ---------- */
 let MRAW={},KICKED=false,HEDIT=false;
@@ -1711,7 +1770,7 @@ function kml(){const pts=[...wpPts(),...exportPts()];return `<?xml version="1.0"
 function gpx(){return `<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="Colorado Elk Unit Atlas" xmlns="http://www.topografix.com/GPX/1/1">\n`+[...wpPts(),...exportPts()].map(p=>`<wpt lat="${p.lat.toFixed(5)}" lon="${p.lng.toFixed(5)}"><name>${xml(p.n)}</name><desc>${xml(p.d)}</desc></wpt>`).join('\n')+'\n</gpx>'}
 async function copyOut(t,label){$('#cpOut').value=t;if(!stars.length){$('#cpMsg').textContent='Shortlist some units first.';return}try{await navigator.clipboard.writeText(t);$('#cpMsg').textContent=label+' copied. Paste it into a text file and save it as .'+label.toLowerCase()+'.'}catch(e){$('#cpOut').select();$('#cpMsg').textContent='Copy was blocked here; the text is selected below, press Ctrl/Cmd+C.'}}
 /* ---------- routing ---------- */
-function show(v){for(const id of ['state','unit','compare','plan','tables','hunt','home'])$('#'+id).classList.toggle('on',id==v);document.body.classList.toggle('homeV',v=='home');if(v!='home')huntHeader();if(v!='home'&&!activeId()){location.hash='#home';return}$('#ctrl').style.display=v=='state'?'':'none';$('#back').style.display=v=='state'?'none':'';if(v!='state')window.scrollTo(0,0)}
+function show(v){for(const id of ['state','unit','compare','plan','tables','hunt','home'])$('#'+id).classList.toggle('on',id==v);document.body.classList.toggle('homeV',v=='home');document.body.classList.toggle('notState',v!='state');if(v!='home')huntHeader();if(v!='home'&&!activeId()){location.hash='#home';return}$('#ctrl').style.display=v=='state'?'':'none';$('#back').style.display=v=='state'?'none':'';if(v!='state')window.scrollTo(0,0)}
 function route(){const h=location.hash;if(h=='#home'||!activeId()){home();return}const m=h.match(/^#gmu-(\d+)$/);if(m&&G[+m[1]])unitSheet(+m[1]);else if(h=='#hunt'||(isHunt()&&(h==''||h=='#'||h=='#map-view')))hunt();else if(h=='#compare')compare();else if(h=='#plan')plan();else if(h=='#tables')tables();else show('state')}
 function refresh(){metrics();drawState();save();if($('#unit').classList.contains('on'))unitSheet(V.id)}
 async function init(){
