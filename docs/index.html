@@ -123,6 +123,9 @@ button.hcb{font:700 14px Barlow,sans-serif;background:none;border:0;padding:0;co
 .offl{margin-top:14px}.offl progress{width:100%;height:10px}
 body{padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right)}
 #sunT td,#sunT th{padding-left:5px;padding-right:5px}
+.lcard{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:8px 0;background:var(--panel)}
+.prow{display:flex;gap:8px;align-items:center;flex-wrap:wrap;min-height:38px;border-bottom:1px solid var(--line);padding:3px 0}.prow input[type=checkbox]{width:20px;height:20px;accent-color:#1f4d3a;flex:none}
+#pPack h4{font:700 15px "Barlow Condensed",sans-serif;letter-spacing:.03em;text-transform:uppercase;color:var(--mute)}
 html.night{filter:grayscale(1) invert(1) sepia(1) saturate(5) hue-rotate(-38deg) brightness(.62) contrast(1.1);background:#000}
 #field{position:absolute;left:8px;right:8px;bottom:8px;background:#fffffff7;color:#222;border-radius:10px;padding:8px 12px;font-size:14px;box-shadow:0 4px 18px #0003;display:none;z-index:3;max-height:70%;overflow:auto}
 #field .hbtn{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}#field button,#field select{font:600 14px Barlow,sans-serif;min-height:34px;padding:4px 10px;border-radius:8px;border:1px solid #0003;background:#fff;color:#222;cursor:pointer}#field button.pri{background:#1f4d3a;color:#fff}#field button.rec{background:#c62828;color:#fff}
@@ -137,7 +140,7 @@ footer{padding:16px max(3vw,14px) 30px;color:var(--mute);font-size:13px;border-t
 <header>
   <div><h1>Colorado elk unit atlas</h1>
   <p>Every game management unit, shaded by nonresident draw odds at 0 preference points, harvest success, public land, pressure, herd numbers, OTC tags or drive time. Click a unit for its land sheet and star units to compare.</p></div>
-  <div class="hbtn"><a class="btn" id="back" href="#map-view">← Statewide map</a><a class="btn" id="cmpBtn" href="#compare">★ Compare (0)</a><a class="btn" id="planBtn" href="#plan">Plan 2027</a><a class="btn" id="tblBtn" href="#tables">Tables</a><button class="btn" id="nightBtn" aria-pressed="false" title="Red night mode for use before dawn">Night</button></div>
+  <div class="hbtn"><a class="btn" id="back" href="#map-view">← Statewide map</a><a class="btn" id="cmpBtn" href="#compare">★ Compare (0)</a><a class="btn" id="planBtn" href="#plan">Plan 2027</a><a class="btn" id="tblBtn" href="#tables">Tables</a><a class="btn" href="https://cpw.state.co.us/activities/hunting/big-game/hunting-elk" target="_blank" rel="noopener" title="Colorado Parks and Wildlife elk hunting page">CPW elk ↗</a><button class="btn" id="nightBtn" aria-pressed="false" title="Red night mode for use before dawn">Night</button></div>
 </header>
 <div class="ctrl" id="ctrl">
   <div class="grp"><span>Shade units by</span><div class="seg" id="mMetric"></div></div>
@@ -231,6 +234,7 @@ footer{padding:16px max(3vw,14px) 30px;color:var(--mute);font-size:13px;border-t
 <section id="plan" class="view"><div class="plan">
   <div class="uhead"><h2>Planning the 2027 hunt</h2><span class="note">Fees and rules from CPW documents as of November 2026. The 2027 brochure isn’t out yet; check it when it is.</span></div>
   <div class="kv" id="pKv"></div>
+  <div class="hbtn" style="margin-top:10px"><a class="btn" href="https://cpw.state.co.us/activities/hunting/big-game/hunting-elk" target="_blank" rel="noopener">CPW elk hunting ↗</a><a class="btn" href="https://cpw.state.co.us/rules-and-regulations" target="_blank" rel="noopener">Brochures &amp; regulations ↗</a><a class="btn" href="https://www.cpwshop.com/home.page" target="_blank" rel="noopener">Buy licenses / apply (CPWshop) ↗</a></div>
   <h3 style="margin-top:16px">Dates</h3>
   <ul id="pDates"></ul>
   <h3 style="margin-top:16px">Cost per hunter</h3>
@@ -250,6 +254,10 @@ footer{padding:16px max(3vw,14px) 30px;color:var(--mute);font-size:13px;border-t
   <ul id="pTips"></ul>
   <h3 style="margin-top:16px">Your hunting group</h3>
   <div class="grp" id="pGrp"></div>
+  <h3 style="margin-top:20px">Where to stay</h3>
+  <div id="pLodge"></div>
+  <h3 style="margin-top:20px">Packing list</h3>
+  <div id="pPack"></div>
 </div></section>
 <section id="tables" class="view">
   <div class="uhead"><h2>License and cabin tables</h2><span class="note" id="tNote"></span></div>
@@ -507,7 +515,8 @@ function unitSheet(id){const g=G[id];V.id=id;show('unit');
   const SE=[['1','1st rifle'],['2','2nd rifle'],['3','3rd rifle'],['4','4th rifle'],['A','Archery*'],['M','Muzzle*']];
   $('#uHarv').innerHTML='<tr><th>Bull success (hunters)</th><th class="n">2021</th><th class="n">2022</th><th class="n">2023</th><th class="n">2024</th></tr>'+SE.map(([k,n],i)=>{const t=D.uharv[k]&&D.uharv[k][id]||{};const yrs=['2021','2022','2023','2024'].map(y=>{const v=t[y];if(!v)return '<td class="n">·</td>';const S=k=='A'||k=='M'?v[2]:v[0],N=k=='A'||k=='M'?v[3]:v[1];return `<td class="n">${S!=null&&N?S+'% <span class="note">('+N+')</span>':'—'}</td>`}).join('');return `<tr><td>${n}</td>${yrs}</tr>`}).join('')+(g.dau?`<tr><th>Herd E-${g.dau}</th>${['2021','2023','2025'].map(y=>`<th class="n">${y}</th>`).join('')}</tr><tr><td>Bulls / 100 cows</td>${['2021','2023','2025'].map(y=>{const P=D.pops[y]&&D.pops[y][g.dau];return `<td class="n">${P?P.bc:'—'}</td>`}).join('')}</tr><tr><td>Post-hunt herd</td>${['2021','2023','2025'].map(y=>{const P=D.pops[y]&&D.pops[y][g.dau];return `<td class="n">${P?P.pop.toLocaleString():'—'}</td>`}).join('')}</tr>`:'');
   const cabs=D.cabins.filter(c=>c.units.includes(id));
-  $('#uCab').innerHTML=cabs.length?cabs.map(c=>`<div class="cab"><i>${c.i}</i><div><a href="${esc(c.url)}" target="_blank" rel="noopener">${esc(c.name)}</a><br><span class="note">${esc(c.area)} · ${esc(c.beds)} · ${c.rating?esc(c.rating)+'★':'new'}${c.note?' · '+esc(c.note):''}</span><br>${cabTag(c)} <span class="note">${c.drMi} road miles</span></div><b style="white-space:nowrap;text-align:right">${esc(c.price)}<br><span class="note">${c.nights} nights</span></b></div>`).join('')+'<p class="note">Drive time is OSRM road time to the closest Forest Service trailhead inside the tag’s units; red means over your 45-minute limit.</p>':'<p class="note">No cabins from the Airbnb search near this unit. The search covered the easy-draw units only.</p>';
+  $('#uCab').innerHTML=cabs.length?cabs.map(c=>`<div class="cab"><i>${c.i}</i><div><a href="${esc(c.url)}" target="_blank" rel="noopener">${esc(c.name)}</a><br><span class="note">${esc(c.area)} · ${esc(c.beds)} · ${c.rating?esc(c.rating)+'★':'new'}${c.note?' · '+esc(c.note):''}</span><br>${cabTag(c)} <span class="note">${c.drMi} road miles</span></div><b style="white-space:nowrap;text-align:right">${esc(c.price)}<br><span class="note">${c.nights} nights</span><br><button class="lbtn" data-addcab="${c.i}" style="margin-top:4px">+ Trip list</button></b></div>`).join('')+'<p class="note">Drive time is OSRM road time to the closest Forest Service trailhead inside the tag’s units; red means over your 45-minute limit.</p>':'<p class="note">No cabins from the Airbnb search near this unit. The search covered the easy-draw units only.</p>';
+  $('#uCab').querySelectorAll('[data-addcab]').forEach(b=>b.onclick=()=>{const ok=addCabin(+b.dataset.addcab);b.textContent=ok?'Added ✓':'Already on it';b.disabled=true;b.title='See Where to stay on the Plan 2027 page'});
   TIMG=new Image();TIMG.onload=()=>{if(mode=='terr')drawUnit()};TIMG.src=A('terrain/t'+id+'.jpg');legendFor();
   loadExtras();renderHab(id);renderGroup();renderSun(id);renderPack(id);if(REC)ensureGPS();
   $('#pick').style.display='none';SPOT=null;MPTS=[];updMeas();requestAnimationFrame(()=>{fit(id);drawUnit()});
@@ -835,7 +844,7 @@ async function offlineBox(){const b=$('#offBox');if(!b||!('caches' in window)){i
 
 /* ---------- 2027 plan ---------- */
 const FEE={lic:872.95,qual:105.80,hab:13.20,app:11.90};
-function plan(){show('plan');const box=$('#pKv');
+function plan(){show('plan');renderPlanX();const box=$('#pKv');
   box.innerHTML=[['Nonresident elk license (2027)','$'+FEE.lic.toFixed(2)],['Qualifying license: NR small game','$'+FEE.qual.toFixed(2)],['Habitat stamp','$'+FEE.hab.toFixed(2)],['NR application fee per species','$'+FEE.app.toFixed(2)]].map(([a,b])=>`<div><b>${b}</b><span>${a}</span></div>`).join('');
   const dl=new Date('2027-04-07T20:00:00-06:00'),days=Math.ceil((dl-new Date())/864e5);
   $('#pDates').innerHTML=[`<b>Primary draw application</b>: in 2026 it ran March 1 to April 7 (8 p.m. MT). If 2027 matches, that’s <b>${days} days</b> from today. Buy the qualifying license first; it can go in the same cart.`,
@@ -891,7 +900,7 @@ const mName=id=>id==FBU?'You':(MEMB[id]&&MEMB[id].name)||'Someone';
 function picksTable(){const t=tally();const ns=u=>Object.entries(MEMB).filter(([,m])=>m.notes&&m.notes[u]).map(([id,m])=>`<b>${esc(mName(id))}:</b> ${esc(m.notes[u])}`).join('<br>');
   return Object.keys(t).length?`<div class="scroll"><table><tr><th>Unit</th><th class="n">Picks</th><th>Who</th><th>Notes</th></tr>${Object.entries(t).sort((a,b)=>b[1].length-a[1].length||a[0]-b[0]).map(([u,ids])=>`<tr><td><a class="lnk" href="#gmu-${+u}">GMU ${+u}</a></td><td class="n">${ids.length}</td><td>${ids.map(i=>esc(mName(i))).join(', ')}</td><td>${ns(u)}</td></tr>`).join('')}</table></div>`:'<p class="note">Nobody has starred a unit yet. Stars sync here automatically.</p>'}
 function statusMsg(){return GRPST=='nocfg'?'<p class="note">Group sync isn’t set up yet. The atlas owner needs to add a free Firebase project (steps in the README on GitHub).</p>':GRPST=='loading'||GRPST=='init'?'<p class="note">Connecting to your group…</p>':GRPST=='err'?`<p class="note">Couldn’t reach the group${navigator.onLine?'':' (you’re offline; changes sync when you’re back online)'}. ${esc(GRPERR||'')}</p><div class="hbtn"><button class="btn" id="gRetry">Try again</button><button class="btn" id="gLeave2">Leave group</button></div>`:null}
-function renderGroup(){
+function renderGroup(){try{renderPlanX()}catch(e){console.warn(e)}
   for(const sel of ['#cGrp','#pGrp','#uGrp']){const b=$(sel);if(!b)continue;if(document.activeElement&&b.contains(document.activeElement)&&['INPUT','TEXTAREA','SELECT'].includes(document.activeElement.tagName))continue;
     const st=statusMsg();if(st){b.innerHTML=st;const r=b.querySelector('#gRetry');if(r)r.onclick=()=>{MERGED=false;initGroup()};const l=b.querySelector('#gLeave2');if(l)l.onclick=()=>{setMyGrp(null);location.reload()};continue}
     if(GRPST=='join'){b.innerHTML=(sel=='#uGrp'?'<p class="note">Join or start a group to share stars, notes and waypoints with your hunting partners.</p>':'<p class="note">Share stars, notes, waypoints, tags and a checklist with your hunting partners. One person starts a group and sends the code; everyone else joins with it.</p>')+joinForm();bindJoin(b);continue}
@@ -905,7 +914,7 @@ function renderGroup(){
     b.innerHTML=`<p class="note">Group code <b style="font-size:17px;letter-spacing:.08em;color:var(--ink)">${esc(GRP.code)}</b> · send it to your partners so they can join. You’re in as <b>${esc(GRP.name)}</b>.</p>
     <div class="scroll"><table><tr><th>Who</th><th>Hunt code</th><th>Status</th><th>Driving / seats</th><th class="n">Stars</th><th>Updated</th></tr>${people.map(([id,p])=>id==FBU?`<tr><td><b>You</b></td><td><input id="gTag" value="${esc(p.tag||'')}" maxlength="10" placeholder="EM041O1R" style="width:110px;text-transform:uppercase"></td><td><select id="gSt">${STS.map(x=>`<option${(p.status||'')==x?' selected':''}>${x}</option>`).join('')}</select></td><td><input id="gDrv" value="${esc(p.drive||'')}" maxlength="40" placeholder="e.g. Truck, 3 seats" style="width:150px"></td><td class="n">${(p.stars||[]).length}</td><td class="note">${p.at?new Date(p.at).toLocaleDateString():''}</td></tr>`:`<tr><td>${esc(p.name||'Someone')}</td><td>${esc(p.tag||'—')}</td><td>${esc(p.status||'—')}</td><td>${esc(p.drive||'—')}</td><td class="n">${(p.stars||[]).length}</td><td class="note">${p.at?new Date(p.at).toLocaleDateString():''}</td></tr>`).join('')}</table></div>
     <h3 style="margin-top:14px">Group picks</h3>${picksTable()}
-    <h3 style="margin-top:14px">Checklist</h3><div id="gItems">${ITEMS.map(it=>`<label style="display:flex;gap:8px;align-items:center;min-height:32px"><input type="checkbox" data-it="${esc(it.id)}"${it.done?' checked':''}><span style="${it.done?'text-decoration:line-through;opacity:.6':''}">${esc(it.text)}</span><span class="note">${esc(it.by||'')}</span><button class="lbtn" data-del="${esc(it.id)}" aria-label="Delete item" style="margin-left:auto">✕</button></label>`).join('')||'<p class="note">Nothing on the list yet.</p>'}</div>
+    <h3 style="margin-top:14px">To-do list</h3><div id="gItems">${ITEMS.filter(it=>!it.kind).map(it=>`<label style="display:flex;gap:8px;align-items:center;min-height:32px"><input type="checkbox" data-it="${esc(it.id)}"${it.done?' checked':''}><span style="${it.done?'text-decoration:line-through;opacity:.6':''}">${esc(it.text)}</span><span class="note">${esc(it.by||'')}</span><button class="lbtn" data-del="${esc(it.id)}" aria-label="Delete item" style="margin-left:auto">✕</button></label>`).join('')||'<p class="note">Nothing on the list yet.</p>'}</div>
     <div class="hbtn"><input id="gItem" maxlength="120" placeholder="Add an item, e.g. Game bags, Cabin deposit" style="flex:1;min-width:200px;font:500 15px Barlow;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink)"><button class="btn" id="gAdd">Add</button></div>
     <h3 style="margin-top:14px">Trip notes</h3><textarea id="gTrip" maxlength="4000" style="width:100%;height:110px;font:15px Barlow" placeholder="Cabin choice, dates, meeting point, who brings what…"></textarea><p class="note" id="gTripMsg">${TRIP.by?'Last edited by '+esc(TRIP.by)+(TRIP.at?' on '+new Date(TRIP.at).toLocaleDateString():''):''}</p>
     <div class="hbtn"><button class="btn" id="gLeave">Leave group</button></div>`;
@@ -916,6 +925,120 @@ function renderGroup(){
     const add=()=>{const v=b.querySelector('#gItem').value.trim();if(!v)return;fs.addDoc(fs.collection(db,base+'/items'),{text:v,done:false,by:GRP.name,at:Date.now()});b.querySelector('#gItem').value=''};b.querySelector('#gAdd').onclick=add;b.querySelector('#gItem').onkeydown=e=>{if(e.key=='Enter')add()};
     const tr=b.querySelector('#gTrip');tr.value=TRIP.notes||'';let tt=null;tr.oninput=()=>{clearTimeout(tt);tt=setTimeout(()=>{fs.setDoc(fs.doc(db,base+'/meta/trip'),{notes:tr.value,by:GRP.name,at:Date.now()},{merge:true});b.querySelector('#gTripMsg').textContent='Saved for the group.'},900)};
     b.querySelector('#gLeave').onclick=()=>{setMyGrp(null);location.reload()}}}
+/* ---------- lodging + packing ---------- */
+const LKEY='elkLocalItems',TKEY='elkLodgeDates';let PF='all',PXP=false;
+const locItems=()=>{try{return JSON.parse(localStorage.getItem(LKEY)||'[]')}catch(e){return[]}};
+const setLoc=a=>{try{localStorage.setItem(LKEY,JSON.stringify(a))}catch(e){}};
+const grpOn=()=>GRPST=='ready'&&!!FB&&!!FBU;
+const myId=()=>grpOn()?FBU:'me';
+const myName=()=>GRP&&GRP.name||'Me';
+const allIt=()=>grpOn()?ITEMS:locItems();
+function pxErr(e){console.warn(e);const m=$('#pxMsg');if(m)m.textContent='Couldn’t save: '+(e&&e.message||e)}
+function itAdd(o){o={...o,by:myName(),at:Date.now()};if(grpOn())return FB.fs.addDoc(FB.fs.collection(FB.db,FB.base+'/items'),o).catch(pxErr);const a=locItems();a.push({id:rid(),...o});setLoc(a);renderPlanX()}
+function itUpd(id,patch){if(grpOn())return FB.fs.updateDoc(FB.fs.doc(FB.db,FB.base+'/items/'+id),patch).catch(pxErr);const a=locItems(),x=a.find(i=>i.id==id);if(x)Object.assign(x,patch);setLoc(a);renderPlanX()}
+function itMap(id,field,key,val){if(grpOn()){const {fs,db,base}=FB;return fs.updateDoc(fs.doc(db,base+'/items/'+id),new fs.FieldPath(field,key),val?true:fs.deleteField()).catch(pxErr)}
+  const a=locItems(),x=a.find(i=>i.id==id);if(x){x[field]={...(x[field]||{})};if(val)x[field][key]=true;else delete x[field][key]}setLoc(a);renderPlanX()}
+function itDel(id){if(grpOn())return FB.fs.deleteDoc(FB.fs.doc(FB.db,FB.base+'/items/'+id)).catch(pxErr);setLoc(locItems().filter(i=>i.id!=id));renderPlanX()}
+function tripDates(){let d=null;if(grpOn()&&TRIP.lin)d={lin:TRIP.lin,lout:TRIP.lout,guests:TRIP.guests||4};if(!d)try{d=JSON.parse(localStorage.getItem(TKEY)||'null')}catch(e){}return d&&d.lin?d:{lin:'2027-10-12',lout:'2027-10-18',guests:4}}
+function setTripDates(d){try{localStorage.setItem(TKEY,JSON.stringify(d))}catch(e){}if(grpOn())FB.fs.setDoc(FB.fs.doc(FB.db,FB.base+'/meta/trip'),{lin:d.lin,lout:d.lout,guests:d.guests},{merge:true}).catch(pxErr);renderPlanX()}
+const nightsOf=d=>Math.max(0,Math.round((Date.parse(d.lout)-Date.parse(d.lin))/864e5));
+const fmtD=s=>s?new Date(s+'T12:00:00').toLocaleDateString('en-US',{month:'short',day:'numeric'}):'';
+const money=v=>'$'+Math.round(v).toLocaleString();
+function parseListing(u){let x;try{x=new URL(u.trim())}catch(e){try{x=new URL('https://'+u.trim())}catch(e2){return null}}
+  const h=x.hostname.replace(/^www\./,'');if(!/\./.test(h))return null;
+  if(/(^|\.)airbnb\./.test(h)){const m=x.pathname.match(/\/rooms\/(?:plus\/)?(\d+)/);return {site:'airbnb',url:m?'https://www.airbnb.com/rooms/'+m[1]:x.href,id:m&&m[1]}}
+  if(/(^|\.)(vrbo|homeaway)\./.test(h)){const m=x.pathname.match(/^\/(\d+(?:ha)?)\/?$/);return {site:'vrbo',url:m?'https://www.vrbo.com/'+m[1]:x.origin+x.pathname,id:m&&m[1]}}
+  return {site:'other',url:x.href}}
+function datedUrl(it,d){const q=new URLSearchParams();
+  if(it.site=='airbnb'){q.set('check_in',d.lin);q.set('check_out',d.lout);q.set('adults',d.guests)}
+  else if(it.site=='vrbo'){for(const [k,v] of [['chkin',d.lin],['chkout',d.lout],['d1',d.lin],['d2',d.lout],['startDate',d.lin],['endDate',d.lout],['adults',d.guests]])q.set(k,v)}
+  else return it.url;
+  return it.url+(it.url.includes('?')?'&':'?')+q}
+const SITEN={airbnb:'Airbnb',vrbo:'Vrbo',other:'site'};
+function addCabin(i){const c=D.cabins.find(x=>x.i==i);if(!c)return false;const p=parseListing(c.url);
+  if(allIt().some(it=>it.kind=='lodge'&&it.url==p.url))return false;
+  itAdd({kind:'lodge',name:c.name,url:p.url,site:p.site,cab:c.i,lat:c.lat,lng:c.lng,unit:c.units[0]||null,beds:c.beds,rating:c.rating||null,ref:`${c.price} for ${c.nights} nights (${c.dates}) in the Nov 2026 search`,avail:'',total:null,votes:{}});return true}
+function people(){if(grpOn())return Object.entries(MEMB).map(([id,m])=>[id,id==FBU?'Me':(m.name||'Someone')]).sort((a,b)=>a[0]==FBU?-1:b[0]==FBU?1:a[1].localeCompare(b[1]));return [['me','Me']]}
+const PCAT=['Licenses & docs','Hunting gear','Clothing','Meat care','Camp & cabin','Kitchen & food','Vehicles','First aid & safety','Other'];
+const STARTER=[['Licenses & docs',[['Elk license (printed or in the app)','all'],['Hunter education card','all'],['Driver’s license','all'],['Offline maps downloaded (atlas units saved for offline, onX/Gaia)','all'],['Colorado OHV permit for the side-by-side','']]],
+ ['Hunting gear',[['Rifle, sling and scope covers','all'],['Ammunition (sighted-in load)','all'],['Binoculars and harness','all'],['Rangefinder','all'],['Knife, spare blades and sharpener','all'],['Headlamp and spare batteries','all'],['Frame pack','all'],['Spotting scope and tripod',''],['Shooting sticks or bipod','all'],['Cleaning kit',''],['Rifle cases and gun locks','']]],
+ ['Clothing',[['Blaze orange or pink vest (500 sq in, visible all sides) and hat','all'],['Broken-in boots and spare socks','all'],['Rain jacket and pants','all'],['Insulated jacket and warm layers','all'],['Gloves, beanie, neck gaiter','all'],['Camp shoes','all']]],
+ ['Meat care',[['Game bags (4 to 5 per elk)',''],['Bone saw',''],['Tarp for quartering',''],['Rope and paracord',''],['Coolers',''],['Ice or a freezer plan',''],['Phone numbers of a local processor',''],['Contractor bags',''],['Gloves for field dressing','all']]],
+ ['Camp & cabin',[['Sleeping bags and pillows','all'],['Toiletries','all'],['Phone chargers and battery bank','all'],['Paper towels, trash bags',''],['Lantern',''],['Folding table and chairs','']]],
+ ['Kitchen & food',[['Breakfasts',''],['Trail lunches and snacks','all'],['Dinners',''],['Coffee and maker',''],['Water jugs and filter',''],['Cooking gear (if the cabin is short)','']]],
+ ['Vehicles',[['Side-by-side, trailer and straps',''],['Tire chains, shovel, tow strap',''],['Spare tire and jack',''],['Extra fuel cans','']]],
+ ['First aid & safety',[['Personal first-aid kit and medications','all'],['Group trauma kit',''],['Satellite messenger (inReach, Zoleo)',''],['Fire starter and emergency blanket','all'],['Water bottles or bladder','all']]]];
+function renderPlanX(){const L=$('#pLodge'),P=$('#pPack');if(!L||!P||!D||!D.cabins)return;
+  const ae=document.activeElement;if(ae&&(L.contains(ae)||P.contains(ae))&&(ae.tagName=='TEXTAREA'||(ae.tagName=='INPUT'&&!['checkbox','button','date'].includes(ae.type)))){PXP=true;return}PXP=false;
+  const items=allIt(),d=tripDates(),n=nightsOf(d),mine=myId(),ppl=people(),shared=grpOn();
+  const where=shared?`Shared with your group.`:GRPST=='ready'?'':`Saved on this device only. Join a group (above) to share it.`;
+  const loc=locItems();const mig=shared&&loc.length?`<div class="hbtn"><button class="btn" id="pxMig">Copy the ${loc.length} lodging and packing items saved on this device into the group</button></div>`:'';
+  /* lodging */
+  const lod=items.filter(i=>i.kind=='lodge').map(i=>({...i,nv:Object.keys(i.votes||{}).length}));
+  lod.sort((a,b)=>(b.nv-a.nv)||((a.avail=='no')-(b.avail=='no'))||((a.total??1e9)-(b.total??1e9))||(a.at-b.at));
+  const used=new Set(lod.map(i=>i.url));
+  const opts=D.cabins.slice().sort((a,b)=>a.area.localeCompare(b.area)||a.name.localeCompare(b.name)).filter(c=>!used.has(parseListing(c.url).url)).map(c=>`<option value="${c.i}">${esc(c.name)} · ${esc(c.area)}</option>`).join('');
+  const inp='font:500 15px Barlow;padding:5px 7px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink)';
+  L.innerHTML=`<p class="note" style="margin:0 0 8px">${where} Airbnb and Vrbo don’t let other apps read their calendars or prices, so the atlas can’t pull these in by itself. Instead, <b>Check dates</b> opens the listing with your dates and party size filled in. The listing then shows whether it’s free and the total, and you type that total here.</p>
+  <div class="hbtn" style="align-items:flex-end">
+    <label class="grp"><span>Check-in</span><input type="date" id="lIn" value="${d.lin}" style="${inp}"></label>
+    <label class="grp"><span>Check-out</span><input type="date" id="lOut" value="${d.lout}" style="${inp}"></label>
+    <label class="grp"><span>Guests</span><input type="number" id="lG" min="1" max="16" value="${d.guests}" style="${inp};width:70px"></label>
+    <span class="note" style="align-self:center">${n} night${n==1?'':'s'}${d.lin=='2027-10-12'&&d.lout=='2027-10-18'?' (estimated 1st rifle; change once the 2027 brochure sets the dates)':''}</span></div>
+  <div class="hbtn" style="margin-top:6px"><select id="lCab" style="${inp};max-width:100%;flex:1;min-width:200px"><option value="">Add a cabin from the atlas…</option>${opts}</select><button class="btn" id="lCabAdd">Add</button></div>
+  <div class="hbtn"><input id="lUrl" placeholder="…or paste an Airbnb or Vrbo link" style="${inp};flex:2;min-width:200px"><input id="lName" placeholder="Name (optional)" maxlength="60" style="${inp};flex:1;min-width:130px"><button class="btn" id="lUrlAdd">Add</button></div>
+  <p class="note" id="pxMsg"></p>
+  <div id="lList">${lod.map(it=>{const c=it.chk||{};const stale=it.chk&&(c.lin!=d.lin||c.lout!=d.lout||+c.guests!=+d.guests);const cn=it.chk?nightsOf(c):n,cg=it.chk?+c.guests:+d.guests;
+    const voters=Object.keys(it.votes||{}).map(k=>shared?mName(k):'You');const iv=!!(it.votes||{})[mine];
+    return `<div class="lcard" data-id="${esc(it.id)}"><div style="display:flex;gap:8px;justify-content:space-between;align-items:flex-start;flex-wrap:wrap">
+      <div style="min-width:0"><a href="${esc(it.url)}" target="_blank" rel="noopener" style="font-weight:700">${esc(it.name||'Listing')}</a> <span class="note">${SITEN[it.site]||''}${it.beds?' · '+esc(it.beds):''}${it.rating?' · '+esc(it.rating)+'★':''}${it.unit?` · <a class="lnk" href="#gmu-${+it.unit}">near GMU ${+it.unit}</a>`:''}</span>${it.ref?`<div class="note">${esc(it.ref)}</div>`:''}</div>
+      <div class="hbtn" style="margin:0"><button class="lbtn" data-vote="${esc(it.id)}" aria-pressed="${iv}" style="${iv?'background:#1f4d3a;color:#fff':''}">👍 ${it.nv||''}</button><button class="lbtn" data-ldel="${esc(it.id)}" aria-label="Remove listing">✕</button></div></div>
+      ${voters.length?`<div class="note">Liked by ${voters.map(esc).join(', ')}</div>`:''}
+      <div class="hbtn" style="align-items:flex-end;margin-top:6px">
+        <a class="btn" href="${esc(datedUrl(it,d))}" target="_blank" rel="noopener">Check ${fmtD(d.lin)}–${fmtD(d.lout)}${it.site=='other'?'':' on '+SITEN[it.site]} ↗</a>
+        <label class="grp"><span>Available?</span><select data-av="${esc(it.id)}" style="${inp}">${[['','Not checked'],['yes','Available'],['no','Booked']].map(([v,t])=>`<option value="${v}"${(it.avail||'')==v?' selected':''}>${t}</option>`).join('')}</select></label>
+        <label class="grp"><span>Total for the stay, $</span><input type="number" min="0" step="1" data-tot="${esc(it.id)}" value="${it.total??''}" placeholder="incl. fees" style="${inp};width:120px"></label>
+        ${it.total?`<span style="align-self:center"><b>${money(it.total)}</b> <span class="note">· ${cn?money(it.total/cn)+'/night · ':''}${cg?money(it.total/cg)+' per person':''}</span></span><button class="lbtn" data-use="${esc(it.id)}" style="align-self:center">Use in cost calculator</button>`:''}</div>
+      ${it.chk?`<div class="note" style="${stale?'color:var(--blaze);font-weight:600':''}">${stale?'Checked for different dates or party size: ':'Checked for '}${fmtD(c.lin)}–${fmtD(c.lout)}, ${c.guests} guests${c.by?' by '+esc(c.by):''}${c.on?' on '+new Date(c.on).toLocaleDateString():''}${stale?'. Check again.':''}</div>`:''}
+      <input data-lnote="${esc(it.id)}" value="${esc(it.notes||'')}" maxlength="200" placeholder="Notes (beds, parking for trailers, cancellation policy…)" style="${inp};width:100%;margin-top:6px;font-size:14px"></div>`}).join('')||'<p class="note">No places on the list yet.</p>'}</div>${mig}`;
+  const chk=()=>({lin:d.lin,lout:d.lout,guests:d.guests,on:Date.now(),by:myName()});
+  const dch=()=>{const a=$('#lIn').value,b=$('#lOut').value,g=Math.max(1,+$('#lG').value||1);if(!a||!b||b<=a){$('#pxMsg').textContent='Check-out has to be after check-in.';return}setTripDates({lin:a,lout:b,guests:g})};
+  $('#lIn').onchange=dch;$('#lOut').onchange=dch;$('#lG').onchange=dch;
+  $('#lCabAdd').onclick=()=>{const v=$('#lCab').value;if(v)addCabin(+v)};
+  $('#lUrlAdd').onclick=()=>{const p=parseListing($('#lUrl').value);if(!p){$('#pxMsg').textContent='That doesn’t look like a web link.';return}if(lod.some(i=>i.url==p.url)){$('#pxMsg').textContent='That listing is already on the list.';return}
+    const nm=$('#lName').value.trim()||(p.site=='other'?new URL(p.url).hostname.replace(/^www\./,''):SITEN[p.site]+(p.id?' '+p.id:' listing'));itAdd({kind:'lodge',name:nm,url:p.url,site:p.site,avail:'',total:null,votes:{}});$('#lUrl').value='';$('#lName').value=''};
+  L.querySelectorAll('[data-vote]').forEach(b=>b.onclick=()=>{const it=lod.find(i=>i.id==b.dataset.vote);itMap(it.id,'votes',mine,!(it.votes||{})[mine])});
+  L.querySelectorAll('[data-ldel]').forEach(b=>b.onclick=()=>{if(confirm('Remove this place from the list?'))itDel(b.dataset.ldel)});
+  L.querySelectorAll('[data-av]').forEach(s=>s.onchange=()=>itUpd(s.dataset.av,{avail:s.value,chk:chk()}));
+  L.querySelectorAll('[data-tot]').forEach(s=>s.onchange=()=>{const v=s.value===''?null:Math.max(0,+s.value);itUpd(s.dataset.tot,{total:v,chk:chk()})});
+  L.querySelectorAll('[data-lnote]').forEach(s=>s.onchange=()=>itUpd(s.dataset.lnote,{notes:s.value.trim()}));
+  L.querySelectorAll('[data-use]').forEach(b=>b.onclick=()=>{const it=lod.find(i=>i.id==b.dataset.use);const c=it.chk||d,cn=nightsOf(c)||n;$('#cN').value=cn;$('#cL').value=Math.round(it.total/cn);$('#cH').value=c.guests||d.guests;['#cN','#cL','#cH'].forEach(s=>$(s).dispatchEvent(new Event('input',{bubbles:true})));$('#pCalc').scrollIntoView({behavior:'smooth',block:'center'})});
+  const mg=$('#pxMig');if(mg)mg.onclick=()=>{for(const it of loc){const {id,...o}=it;FB.fs.addDoc(FB.fs.collection(FB.db,FB.base+'/items'),o).catch(pxErr)}setLoc([])};
+  /* packing */
+  const pk=items.filter(i=>i.kind=='pack');const pid=ppl.map(p=>p[0]);const pnm=Object.fromEntries(ppl);
+  const isDone=it=>it.who=='all'?pid.every(k=>(it.packed||{})[k]):!!(it.who&&(it.packed||{})[it.who]);
+  const myTurn=it=>it.who=='all'||it.who==mine;
+  const vis=pk.filter(it=>PF=='mine'?myTurn(it)&&!(it.packed||{})[mine]:PF=='open'?!isDone(it):true);
+  const nDone=pk.filter(isDone).length;
+  const whoSel=(it)=>`<select data-who="${esc(it.id)}" style="${inp};font-size:14px;padding:3px 5px">${[['','Unassigned'],['all','Everyone'],...ppl].map(([v,t])=>`<option value="${esc(v)}"${(it.who||'')==v?' selected':''}>${esc(t)}</option>`).join('')}${it.who&&it.who!='all'&&!pnm[it.who]?`<option value="${esc(it.who)}" selected>${esc(mName(it.who))}</option>`:''}</select>`;
+  const row=it=>{const p=it.packed||{};const me2=it.who=='all'?!!p[mine]:it.who?!!p[it.who]:false;const cnt=it.who=='all'?`<span class="note">${pid.filter(k=>p[k]).length} of ${pid.length} packed${shared&&pid.some(k=>!p[k])?' · waiting on '+pid.filter(k=>!p[k]).map(k=>k==mine?'you':esc(pnm[k])).join(', '):''}</span>`:'';
+    return `<div class="prow"><input type="checkbox" data-pk="${esc(it.id)}"${me2?' checked':''} aria-label="Packed"><span style="flex:1;min-width:140px;${isDone(it)?'text-decoration:line-through;opacity:.6':''}">${esc(it.text)}${it.qty?` <span class="note">×${esc(it.qty)}</span>`:''} ${cnt}</span>${whoSel(it)}<button class="lbtn" data-pdel="${esc(it.id)}" aria-label="Delete item">✕</button></div>`};
+  const groups=PCAT.map(cat=>[cat,vis.filter(i=>(i.cat||'Other')==cat)]).filter(([,a])=>a.length);
+  P.innerHTML=`<p class="note" style="margin:0 0 8px">${where} Assign items to a person, to everyone (each person checks off their own), or leave them unassigned. Checking an unassigned item means you’re bringing it.</p>
+  <div class="hbtn" style="align-items:center"><div class="seg" id="pF">${[['all','All'],['mine','My items to pack'],['open','Not packed yet']].map(([v,t])=>`<button data-v="${v}" aria-pressed="${PF==v}">${t}</button>`).join('')}</div><span class="note">${nDone} of ${pk.length} done</span></div>
+  <div id="pList">${groups.map(([cat,a])=>`<h4 style="margin:12px 0 4px">${esc(cat)}</h4>`+a.sort((x,y)=>(x.at||0)-(y.at||0)).map(row).join('')).join('')||`<p class="note">${pk.length?'Nothing matches this filter.':'Nothing on the packing list yet.'}</p>`}</div>
+  <div class="hbtn" style="margin-top:8px"><input id="pText" maxlength="100" placeholder="Add an item, e.g. Game bags" style="${inp};flex:2;min-width:180px"><input id="pQty" maxlength="6" placeholder="Qty" style="${inp};width:60px"><select id="pCat" style="${inp}">${PCAT.map(c=>`<option>${c}</option>`).join('')}</select><select id="pWho" style="${inp}">${[['','Unassigned'],['all','Everyone'],...ppl].map(([v,t])=>`<option value="${esc(v)}">${esc(t)}</option>`).join('')}</select><button class="btn" id="pAdd">Add</button></div>
+  ${pk.length?'':'<div class="hbtn"><button class="btn" id="pStart">Add a starter elk-hunt list</button></div>'}`;
+  P.querySelectorAll('#pF button').forEach(b=>b.onclick=()=>{PF=b.dataset.v;renderPlanX()});
+  P.querySelectorAll('[data-pk]').forEach(cb=>cb.onchange=()=>{const it=pk.find(i=>i.id==cb.dataset.pk);
+    if(!it.who){itUpd(it.id,{who:mine});itMap(it.id,'packed',mine,cb.checked)}else itMap(it.id,'packed',it.who=='all'?mine:it.who,cb.checked)});
+  P.querySelectorAll('[data-who]').forEach(s=>s.onchange=()=>itUpd(s.dataset.who,{who:s.value}));
+  P.querySelectorAll('[data-pdel]').forEach(b=>b.onclick=()=>itDel(b.dataset.pdel));
+  const padd=()=>{const t=$('#pText').value.trim();if(!t)return;itAdd({kind:'pack',text:t,qty:$('#pQty').value.trim(),cat:$('#pCat').value,who:$('#pWho').value,packed:{}});$('#pText').value='';$('#pQty').value='';$('#pText').focus()};
+  $('#pAdd').onclick=padd;$('#pText').onkeydown=e=>{if(e.key=='Enter')padd()};
+  const ps=$('#pStart');if(ps)ps.onclick=()=>{ps.disabled=true;let k=0;for(const [cat,list] of STARTER)for(const [t,w] of list)itAdd({kind:'pack',text:t,qty:'',cat,who:w,packed:{},at:Date.now()+k++})};
+}
+document.addEventListener('focusout',e=>{if(!PXP)return;setTimeout(()=>{const ae=document.activeElement;const L=$('#pLodge'),P=$('#pPack');if(!(ae&&((L&&L.contains(ae))||(P&&P.contains(ae)))))renderPlanX()},0)});
 /* ---------- compare + export ---------- */
 function compare(){show('compare');$('#cmpBtn').textContent=`★ Compare (${stars.length})`;
   if(!stars.length){$('#cTab').innerHTML='<tr><td>No units on the shortlist yet. Open a unit and press “Add to shortlist”.</td></tr>';return}
