@@ -149,6 +149,7 @@ body.homeV footer,body.homeV .modeRow,body.homeV header>div>p,body.homeV header>
 .hhead{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-top:8px}.hhead h2{margin:0}
 .hcard2{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.rmc{flex-basis:100%;display:flex;flex-direction:column;gap:6px;border-top:1px solid var(--line);padding-top:10px;margin-top:4px}.btn.danger{background:#c62828;color:#fff;border-color:#c62828}.hn{font:700 20px "Barlow Condensed",sans-serif}
 .notState header>div>p.planOnly{display:none}#plan #pNext{display:none}
+body.noCab .cabOnly{display:none!important}.rentb{margin:4px 0}
 .psec{border:1px solid var(--line);border-radius:12px;margin:10px 0;background:var(--panel)}.psec>summary{list-style:none;cursor:pointer;display:flex;align-items:baseline;gap:6px 14px;flex-wrap:wrap;padding:12px 40px 12px 14px;position:relative}.psec>summary::-webkit-details-marker{display:none}
 .psec>summary::after{content:"▾";position:absolute;right:14px;top:12px;font-size:18px;color:var(--mute);transition:transform .15s}.psec[open]>summary::after{transform:rotate(180deg)}
 .pst{font:700 20px "Barlow Condensed",sans-serif;color:var(--ink)}.psum{color:var(--mute);font-size:14px}.pbody{padding:0 14px 14px}.psec[open]>summary{border-bottom:1px solid var(--line);margin-bottom:10px}
@@ -180,7 +181,7 @@ footer{padding:16px max(3vw,14px) 30px;color:var(--mute);font-size:13px;border-t
   <div class="grp"><span>Draw year</span><div class="seg" id="mYear"></div></div>
   <div class="grp"><span>Season</span><div class="seg" id="mSeason"></div></div>
   <div class="grp"><span>Tag</span><div class="seg" id="mSex"></div></div>
-  <div class="grp"><span>Options</span><div class="seg"><label class="tg"><input type="checkbox" id="pubOnly" checked> Public/general codes only</label><label class="tg"><input type="checkbox" id="showCab" checked> Cabins</label></div></div>
+  <div class="grp"><span>Options</span><div class="seg"><label class="tg"><input type="checkbox" id="pubOnly" checked> Public/general codes only</label><label class="tg cabOnly"><input type="checkbox" id="showCab" checked> Cabins</label></div></div>
 </div>
 <main id="state" class="view on" style="padding:0">
   <div id="mapwrap"><svg id="map" role="img" aria-label="Colorado GMU map"></svg><div id="tip"></div></div>
@@ -272,7 +273,9 @@ footer{padding:16px max(3vw,14px) 30px;color:var(--mute);font-size:13px;border-t
       <div class="grp" id="uGrp"></div>
       <h3 style="margin-top:16px">Hunt log</h3>
       <div id="uLog"></div>
-      <div class="planOnly"><h3 style="margin-top:16px">Cabins near this unit</h3>
+      <h3 style="margin-top:16px">Find a rental</h3>
+      <div id="uRent"></div>
+      <div class="planOnly cabOnly"><h3 style="margin-top:16px">Cabins from your earlier search</h3>
       <div id="uCab"></div></div>
     </div>
   </div>
@@ -330,7 +333,7 @@ footer{padding:16px max(3vw,14px) 30px;color:var(--mute);font-size:13px;border-t
 <section id="hunt" class="view"><div class="plan"><div id="huntBody"></div></div></section>
 <section id="tables" class="view">
   <div class="uhead"><h2>License and cabin tables</h2><span class="note" id="tNote"></span></div>
-  <div class="seg" id="tTab" role="tablist"><button data-v="codes" aria-pressed="true">Hunt codes</button><button data-v="cabins" aria-pressed="false">Cabins</button></div>
+  <div class="seg" id="tTab" role="tablist"><button data-v="codes" aria-pressed="true">Hunt codes</button><button data-v="cabins" aria-pressed="false" class="cabOnly">Cabins</button></div>
   <div class="tbl-ctrl" id="tCtrl"></div>
   <div id="tWrap"></div>
   <div class="hbtn" style="margin:10px 0"><button class="btn" id="tCsv">Copy as CSV</button><span class="note" id="tMsg" style="align-self:center"></span></div>
@@ -595,6 +598,7 @@ function unitSheet(id){const g=G[id];const PV=V.id;V.id=id;if(RP&&PV!=id){RP=nul
   $('#uHist').innerHTML='<tr><th>0-pt NR draw</th>'+[2021,2022,2023,2024,2025,2026].map(y=>`<th class="n">${y}</th>`).join('')+'<th class="n">3-yr</th><th class="n">5-yr</th></tr>'+hc.map(c=>`<tr class="${codeMatch(c)?'':'off'}"><td><b>${esc(c[0])}</b></td>${[2021,2022,2023,2024,2025,2026].map(y=>cell(c,y)).join('')}<td class="n"><b>${avg(c,[2024,2025,2026])}</b></td><td class="n">${avg(c,[2022,2023,2024,2025,2026])}</td></tr>`).join('');
   const SE=[['1','1st rifle'],['2','2nd rifle'],['3','3rd rifle'],['4','4th rifle'],['A','Archery*'],['M','Muzzle*']];
   $('#uHarv').innerHTML='<tr><th>Bull success (hunters)</th><th class="n">2021</th><th class="n">2022</th><th class="n">2023</th><th class="n">2024</th></tr>'+SE.map(([k,n],i)=>{const t=D.uharv[k]&&D.uharv[k][id]||{};const yrs=['2021','2022','2023','2024'].map(y=>{const v=t[y];if(!v)return '<td class="n">·</td>';const S=k=='A'||k=='M'?v[2]:v[0],N=k=='A'||k=='M'?v[3]:v[1];return `<td class="n">${S!=null&&N?S+'% <span class="note">('+N+')</span>':'—'}</td>`}).join('');return `<tr><td>${n}</td>${yrs}</tr>`}).join('')+(g.dau?`<tr><th>Herd E-${g.dau}</th>${['2021','2023','2025'].map(y=>`<th class="n">${y}</th>`).join('')}</tr><tr><td>Bulls / 100 cows</td>${['2021','2023','2025'].map(y=>{const P=D.pops[y]&&D.pops[y][g.dau];return `<td class="n">${P?P.bc:'—'}</td>`}).join('')}</tr><tr><td>Post-hunt herd</td>${['2021','2023','2025'].map(y=>{const P=D.pops[y]&&D.pops[y][g.dau];return `<td class="n">${P?P.pop.toLocaleString():'—'}</td>`}).join('')}</tr>`:'');
+  {const rb=$('#uRent');if(rb){rb.innerHTML=rentBox(g.bb,'around GMU '+id);loadExtras().then(()=>{if(V.id==id)rb.innerHTML=rentBox(g.bb,'around GMU '+id)})}}
   const cabs=D.cabins.filter(c=>c.units.includes(id));
   $('#uCab').innerHTML=cabs.length?cabs.map(c=>`<div class="cab"><i>${c.i}</i><div><a href="${esc(c.url)}" target="_blank" rel="noopener">${esc(c.name)}</a><br><span class="note">${esc(c.area)} · ${esc(c.beds)} · ${c.rating?esc(c.rating)+'★':'new'}${c.note?' · '+esc(c.note):''}</span><br>${cabTag(c)} <span class="note">${c.drMi} road miles</span></div><b style="white-space:nowrap;text-align:right">${esc(c.price)}<br><span class="note">${c.nights} nights</span><br><button class="lbtn" data-addcab="${c.i}" style="margin-top:4px">+ Trip list</button></b></div>`).join('')+'<p class="note">Drive time is OSRM road time to the closest Forest Service trailhead inside the tag’s units; red means over your 45-minute limit.</p>':'<p class="note">No cabins from the Airbnb search near this unit. The search covered the easy-draw units only.</p>';
   $('#uCab').querySelectorAll('[data-addcab]').forEach(b=>b.onclick=()=>{const ok=addCabin(+b.dataset.addcab);b.textContent=ok?'Added ✓':'Already on it';b.disabled=true;b.title='See Where to stay on the Plan 2027 page'});
@@ -1126,7 +1130,8 @@ function renderPlanX(){const L=$('#pLodge'),P=$('#pPack');if(!L||!P||!D||!D.cabi
     <label class="grp"><span>Check-out</span><input type="date" id="lOut" value="${d.lout}" style="${inp}"></label>
     <label class="grp"><span>Guests</span><input type="number" id="lG" min="1" max="16" value="${d.guests}" style="${inp};width:70px"></label>
     <span class="note" style="align-self:center">${n} night${n==1?'':'s'}${d.lin=='2027-10-12'&&d.lout=='2027-10-18'?' (1st rifle runs Oct 13–17, 2027; 2nd rifle Oct 23–31)':''}</span></div>
-  <div class="hbtn" style="margin-top:6px"><select id="lCab" style="${inp};max-width:100%;flex:1;min-width:200px"><option value="">Add a cabin from the atlas…</option>${opts}</select><button class="btn" id="lCabAdd">Add</button></div>
+  <div class="lcard" style="margin:10px 0" id="lRent">${lodgeRent()}</div>
+  <div class="hbtn cabOnly" style="margin-top:6px"><select id="lCab" style="${inp};max-width:100%;flex:1;min-width:200px"><option value="">Add a cabin from the atlas…</option>${opts}</select><button class="btn" id="lCabAdd">Add</button></div>
   <div class="hbtn"><input id="lUrl" placeholder="…or paste an Airbnb or Vrbo link" style="${inp};flex:2;min-width:200px"><input id="lName" placeholder="Name (optional)" maxlength="60" style="${inp};flex:1;min-width:130px"><button class="btn" id="lUrlAdd">Add</button></div>
   <p class="note" id="pxMsg"></p>
   <div id="lList">${lod.map(it=>{const c=it.chk||{};const stale=it.chk&&(c.lin!=d.lin||c.lout!=d.lout||+c.guests!=+d.guests);const cn=it.chk?nightsOf(c):n,cg=it.chk?+c.guests:+d.guests;
@@ -1145,6 +1150,7 @@ function renderPlanX(){const L=$('#pLodge'),P=$('#pPack');if(!L||!P||!D||!D.cabi
   const chk=()=>({lin:d.lin,lout:d.lout,guests:d.guests,on:Date.now(),by:myName()});
   const dch=()=>{const a=$('#lIn').value,b=$('#lOut').value,g=Math.max(1,+$('#lG').value||1);if(!a||!b||b<=a){$('#pxMsg').textContent='Check-out has to be after check-in.';return}setTripDates({lin:a,lout:b,guests:g})};
   $('#lIn').onchange=dch;$('#lOut').onchange=dch;$('#lG').onchange=dch;
+  {const rs=$('#rentS');if(rs)rs.onchange=()=>{RENTSEL=rs.value;$('#lRent').innerHTML=lodgeRent();const r2=$('#rentS');if(r2)r2.onchange=rs.onchange}}
   $('#lCabAdd').onclick=()=>{const v=$('#lCab').value;if(v)addCabin(+v)};
   $('#lUrlAdd').onclick=()=>{const p=parseListing($('#lUrl').value);if(!p){$('#pxMsg').textContent='That doesn’t look like a web link.';return}if(lod.some(i=>i.url==p.url)){$('#pxMsg').textContent='That listing is already on the list.';return}
     const nm=$('#lName').value.trim()||(p.site=='other'?new URL(p.url).hostname.replace(/^www\./,''):SITEN[p.site]+(p.id?' '+p.id:' listing'));itAdd({kind:'lodge',name:nm,url:p.url,site:p.site,avail:'',total:null,votes:{}});$('#lUrl').value='';$('#lName').value=''};
@@ -1382,7 +1388,7 @@ function hunt(){show('hunt');loadHunt();const B=$('#huntBody');
    <div class="lcard"><h3>Shooting light ${sd==today?'today':'on opening day'}</h3>${st?`<div class="kv"><div><b>${tDen(st.rise-18e5)}</b><span>Legal start</span></div><div><b>${tDen(st.set+18e5)}</b><span>Legal end</span></div><div><b>${tDen(st.rise)}</b><span>Sunrise</span></div><div><b>${tDen(st.set)}</b><span>Sunset</span></div></div><p class="note">Mountain Time for the middle of your tag’s area. Each unit page has the 3-day table.</p>`:''}</div>
    <div class="lcard"><h3>Weather</h3><div id="hFc"><p class="note">Loading…</p></div></div>
    <div class="lcard"><h3>Emergency</h3><div id="hSos"></div></div>
-   <div class="lcard"><h3>Where we’re staying</h3>${lod?`<a href="${esc(lod.url)}" target="_blank" rel="noopener"><b>${esc(lod.name)}</b></a> <span class="note">${fmtD(d.lin)}–${fmtD(d.lout)}${lod.avail=='yes'?' · available':''}${lod.total?' · '+money(lod.total):''}</span>${lod.lat!=null?`<div class="hbtn"><a class="lbtn" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${lod.lat},${lod.lng}">Directions ↗</a></div>`:''}${lod.notes?`<div class="note">${esc(lod.notes)}</div>`:''}`:'<p class="note">No place picked yet (Plan → Where to stay).</p>'}
+   <div class="lcard"><h3>Where we’re staying</h3>${lod?`<a href="${esc(lod.url)}" target="_blank" rel="noopener"><b>${esc(lod.name)}</b></a> <span class="note">${fmtD(d.lin)}–${fmtD(d.lout)}${lod.avail=='yes'?' · available':''}${lod.total?' · '+money(lod.total):''}</span>${lod.lat!=null?`<div class="hbtn"><a class="lbtn" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${lod.lat},${lod.lng}">Directions ↗</a></div>`:''}${lod.notes?`<div class="note">${esc(lod.notes)}</div>`:''}`:`<p class="note" style="margin:0 0 6px">No place picked yet.</p>${rentBox(HM.bb,'around your tag’s units')}`}
      ${myVeh?`<p style="margin:8px 0 0"><b>Your ride:</b> ${esc(myVeh.label||'vehicle')} · driver ${esc(pplName(ppl,myVeh.driver))}${myVeh.leave?' · leaving '+new Date(myVeh.leave).toLocaleString('en-US',{weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}):''}${myVeh.stop?'<br><span class="note">'+esc(myVeh.stop)+'</span>':''}</p>`:''}</div>
    <div class="lcard"><h3>Meals ${mday==today?'today':new Date(mday+'T12:00:00').toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'})}</h3>${SLOTS.map(s=>`<div class="prow"><span class="note" style="width:76px">${s}</span><span style="flex:1">${esc((meals[s]||{}).what||'—')}</span><span class="note">${(meals[s]||{}).cook?esc(pplName(ppl,meals[s].cook)):''}</span></div>`).join('')}</div>
    <div class="lcard"><h3>Your packing</h3>${packMine.length?`<p style="margin:0">${packMine.length} item${packMine.length==1?'':'s'} not checked off yet: ${packMine.slice(0,6).map(i=>esc(i.text)).join(', ')}${packMine.length>6?'…':''}</p>`:'<p class="note" style="margin:0">Nothing left on your list.</p>'}<div class="hbtn"><a class="lbtn" href="#plan">Open the full plan</a></div></div>
@@ -1613,12 +1619,13 @@ function windTable(lo,la,d,old){if(!d)return '<p class="note">No hourly wind for
 /* ---------- hunts: home page, new/join, per-hunt storage, states ---------- */
 const STATES={CO:{name:'Colorado',ready:true,dir:'',agency:'Colorado Parks and Wildlife',url:'https://cpw.state.co.us/activities/hunting/big-game/hunting-elk'},
   AZ:{name:'Arizona'},ID:{name:'Idaho'},MT:{name:'Montana'},NV:{name:'Nevada'},NM:{name:'New Mexico'},OR:{name:'Oregon'},UT:{name:'Utah'},WA:{name:'Washington'},WY:{name:'Wyoming'}};
-const SCOPED=['elkStars','elkWpts','elkNotes','elkLocalItems','elkLodgeDates','elkHunt','elkMode','elkTrks','elkTrk','elkTrk0','elkRec','elkGroup','elkSunDate'];
+const SCOPED=['elkCab','elkStars','elkWpts','elkNotes','elkLocalItems','elkLodgeDates','elkHunt','elkMode','elkTrks','elkTrk','elkTrk0','elkRec','elkGroup','elkSunDate'];
 const LS={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}}};
 function huntList(){try{return JSON.parse(LS.get('elkHunts')||'[]')}catch(e){return []}}
 function saveHunts(a){LS.set('elkHunts',JSON.stringify(a))}
 const activeId=()=>LS.get('elkActive');
 const activeHunt=()=>huntList().find(h=>h.id==activeId())||null;
+function cabMigrate(){if(LS.get('elkCabMig'))return;LS.set('elkCabMig','1');for(const h of huntList()){if(h.id==activeId())LS.set('elkCab','1');else LS.set(`elkH:${h.id}:elkCab`,'1')}}
 function huntMigrate(){if(LS.get('elkHunts')!=null)return;const a=[];const g=myGrp();
   if(g&&g.code){a.push({id:g.code,code:g.code,name:'Colorado elk 2027',state:'CO',me:g.name,at:Date.now()});LS.set('elkActive',g.code)}
   else if(LS.get('elkStars')||LS.get('elkWpts')||LS.get('elkNotes')||LS.get('elkLocalItems')){a.push({id:'solo-CO',name:'My Colorado plan',state:'CO',solo:true,at:Date.now()});LS.set('elkActive','solo-CO')}
@@ -1766,6 +1773,22 @@ function renderHuntEdit(){const B=$('#pHEdit');if(!B)return;const h=activeHunt()
   B.querySelectorAll('[data-rmm]').forEach(b=>b.onclick=async()=>{const id=b.dataset.rmm,n=(MEMB[id]||{}).name||'this person';if(!confirm(`Remove ${n} from the hunt? Their stars, notes and waypoints leave the group plan, and the hunt closes on their devices.`))return;
     try{await metaSet({removed:[...new Set([...((HMETA&&HMETA.removed)||[]),id])],invited:(meta.invited||[]).filter(x=>x!=n)});memFilter();renderGroup();renderHuntEdit()}catch(e){err(e)}});
   $('#heInv').onclick=e=>shareInvite({...h,name:meta.name||h.name},e.target);$('#heX').onclick=()=>{HEDIT=false;renderHuntEdit()}}
+/* ---------- rental search (Airbnb / Vrbo deep links) ---------- */
+function nearTown(lo,la){const T=EX&&EX.towns;if(!T)return null;let b=null,bd=1e9;for(const t of T){const d=(t[1]-lo)**2*K*K+(t[2]-la)**2;if(d<bd){bd=d;b=t}}return b&&b[0]}
+function rentUrls(bb){const d=tripDates();const pad=.12,ne=[bb[3]+pad,bb[2]+pad],sw=[bb[1]-pad,bb[0]-pad],c=[(bb[1]+bb[3])/2,(bb[0]+bb[2])/2];
+  const ab='https://www.airbnb.com/s/homes?'+new URLSearchParams({ne_lat:ne[0].toFixed(4),ne_lng:ne[1].toFixed(4),sw_lat:sw[0].toFixed(4),sw_lng:sw[1].toFixed(4),checkin:d.lin,checkout:d.lout,adults:d.guests,search_by_map:'true',search_type:'user_map_move',zoom_level:'10'});
+  const town=nearTown(c[1],c[0]);const st=(STATES[(activeHunt()||{}).state||'CO']||STATES.CO).name;
+  const vb='https://www.vrbo.com/search?'+new URLSearchParams({destination:(town?town+', ':'')+st+', United States of America',latLong:c[0].toFixed(4)+','+c[1].toFixed(4),startDate:d.lin,endDate:d.lout,d1:d.lin,d2:d.lout,adults:d.guests,flexibility:'0_DAY'});
+  return {ab,vb,town,d}}
+function rentBox(bb,label){const r=rentUrls(bb);return `<div class="rentb"><div class="hbtn" style="margin:0"><a class="btn pri" target="_blank" rel="noopener" href="${esc(r.ab)}">Search Airbnb ↗</a><a class="btn pri" target="_blank" rel="noopener" href="${esc(r.vb)}">Search Vrbo${r.town?' near '+esc(r.town):''} ↗</a></div>
+  <p class="note" style="margin:6px 0 0">Opens live listings ${esc(label)} for <b>${fmtD(r.d.lin)}–${fmtD(r.d.lout)}, ${r.d.guests} guests</b> (change these under Trip plan → Where to stay). Airbnb searches the map around the area; Vrbo searches around the nearest town. To track a place, copy its link into Where to stay.</p></div>`}
+const unionBB=ids=>{const b=[1e9,1e9,-1e9,-1e9];for(const u of ids){const g=G[u];if(!g)continue;b[0]=Math.min(b[0],g.bb[0]);b[1]=Math.min(b[1],g.bb[1]);b[2]=Math.max(b[2],g.bb[2]);b[3]=Math.max(b[3],g.bb[3])}return b[0]<1e9?b:null};
+let RENTSEL='';
+function lodgeRent(){const opts=[];if(HM&&HM.units)opts.push(['tag','Your tag’s units ('+(HM.units.length>8?HM.units.length+' units':HM.units.join(', '))+')',HM.units]);
+  const st=[...new Set(stars)].filter(id=>G[id]).sort((a,b)=>a-b);if(st.length>1)opts.push(['stars','All starred units ('+st.join(', ')+')',st]);for(const u of st)opts.push(['u'+u,'GMU '+u,[u]]);
+  if(!opts.length)return '<p class="note">Star a unit (or pick your tag in hunt mode) to search rentals around it.</p>';
+  const sel=opts.find(o=>o[0]==RENTSEL)||opts[0];const bb=unionBB(sel[2]);
+  return `<div class="hbtn" style="align-items:center;margin:0 0 6px"><b>Find rentals near</b><select id="rentS" style="${INP}">${opts.map(o=>`<option value="${o[0]}"${o==sel?' selected':''}>${esc(o[1])}</option>`).join('')}</select></div>${rentBox(bb,'around '+(sel[2].length>1?'those units':'GMU '+sel[2][0]))}`}
 /* ---------- compare + export ---------- */
 function compare(){show('compare');$('#cmpBtn').textContent=`★ Compare (${stars.length})`;
   if(!stars.length){$('#cTab').innerHTML='<tr><td>No units on the shortlist yet. Open a unit and press “Add to shortlist”.</td></tr>';return}
@@ -1794,12 +1817,12 @@ function show(v){for(const id of ['state','unit','compare','plan','tables','hunt
 function route(){const h=location.hash;if(h=='#home'||!activeId()){home();return}const m=h.match(/^#gmu-(\d+)$/);if(m&&G[+m[1]])unitSheet(+m[1]);else if(h=='#hunt'||(isHunt()&&(h==''||h=='#'||h=='#map-view')))hunt();else if(h=='#compare')compare();else if(h=='#plan')plan();else if(h=='#tables')tables();else show('state')}
 function refresh(){metrics();drawState();save();if($('#unit').classList.contains('on'))unitSheet(V.id)}
 async function init(){
-  huntMigrate();{const jp=new URLSearchParams(location.search).get('join');if(jp){JOINC=jp.toUpperCase().replace(/[^A-Z0-9]/g,'');JOINAS=new URLSearchParams(location.search).get('as')||'';HOMEV=huntList().some(h=>h.code==JOINC)?'list':'join';history.replaceState(null,'',location.pathname+'#home')}}
+  huntMigrate();cabMigrate();{const jp=new URLSearchParams(location.search).get('join');if(jp){JOINC=jp.toUpperCase().replace(/[^A-Z0-9]/g,'');JOINAS=new URLSearchParams(location.search).get('as')||'';HOMEV=huntList().some(h=>h.code==JOINC)?'list':'join';history.replaceState(null,'',location.pathname+'#home')}}
   if(!activeId()&&location.hash!='#home')history.replaceState(null,'',location.pathname+'#home');{const ah=activeHunt();window.SDIR=(STATES[(ah&&ah.state)||'CO']||STATES.CO).dir||''}huntHeader();
   try{const s=JSON.parse(localStorage.getItem('elkAtlas')||'null');if(s)Object.assign(cur,s);stars=JSON.parse(localStorage.getItem('elkStars')||'[]')}catch(e){}
   if(!METRICS.some(m=>m[0]==cur.metric))cur.metric='draw';
   appInit();
-  D=await fetch(A('data.json')).then(r=>r.json());decode();
+  D=await fetch(A('data.json')).then(r=>r.json());if(LS.get('elkCab')!='1'){D.cabins=[];cur.cab=false;document.body.classList.add('noCab')}decode();
   try{setMode(localStorage.getItem('elkMode')=='hunt'?'hunt':'plan')}catch(e){}loadHunt();
   $('#modeSw').onclick=e=>{const b=e.target.closest('button');if(!b)return;setMode(b.dataset.v);const t=b.dataset.v=='hunt'?'#hunt':'#map-view';if(location.hash==t)route();else if(b.dataset.v=='hunt'||!location.hash.startsWith('#gmu-'))location.hash=t;else route()};
   initGroup();
