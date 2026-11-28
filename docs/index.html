@@ -79,7 +79,7 @@ ol.rank b{font:700 20px "Barlow Condensed"}
 #meas .hbtn{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}#meas button{font:600 14px Barlow,sans-serif;min-height:34px;padding:4px 12px;border-radius:8px;border:1px solid #0003;background:#fff;color:#222;cursor:pointer}#meas button.pri{background:#1f4d3a;color:#fff}
 #measProf{width:100%;height:64px;display:block;margin-top:4px}#mOut{width:100%;height:70px;font:12px monospace;margin-top:6px}
 .cv.full{position:fixed;inset:0;z-index:60;border-radius:0;border:0}.cv.full canvas{height:100vh;height:100dvh}
-#pick{position:absolute;left:8px;bottom:8px;background:#fffffff2;color:#222;border-radius:8px;padding:6px 10px;font-size:14px;display:none;max-width:80%}
+#pick{position:absolute;left:8px;bottom:8px;background:#fffffff2;color:#222;border-radius:8px;padding:6px 40px 6px 10px;font-size:14px;display:none;max-width:80%}.pkX{position:absolute;top:4px;right:4px;width:32px;height:32px;border-radius:8px;border:1px solid #0002;background:#fff;color:#222;font:700 16px Barlow,sans-serif;cursor:pointer;line-height:1}
 .klegend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;margin:8px 0 0}
 .klegend span{display:flex;align-items:center;gap:6px}
 .bars{display:flex;height:18px;border-radius:5px;overflow:hidden;margin:6px 0 4px}
@@ -1482,6 +1482,8 @@ let HEADT=0,HEADS=null,CMPON=false;
 function headDraw(c,X,Y,part){if(!GPS||HEAD==null||Date.now()-HEADT>4000)return;const x=X(GPS.lo),y=Y(GPS.la),r=(HEAD-90)*Math.PI/180,w=30*Math.PI/180;c.save();
   if(part=='cone'){const g=c.createRadialGradient(x,y,6,x,y,52);g.addColorStop(0,'rgba(30,136,229,.6)');g.addColorStop(1,'rgba(30,136,229,0)');c.fillStyle=g;c.beginPath();c.moveTo(x,y);c.arc(x,y,52,r-w,r+w);c.closePath();c.fill()}
   else{c.translate(x,y);c.rotate(r);c.beginPath();c.moveTo(21,0);c.lineTo(11,-7);c.lineTo(11,7);c.closePath();c.fillStyle='#1e88e5';c.strokeStyle='#fff';c.lineWidth=2.5;c.stroke();c.fill()}c.restore()}
+function pickClose(){const pk=$('#pick');pk.style.display='none';SPOT=null;SHOT=null;PACK=null;try{drawUnit()}catch(e){}}
+(function(){const pk=document.getElementById('pick');if(!pk)return;const add=()=>{if(!pk.querySelector('.pkX')){const b=document.createElement('button');b.className='pkX';b.type='button';b.setAttribute('aria-label','Close');b.title='Close';b.textContent='✕';b.onclick=e=>{e.stopPropagation();pickClose()};pk.appendChild(b)}};new MutationObserver(add).observe(pk,{childList:true});add()})();
 function showSpot(lo,la){const pk=$('#pick');SPOT=[lo,la];pk.innerHTML=spotTxt(lo,la)+`<br><button class="lbtn" id="spPack" style="margin-top:6px">Pack-out from here</button> <button class="lbtn" id="spLog" style="margin-top:6px">Log here</button> <button class="lbtn" id="spShot" style="margin-top:6px">Shot check from me</button><div id="spLogF"></div>`;pk.style.display='block';$('#spPack').onclick=()=>packOut(lo,la,'this spot');$('#spShot').onclick=()=>shotCheck(lo,la);}
 async function refineSpot(lo,la){if(grpAtSync(lo,la)!=null)return;for(const z of [17,14]){try{await smaGroupAsync(z,tX(lo,z),tY(la,z));break}catch(e){}}if(SPOT&&SPOT[0]==lo&&SPOT[1]==la&&grpAtSync(lo,la)!=null)showSpot(lo,la)}
 /* ---------- compare + export ---------- */
