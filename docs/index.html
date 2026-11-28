@@ -1414,26 +1414,29 @@ const SMG=new Map();
 function smaGroup(z,x,y,load){const k=z+'/'+y+'/'+x;let g=SMG.get(k);if(g)return g;const im=tImg(z>=15?'smx':'sma',z,x,y,load);if(!im||!OWN)return null;g=smaGrpArr(im,z,x,y);if(!g)return null;SMG.set(k,g);if(SMG.size>300)SMG.delete(SMG.keys().next().value);return g}
 const loadImgP=u=>new Promise((res,rej)=>{const im=new Image();im.crossOrigin='anonymous';im.onload=()=>res(im);im.onerror=rej;im.src=u});
 async function smaGroupAsync(z,x,y){const k=z+'/'+y+'/'+x;if(SMG.has(k))return SMG.get(k);const u=z>=15?TURL.smx(z,x,y):TSRC.sma+z+'/'+y+'/'+x;const im=await loadImgP(u);await loadExtras();const g=smaGrpArr(im,z,x,y);if(!g)throw new Error('tile');SMG.set(k,g);return g}
-let OUTL={sig:'',cv:null,t:0,tm:0};
+let OUTL={sig:'',cv:null,t:0,tm:0,v:null,dirty:false};
+function outlStale(c){if(!OUTL.cv||!OUTL.v)return;const o=OUTL.v,dpr=c.getTransform().a||1,W=c.canvas.width/dpr,H=c.canvas.height/dpr;const f=V.s/o.s;
+  const lon0=(0-o.W/2)/(K*o.s)+o.cx,lat0=o.cy-(0-o.H/2)/o.s;const x=((lon0-V.cx)*K*V.s+W/2)*dpr,y=((V.cy-lat0)*V.s+H/2)*dpr;
+  c.save();c.setTransform(1,0,0,1,0,0);c.imageSmoothingEnabled=f<1;c.drawImage(OUTL.cv,x,y,OUTL.cv.width*f,OUTL.cv.height*f);c.restore()}
 function drawOutlines(c,X,Y,l0,l1,a0,a1){if(!OWN)return;const dpr=c.getTransform().a||1,Wd=c.canvas.width,Hd=c.canvas.height;
   let z=Math.round(Math.log2(360*K*V.s/256))+(dpr>1.5?1:0);z=Math.max(9,Math.min(navigator.onLine===false?14:17,z));while(z>9&&(tX(l1,z)-tX(l0,z)+1)*(tY(a0,z)-tY(a1,z)+1)>80)z--;
-  const sig=[z,V.cx.toFixed(7),V.cy.toFixed(7),V.s.toFixed(3),Wd,Hd,SMG.size].join();
-  if(OUTL.sig==sig&&OUTL.cv){c.save();c.setTransform(1,0,0,1,0,0);c.drawImage(OUTL.cv,0,0);c.restore();return}
+  const sig=[z,V.cx.toFixed(7),V.cy.toFixed(7),V.s.toFixed(3),Wd,Hd].join();
+  if(OUTL.sig==sig&&OUTL.cv&&!OUTL.dirty){c.save();c.setTransform(1,0,0,1,0,0);c.drawImage(OUTL.cv,0,0);c.restore();return}
   const now=Date.now();if(OUTL.pend!=sig){OUTL.pend=sig;OUTL.t=now}
-  if(now-OUTL.t<220){clearTimeout(OUTL.tm);OUTL.tm=setTimeout(()=>{if($('#unit').classList.contains('on'))drawUnit()},240);if(OUTL.cv&&OUTL.last==[V.s.toFixed(3),Wd,Hd].join()){}return}
-  const x0=tX(l0,z),x1=tX(l1,z),y0=tY(a1,z),y1=tY(a0,z),gb=new Uint8Array(Wd*Hd);let pending=false;
+  if(now-OUTL.t<220&&OUTL.sig!=sig){outlStale(c);clearTimeout(OUTL.tm);OUTL.tm=setTimeout(()=>{if($('#unit').classList.contains('on'))drawUnit()},240);return}
+  OUTL.dirty=false;const x0=tX(l0,z),x1=tX(l1,z),y0=tY(a1,z),y1=tY(a0,z),gb=new Uint8Array(Wd*Hd);let pending=false;
   for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){let g=smaGroup(z,x,y,true),f=1,sx=0,sy=0;
     if(!g){pending=true;for(let dd=1;dd<=4&&!g;dd++){const zz=z-dd,xx=x>>dd,yy=y>>dd;g=smaGroup(zz,xx,yy,zz==14&&z>14);if(g){f=2**dd;sx=(x-xx*f)*256/f;sy=(y-yy*f)*256/f}}}
     if(!g)continue;const px=X(tLon(x,z))*dpr,py=Y(tLat(y,z))*dpr,pw=(X(tLon(x+1,z))-X(tLon(x,z)))*dpr,ph=(Y(tLat(y+1,z))-Y(tLat(y,z)))*dpr;
     const ix0=Math.max(0,Math.floor(px)),ix1=Math.min(Wd,Math.ceil(px+pw)),iy0=Math.max(0,Math.floor(py)),iy1=Math.min(Hd,Math.ceil(py+ph));const sc=256/f;
     for(let iy=iy0;iy<iy1;iy++){const ty=Math.min(255,Math.floor(sy+(iy+.5-py)/ph*sc));const row=ty*256;for(let ix=ix0;ix<ix1;ix++){gb[iy*Wd+ix]=g[row+Math.min(255,Math.floor(sx+(ix+.5-px)/pw*sc))]}}}
   const E=new Uint8Array(Wd*Hd);for(let iy=0;iy<Hd-1;iy++)for(let ix=0;ix<Wd-1;ix++){const i=iy*Wd+ix,v=gb[i];if(!v)continue;const r=gb[i+1],b=gb[i+Wd];if((r&&r!=v)||(b&&b!=v))E[i]=1}
-  const cv=OUTL.cv&&OUTL.cv.width==Wd&&OUTL.cv.height==Hd?OUTL.cv:document.createElement('canvas');cv.width=Wd;cv.height=Hd;const g2=cv.getContext('2d'),im=g2.createImageData(Wd,Hd),d=im.data;
-  const rc=Math.max(1,Math.round(dpr)),rh=rc+Math.max(1,Math.round(dpr));
-  for(let iy=0;iy<Hd;iy++)for(let ix=0;ix<Wd;ix++){if(!E[iy*Wd+ix])continue;for(let dy=-rh;dy<=rh;dy++){const yy=iy+dy;if(yy<0||yy>=Hd)continue;for(let dx=-rh;dx<=rh;dx++){const xx=ix+dx;if(xx<0||xx>=Wd)continue;const o=(yy*Wd+xx)*4;const core=Math.abs(dx)<rc&&Math.abs(dy)<rc;
-      if(core){d[o]=255;d[o+1]=214;d[o+2]=0;d[o+3]=255}else if(d[o+3]==0){d[o]=20;d[o+1]=20;d[o+2]=20;d[o+3]=170}}}}
-  g2.putImageData(im,0,0);OUTL.cv=cv;OUTL.sig=pending?'':sig;c.save();c.setTransform(1,0,0,1,0,0);c.drawImage(cv,0,0);c.restore();
-  if(pending){clearTimeout(OUTL.tm);OUTL.tm=setTimeout(()=>{if($('#unit').classList.contains('on'))drawUnit()},700)}}
+  const cv=document.createElement('canvas');cv.width=Wd;cv.height=Hd;const g2=cv.getContext('2d'),im=g2.createImageData(Wd,Hd),d=im.data;
+  const cw=Math.max(1,Math.round(dpr*.9));
+  for(let iy=0;iy<Hd;iy++)for(let ix=0;ix<Wd;ix++){if(!E[iy*Wd+ix])continue;for(let dy=-1;dy<=cw;dy++){const yy=iy+dy;if(yy<0||yy>=Hd)continue;for(let dx=-1;dx<=cw;dx++){const xx=ix+dx;if(xx<0||xx>=Wd)continue;const o=(yy*Wd+xx)*4;const core=dx>=0&&dx<cw&&dy>=0&&dy<cw;
+      if(core){d[o]=255;d[o+1]=214;d[o+2]=0;d[o+3]=255}else if(d[o+3]==0){d[o]=20;d[o+1]=20;d[o+2]=20;d[o+3]=140}}}}
+  g2.putImageData(im,0,0);OUTL.cv=cv;OUTL.sig=sig;OUTL.v={cx:V.cx,cy:V.cy,s:V.s,W:Wd/dpr,H:Hd/dpr};c.save();c.setTransform(1,0,0,1,0,0);c.drawImage(cv,0,0);c.restore();
+  if(pending){OUTL.dirty=true;clearTimeout(OUTL.tm);OUTL.tm=setTimeout(()=>{if($('#unit').classList.contains('on'))drawUnit()},700)}}
 /* shot check */
 let SHOT=null;
 function segX(p1,p2,p3,p4){const d=(p2[0]-p1[0])*(p4[1]-p3[1])-(p2[1]-p1[1])*(p4[0]-p3[0]);if(Math.abs(d)<1e-14)return null;const t=((p3[0]-p1[0])*(p4[1]-p3[1])-(p3[1]-p1[1])*(p4[0]-p3[0]))/d,u=((p3[0]-p1[0])*(p2[1]-p1[1])-(p3[1]-p1[1])*(p2[0]-p1[0]))/d;return t>=0&&t<=1&&u>=0&&u<=1?t:null}
