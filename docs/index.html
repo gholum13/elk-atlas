@@ -480,7 +480,7 @@ function drawUnit(){const cv=$('#cv');const dpr=window.devicePixelRatio||1;const
   const veg=mode=='veg'&&VEG;
   if(veg){c.imageSmoothingEnabled=false;c.globalAlpha=.78;c.drawImage(vegCv(),X(-109.1),Y(41.05),X(-104.6)-X(-109.1),Y(36.95)-Y(41.05));c.globalAlpha=1;c.imageSmoothingEnabled=true}
   if(mode=='img'||mode=='topo')drawBaseTiles(c,mode,X,Y,l0,l1,a0,a1);
-  if(mode=='land'&&OWN)drawTiles(c,ownTiles('land'),X,Y);
+  if(mode=='land'&&OWN){drawTiles(c,ownTiles('land'),X,Y);if(V.s>=SMA_S)drawSMA(c,X,Y,l0,l1,a0,a1)}
   else if(!terr&&mode!='veg'&&mode!='img'&&mode!='topo')for(let y=iy0;y<=iy1;y++){let x=ix0;while(x<=ix1){const v=RAS[y*450+x];let e=x;while(e+1<=ix1&&RAS[y*450+e+1]==v)e++;if(v){c.fillStyle=LAND[v][1];c.fillRect(...cell(x,e,y))}x=e+1}}
   const gx0=X(-109.1),gy0=Y(41.05),gw=X(-104.6)-gx0,gh=Y(36.95)-gy0;c.imageSmoothingEnabled=true;
   if((terr||mode=='veg')&&LYR.priv){if(OWN)drawTiles(c,ownTiles('priv'),X,Y);else c.drawImage(privCv(),gx0,gy0,gw,gh)}
@@ -532,7 +532,7 @@ function drawUnit(){const cv=$('#cv');const dpr=window.devicePixelRatio||1;const
   if(SPOT&&!MEAS){const x=X(SPOT[0]),y=Y(SPOT[1]);c.strokeStyle='#fff';c.lineWidth=5;c.beginPath();c.arc(x,y,8,0,7);c.stroke();c.strokeStyle='#b01868';c.lineWidth=2.5;c.beginPath();c.arc(x,y,8,0,7);c.moveTo(x-13,y);c.lineTo(x-4,y);c.moveTo(x+4,y);c.lineTo(x+13,y);c.moveTo(x,y-13);c.lineTo(x,y-4);c.moveTo(x,y+4);c.lineTo(x,y+13);c.stroke()}
   if(MEAS&&MPTS.length){c.lineJoin='round';c.lineCap='round';const path=()=>{c.beginPath();MPTS.forEach((p,i)=>i?c.lineTo(X(p[0]),Y(p[1])):c.moveTo(X(p[0]),Y(p[1])))};path();c.strokeStyle='#fff';c.lineWidth=6;c.stroke();path();c.strokeStyle='#b01868';c.lineWidth=3;c.setLineDash([8,6]);c.stroke();c.setLineDash([]);
     MPTS.forEach((p,i)=>{c.beginPath();c.arc(X(p[0]),Y(p[1]),i?5:6,0,7);c.fillStyle=i?'#fff':'#b01868';c.fill();c.strokeStyle='#b01868';c.lineWidth=2;c.stroke()})}
-  const mi=[1,2,5,10,20].find(m=>m*1.609/111.32*K*V.s>70)||20;const len=mi*1.609/111.32*K*V.s;c.fillStyle='#222';c.fillRect(12,H-22,len,4);c.font='12px Barlow';c.textAlign='left';c.fillText(mi+' mi',12,H-28);
+  const SB=[[100,'100 ft'],[200,'200 ft'],[500,'500 ft'],[1000,'1,000 ft'],[2640,'½ mi'],[5280,'1 mi'],[10560,'2 mi'],[26400,'5 mi'],[52800,'10 mi'],[105600,'20 mi']];const pxft=K*V.s/(111320*3.28084);const sb=SB.find(q=>q[0]*pxft>70&&q[0]*pxft<=Math.min(220,W*.45))||SB.find(q=>q[0]*pxft>70)||SB[SB.length-1];const len=sb[0]*pxft;c.fillStyle='#222';c.fillRect(12,H-22,len,4);c.font='12px Barlow';c.textAlign='left';c.fillText(sb[1],12,H-28);
 }
 const sxn={M:'Bull',E:'Either',F:'Cow'},snm=c=>c[4]=='A'?'Archery':c[4]=='M'?'Muzzle':['','1st','2nd','3rd','4th'][c[3]]+' rifle',TYP={P:'private only',W:'RFW',L:'late',V:'NR archery',E:'early',U:'plains',S:'special',K:'special'};
 const cabTag=c=>c.drMin>45?`<span class="pill warn">${c.drMin} min to ${esc(c.drTh)}</span>`:`<span class="pill ok">${c.drMin} min to ${esc(c.drTh)}</span>`;
@@ -599,7 +599,7 @@ function bindUnit(){const cv=$('#cv');
   window.addEventListener('hashchange',()=>{setFull(false);if(MEAS)setMeas(false)});
   cv.addEventListener('pointerleave',()=>{$('#hud').style.display='none'});
   $('#uStar').onclick=()=>{stars=stars.includes(V.id)?stars.filter(x=>x!=V.id):[...stars,V.id];save();starBtn();drawState();writeMine();renderGroup()};
-  const zoom=(f,mx,my)=>{const W=cv.clientWidth,H=cv.clientHeight;mx??=W/2;my??=H/2;const lx=(mx-W/2)/(K*V.s)+V.cx,ly=V.cy-(my-H/2)/V.s;V.s=Math.max(20,Math.min(4000,V.s*f));V.cx=lx-(mx-W/2)/(K*V.s);V.cy=ly+(my-H/2)/V.s;drawUnit()};
+  const zoom=(f,mx,my)=>{const W=cv.clientWidth,H=cv.clientHeight;mx??=W/2;my??=H/2;const lx=(mx-W/2)/(K*V.s)+V.cx,ly=V.cy-(my-H/2)/V.s;V.s=Math.max(20,Math.min(100000,V.s*f));V.cx=lx-(mx-W/2)/(K*V.s);V.cy=ly+(my-H/2)/V.s;drawUnit()};
   $('#zin').onclick=()=>zoom(1.5);$('#zout').onclick=()=>zoom(1/1.5);$('#zfit').onclick=()=>{fit(V.id);drawUnit()};
   cv.addEventListener('wheel',e=>{e.preventDefault();const r=cv.getBoundingClientRect();zoom(e.deltaY<0?1.25:0.8,e.clientX-r.left,e.clientY-r.top)},{passive:false});
   cv.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY,cx:V.cx,cy:V.cy,moved:false};cv.setPointerCapture(e.pointerId)});
@@ -842,21 +842,41 @@ async function packOut(lo,la,label){await loadExtras();const pk=$('#pick');
 
 /* ---------- imagery & topo tiles ---------- */
 const TSRC={img:'https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer/tile/',topo:'https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer/tile/'};
-const TMAX={img:17,topo:16},TIMGS=new Map();let tReq=0;
+const TMAX={img:17,topo:16,sma:14},TIMGS=new Map();let tReq=0;TSRC.sma='https://gis.blm.gov/arcgis/rest/services/lands/BLM_Natl_SMA_Cached_without_PriUnk/MapServer/tile/';
+const SMA_S=2600,SMAC=new Map();
+const SMAL=[[254,230,121,'b'],[204,235,197,'f'],[202,189,220,'x'],[127,204,167,'x'],[251,180,206,'x'],[253,180,108,'x'],[137,90,68,'x'],[207,140,75,'x'],[255,255,179,'o'],[228,196,159,'o'],[179,227,238,'s'],[143,181,190,'s']];
+function smaRecolor(im,z,x,y){const cv=document.createElement('canvas');cv.width=cv.height=256;const g=cv.getContext('2d');g.drawImage(im,0,0,256,256);let id;try{id=g.getImageData(0,0,256,256)}catch(e){return null}
+  const d=id.data,LC=LAND.map(l=>hex3(l[1])),CP=hex3('#7fc1bf'),LLC=[170,20,20],lons=new Float64Array(256),lats=new Float64Array(256);
+  for(let i=0;i<256;i++){lons[i]=tLon(x+(i+.5)/256,z);lats[i]=tLat(y+(i+.5)/256,z)}
+  for(let py=0;py<256;py++)for(let px=0;px<256;px++){const o=(py*256+px)*4,r=landAt(lons[px],lats[py])||{v:0};let q;
+    if(d[o+3]<100)q=r.cpw?CP:LC[0];
+    else{let best=1e9,k='o';for(const t of SMAL){const dd=(d[o]-t[0])**2+(d[o+1]-t[1])**2+(d[o+2]-t[2])**2;if(dd<best){best=dd;k=t[3]}}
+      q=k=='b'?(r.v==3?LC[3]:LC[1]):k=='f'?(r.v==3?LC[3]:LC[2]):k=='x'?LC[5]:(r.cpw?CP:LC[4])}
+    if(LYR.ll&&r.ll)q=[(q[0]+2*LLC[0])/3|0,(q[1]+2*LLC[1])/3|0,(q[2]+2*LLC[2])/3|0];
+    d[o]=q[0];d[o+1]=q[1];d[o+2]=q[2];d[o+3]=255}
+  g.putImageData(id,0,0);return cv}
+function smaTile(z,x,y,load){const k=z+'/'+y+'/'+x+'|'+LYR.ll;let c=SMAC.get(k);if(c)return c;const im=tImg('sma',z,x,y,load);if(!im||!OWN)return null;c=smaRecolor(im,z,x,y);if(!c)return null;SMAC.set(k,c);if(SMAC.size>260)SMAC.delete(SMAC.keys().next().value);return c}
+function drawSMA(c,X,Y,l0,l1,a0,a1){let z=Math.round(Math.log2(360*K*V.s/256))+(devicePixelRatio>1.5?1:0);z=Math.max(9,Math.min(14,z));
+  while(z>9&&(tX(l1,z)-tX(l0,z)+1)*(tY(a0,z)-tY(a1,z)+1)>80)z--;
+  const x0=tX(l0,z),x1=tX(l1,z),y0=tY(a1,z),y1=tY(a0,z);c.imageSmoothingEnabled=z<14;
+  for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){const px=X(tLon(x,z)),py=Y(tLat(y,z)),pw=X(tLon(x+1,z))-px,ph=Y(tLat(y+1,z))-py;const t=smaTile(z,x,y,true);
+    if(t){c.drawImage(t,px,py,pw+.5,ph+.5);continue}
+    for(let dd=1;dd<=3;dd++){const zz=z-dd,xx=x>>dd,yy=y>>dd,p=smaTile(zz,xx,yy,false);if(p){const f=2**dd,sx=(x-xx*f)*256/f,sy=(y-yy*f)*256/f;c.drawImage(p,sx,sy,256/f,256/f,px,py,pw+.5,ph+.5);break}}}
+  c.imageSmoothingEnabled=true}
 const tX=(lo,z)=>Math.floor((lo+180)/360*2**z),tY=(la,z)=>{const r=la*Math.PI/180;return Math.floor((1-Math.log(Math.tan(r)+1/Math.cos(r))/Math.PI)/2*2**z)};
 const tLon=(x,z)=>x/2**z*360-180,tLat=(y,z)=>{const n=Math.PI-2*Math.PI*y/2**z;return 180/Math.PI*Math.atan(Math.sinh(n))};
-function tImg(kind,z,x,y,load){const u=TSRC[kind]+z+'/'+y+'/'+x;let im=TIMGS.get(u);if(!im&&load){im=new Image();im.onload=()=>{if(!tReq)tReq=requestAnimationFrame(()=>{tReq=0;if($('#unit').classList.contains('on'))drawUnit()})};im.src=u;TIMGS.set(u,im);if(TIMGS.size>600){const k=TIMGS.keys().next().value;TIMGS.delete(k)}}return im&&im.complete&&im.naturalWidth?im:null}
+function tImg(kind,z,x,y,load){const u=TSRC[kind]+z+'/'+y+'/'+x;let im=TIMGS.get(u);if(!im&&load){im=new Image();if(kind=='sma')im.crossOrigin='anonymous';im.onload=()=>{if(!tReq)tReq=requestAnimationFrame(()=>{tReq=0;if($('#unit').classList.contains('on'))drawUnit()})};im.src=u;TIMGS.set(u,im);if(TIMGS.size>600){const k=TIMGS.keys().next().value;TIMGS.delete(k)}}return im&&im.complete&&im.naturalWidth?im:null}
 function drawBaseTiles(c,kind,X,Y,l0,l1,a0,a1){let z=Math.round(Math.log2(360*K*V.s/256))+(devicePixelRatio>1.5?1:0);z=Math.max(7,Math.min(TMAX[kind],z));
   while(z>7&&(tX(l1,z)-tX(l0,z)+1)*(tY(a0,z)-tY(a1,z)+1)>120)z--;
   const x0=tX(l0,z),x1=tX(l1,z),y0=tY(a1,z),y1=tY(a0,z);c.imageSmoothingEnabled=true;
   for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){const px=X(tLon(x,z)),py=Y(tLat(y,z)),pw=X(tLon(x+1,z))-px,ph=Y(tLat(y+1,z))-py;let im=tImg(kind,z,x,y,true);
     if(im){c.drawImage(im,px,py,pw+.5,ph+.5);continue}
     for(let d=1;d<=3;d++){const zz=z-d,xx=x>>d,yy=y>>d,p=tImg(kind,zz,xx,yy,false);if(p){const f=2**d,sx=(x-xx*f)*256/f,sy=(y-yy*f)*256/f;c.drawImage(p,sx,sy,256/f,256/f,px,py,pw+.5,ph+.5);break}}}}
-function packTiles(id){const g=G[id],out=[];for(const kind of ['img','topo'])for(let z=10;z<=14;z++){const x0=tX(g.bb[0],z),x1=tX(g.bb[2],z),y0=tY(g.bb[3],z),y1=tY(g.bb[1],z);
+function packTiles(id){const g=G[id],out=[];for(const kind of ['img','topo','sma'])for(let z=10;z<=14;z++){const x0=tX(g.bb[0],z),x1=tX(g.bb[2],z),y0=tY(g.bb[3],z),y1=tY(g.bb[1],z);
   for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){if(z>=13){const lo=tLon(x+.5,z),la=tLat(y+.5,z),pad=360/2**z;if(!(inPoly(lo,la,g.rings)||inPoly(lo-pad,la,g.rings)||inPoly(lo+pad,la,g.rings)||inPoly(lo,la-pad*.77,g.rings)||inPoly(lo,la+pad*.77,g.rings)))continue}out.push([kind,TSRC[kind]+z+'/'+y+'/'+x])}}return out}
 let PACKS={};try{PACKS=JSON.parse(localStorage.getItem('elkPacks')||'{}')}catch(e){}
-function renderPack(id){const b=$('#uPack');if(!b)return;if(!('caches' in window)){b.innerHTML='';return}const t=packTiles(id);const mb=Math.round(t.reduce((a,[k])=>a+(k=='img'?24:11),0)/1000);const done=PACKS[id];
-  b.innerHTML=`<div class="note" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span><b>Imagery &amp; Topo offline:</b> ${done?`saved for GMU ${id} on ${new Date(done).toLocaleDateString()}.`:`not saved for GMU ${id} (${t.length.toLocaleString()} map tiles, about ${mb} MB, zoomed to roughly 10 m detail).`}</span><button class="btn" id="pkGo">${done?'Update offline maps':'Save Imagery & Topo for offline'}</button>${done?'<button class="btn" id="pkRm">Remove</button>':''}<progress id="pkP" max="${t.length}" value="0" hidden style="flex:1;min-width:120px"></progress></div>`;
+function renderPack(id){const b=$('#uPack');if(!b)return;if(!('caches' in window)){b.innerHTML='';return}const t=packTiles(id);const mb=Math.round(t.reduce((a,[k])=>a+(k=='img'?24:k=='topo'?11:2),0)/1000);const done=PACKS[id];
+  b.innerHTML=`<div class="note" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span><b>Offline maps (imagery, topo, land ownership):</b> ${done?`saved for GMU ${id} on ${new Date(done).toLocaleDateString()}.`:`not saved for GMU ${id} (${t.length.toLocaleString()} map tiles, about ${mb} MB, zoomed to roughly 10 m detail).`}</span><button class="btn" id="pkGo">${done?'Update offline maps':'Save maps for offline'}</button>${done?'<button class="btn" id="pkRm">Remove</button>':''}<progress id="pkP" max="${t.length}" value="0" hidden style="flex:1;min-width:120px"></progress></div>`;
   $('#pkGo').onclick=async()=>{const go=$('#pkGo');go.disabled=true;const pr=$('#pkP');pr.hidden=false;const c=await caches.open('elk-tiles');let n=0,bad=0;
     for(let i=0;i<t.length;i+=8){await Promise.all(t.slice(i,i+8).map(async([k,u])=>{try{if(!(await c.match(u))){const r=await fetch(u,{mode:'cors'});if(r.ok)await c.put(u,r);else bad++}}catch(e){bad++}n++;pr.value=n}))}
     if(bad>t.length*.05){go.disabled=false;go.textContent=`Retry (${bad} tiles failed)`}else{PACKS[id]=Date.now();try{localStorage.setItem('elkPacks',JSON.stringify(PACKS))}catch(e){}renderPack(id)}};
