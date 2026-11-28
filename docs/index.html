@@ -297,6 +297,7 @@ footer{padding:16px max(3vw,14px) 30px;color:var(--mute);font-size:13px;border-t
   <ul id="pTips"></ul>
   <h3 style="margin-top:16px">Hunt members</h3>
   <div class="grp" id="pGrp"></div>
+  <div id="pHEdit"></div>
   <h3 style="margin-top:20px">Where to stay</h3>
   <div id="pLodge"></div>
   <h3 style="margin-top:20px">Drive plan</h3>
@@ -958,7 +959,7 @@ async function offlineBox(){const b=$('#offBox');if(!b||!('caches' in window)){i
 
 /* ---------- 2027 plan ---------- */
 const FEE={lic:872.95,qual:105.80,hab:13.20,app:11.90};
-function plan(){show('plan');renderPlanX();const box=$('#pKv');
+function plan(){show('plan');renderPlanX();setTimeout(editFlag,50);const box=$('#pKv');
   box.innerHTML=[['Nonresident elk license (2027)','$'+FEE.lic.toFixed(2)],['Qualifying license: NR small game','$'+FEE.qual.toFixed(2)],['Habitat stamp','$'+FEE.hab.toFixed(2)],['NR application fee per species','$'+FEE.app.toFixed(2)]].map(([a,b])=>`<div><b>${b}</b><span>${a}</span></div>`).join('');
   const sel=$('#cU');if(!sel.options.length){const ids=[...new Set([...stars,...GLIST.filter(g=>g.mi).sort((a,b)=>a.id-b.id).map(g=>g.id)])];sel.innerHTML=ids.map(i=>`<option value="${i}">GMU ${i}${stars.includes(i)?' ★':''}</option>`).join('');sel.value=String(stars[0]||(G[421]?421:ids[0]))}
   const calc=()=>{const g=G[+sel.value]||{},H=Math.max(1,+$('#cH').value||1),Vh=Math.max(1,+$('#cV').value||1),M=Math.max(5,+$('#cM').value||17),Gp=+$('#cG').value||0,N=+$('#cN').value||0,L=+$('#cL').value||0,P=+$('#cP').value||0;
@@ -989,9 +990,9 @@ async function initGroup(){const cfg=window.FIREBASE_CONFIG;if(!cfg||!cfg.apiKey
     const a=app.initializeApp(cfg);const au=auth.getAuth(a);const cr=await auth.signInAnonymously(au);FBU=cr.user.uid;
     let db;try{db=fs.initializeFirestore(a,{localCache:fs.persistentLocalCache()})}catch(e){db=fs.getFirestore(a)}
     FB={fs,db,base:'groups/'+GRP.code};
-    fs.onSnapshot(fs.collection(db,FB.base+'/members'),q=>{MEMB={};q.forEach(d=>{MEMB[d.id]=d.data()});if(!MERGED){MERGED=true;mergeMine()}GRPST='ready';renderGroup();if($('#unit').classList.contains('on'))drawUnit()},e=>{GRPST='err';GRPERR=e.message||String(e);renderGroup()});
+    fs.onSnapshot(fs.collection(db,FB.base+'/members'),q=>{MRAW={};q.forEach(d=>{MRAW[d.id]=d.data()});memFilter();if(!MERGED){MERGED=true;mergeMine()}GRPST='ready';renderGroup();editFlag();if($('#unit').classList.contains('on'))drawUnit()},e=>{GRPST='err';GRPERR=e.message||String(e);renderGroup()});
     fs.onSnapshot(fs.collection(db,FB.base+'/items'),q=>{ITEMS=[];q.forEach(d=>ITEMS.push({id:d.id,...d.data()}));ITEMS.sort((x,y)=>(x.at||0)-(y.at||0));renderGroup()},()=>{});
-    fs.onSnapshot(fs.doc(db,FB.base+'/meta/hunt'),d=>{HMETA=d.exists()?d.data():null;if(HMETA){const a=huntList(),x=a.find(q=>q.code==GRP.code);if(x&&(x.name!=HMETA.name)){x.name=HMETA.name;saveHunts(a);huntHeader()}}renderGroup()},()=>{});
+    fs.onSnapshot(fs.doc(db,FB.base+'/meta/hunt'),d=>{HMETA=d.exists()?d.data():null;memFilter();renderHuntEdit();if(HMETA){const a=huntList(),x=a.find(q=>q.code==GRP.code);if(x&&(x.name!=HMETA.name)){x.name=HMETA.name;saveHunts(a);huntHeader()}}renderGroup()},()=>{});
     fs.onSnapshot(fs.doc(db,FB.base+'/meta/trip'),d=>{TRIP=d.exists()?d.data():{};renderGroup()},()=>{});
   }catch(e){console.warn(e);GRPST='err';GRPERR=String(e&&e.message||e);renderGroup()}}
 function mergeMine(){const m=MEMB[FBU];if(m){const u=[...new Set([...stars,...(m.stars||[]).map(Number)])];if(u.length!=stars.length){stars=u;save();starBtn();drawState()}LNOTES={...(m.notes||{}),...LNOTES};saveNotes()}writeMine()}
@@ -1028,7 +1029,7 @@ function renderGroup(){try{renderPlanX()}catch(e){console.warn(e)}
     <h3 style="margin-top:14px">To-do list</h3><div id="gItems">${ITEMS.filter(it=>!it.kind).map(it=>`<label style="display:flex;gap:8px;align-items:center;min-height:32px"><input type="checkbox" data-it="${esc(it.id)}"${it.done?' checked':''}><span style="${it.done?'text-decoration:line-through;opacity:.6':''}">${esc(it.text)}</span><span class="note">${esc(it.by||'')}</span><button class="lbtn" data-del="${esc(it.id)}" aria-label="Delete item" style="margin-left:auto">✕</button></label>`).join('')||'<p class="note">Nothing on the list yet.</p>'}</div>
     <div class="hbtn"><input id="gItem" maxlength="120" placeholder="Add an item, e.g. Game bags, Cabin deposit" style="flex:1;min-width:200px;font:500 15px Barlow;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink)"><button class="btn" id="gAdd">Add</button></div>
     <h3 style="margin-top:14px">Trip notes</h3><textarea id="gTrip" maxlength="4000" style="width:100%;height:110px;font:15px Barlow" placeholder="Cabin choice, dates, meeting point, who brings what…"></textarea><p class="note" id="gTripMsg">${TRIP.by?'Last edited by '+esc(TRIP.by)+(TRIP.at?' on '+new Date(TRIP.at).toLocaleDateString():''):''}</p>
-    <div class="hbtn"><button class="btn" id="gInv">Invite partners</button><button class="btn" id="gLeave">Leave this hunt</button></div>`;
+    <div class="hbtn"><button class="btn" id="gEdit">Edit hunt</button><button class="btn" id="gInv">Invite partners</button><button class="btn" id="gLeave">Leave this hunt</button></div>`;
     const {fs,db,base}=FB;
     const tg=b.querySelector('#gTag');if(tg){tg.onchange=()=>writeMine({tag:tg.value.trim().toUpperCase()});b.querySelector('#gSt').onchange=e=>writeMine({status:e.target.value});const dv=b.querySelector('#gDrv');dv.onchange=()=>writeMine({drive:dv.value.trim()})}
     b.querySelectorAll('[data-it]').forEach(cb=>cb.onchange=()=>fs.updateDoc(fs.doc(db,base+'/items/'+cb.dataset.it),{done:cb.checked,by:GRP.name}));
@@ -1036,7 +1037,7 @@ function renderGroup(){try{renderPlanX()}catch(e){console.warn(e)}
     const add=()=>{const v=b.querySelector('#gItem').value.trim();if(!v)return;fs.addDoc(fs.collection(db,base+'/items'),{text:v,done:false,by:GRP.name,at:Date.now()});b.querySelector('#gItem').value=''};b.querySelector('#gAdd').onclick=add;b.querySelector('#gItem').onkeydown=e=>{if(e.key=='Enter')add()};
     const tr=b.querySelector('#gTrip');tr.value=TRIP.notes||'';let tt=null;tr.oninput=()=>{clearTimeout(tt);tt=setTimeout(()=>{fs.setDoc(fs.doc(db,base+'/meta/trip'),{notes:tr.value,by:GRP.name,at:Date.now()},{merge:true});b.querySelector('#gTripMsg').textContent='Saved for the group.'},900)};
     b.querySelector('#gLeave').onclick=async()=>{const h=activeHunt();if(!h||!confirm(`Leave “${h.name}”? Your stars, notes and waypoints are removed from the hunt; you can rejoin with the invite link.`))return;try{await FB.fs.deleteDoc(FB.fs.doc(FB.db,FB.base+'/members/'+FBU))}catch(e){}forgetHunt(h.id);location.hash='#home';location.reload()};
-    const iv=b.querySelector('#gInv');if(iv)iv.onclick=()=>shareInvite(activeHunt()||{code:GRP.code,name:'our hunt'},iv)}}
+    const ge=b.querySelector('#gEdit');if(ge)ge.onclick=()=>{HEDIT=true;renderHuntEdit();$('#pHEdit').scrollIntoView({behavior:'smooth',block:'nearest'})};const iv=b.querySelector('#gInv');if(iv)iv.onclick=()=>shareInvite(activeHunt()||{code:GRP.code,name:'our hunt'},iv)}}
 /* ---------- lodging + packing ---------- */
 const LKEY='elkLocalItems',TKEY='elkLodgeDates';let PF='all',PXP=false;
 const locItems=()=>{try{return JSON.parse(localStorage.getItem(LKEY)||'[]')}catch(e){return[]}};
@@ -1646,20 +1647,46 @@ function renderHome(){const B=$('#homeBody');const hs=huntList().sort((a,b)=>(b.
     $('#jhX').onclick=()=>{HOMEV='list';JOINC='';renderHome()};
     $('#jhGo').onclick=async()=>{const c=$('#jhC').value.trim().toUpperCase(),me=$('#jhM').value.trim();if(!c||!me){$('#jhMsg').textContent='Add the code and your name.';return}
       if(huntList().some(h=>h.code==c)){openHunt(c);return}if(!meta){await look();if(!meta){$('#jhMsg').textContent='That code wasn’t found.';return}}
-      try{const {fs,db,uid}=await fbCore();await fs.setDoc(fs.doc(db,'groups/'+c+'/members/'+uid),{name:me,at:Date.now()},{merge:true});const a=huntList();a.push({id:c,code:c,name:meta.name,state:meta.state||'CO',me,at:Date.now()});saveHunts(a);openHunt(c,'#map-view')}
+      try{const {fs,db,uid}=await fbCore();await fs.setDoc(fs.doc(db,'groups/'+c+'/members/'+uid),{name:me,at:Date.now()},{merge:true});if((meta.removed||[]).includes(uid))await fs.setDoc(fs.doc(db,'groups/'+c+'/meta/hunt'),{removed:meta.removed.filter(x=>x!=uid)},{merge:true});const a=huntList();a.push({id:c,code:c,name:meta.name,state:meta.state||'CO',me,at:Date.now()});saveHunts(a);openHunt(c,'#map-view')}
       catch(e){$('#jhMsg').textContent='Couldn’t join: '+(e.message||e)}};return}
   B.innerHTML=`<div class="hhead"><h2>Your hunts</h2><div class="hbtn" style="margin:0"><button class="btn pri" id="hNew">+ New hunt</button><button class="btn" id="hJoin">Join a hunt</button></div></div>
     ${hs.length?hs.map(h=>`<div class="lcard hcard2" data-id="${esc(h.id)}"><div style="flex:1;min-width:0"><div class="hn">${esc(h.name)}${h.id==act?' <span class="pill">current</span>':''}</div><div class="note">${esc((STATES[h.state]||{}).name||h.state)} · ${h.solo?'just you, on this device':'you’re '+esc(h.me||'')}<span class="hm" data-m="${esc(h.code||'')}"></span></div></div>
-      <div class="hbtn" style="margin:0"><button class="btn pri" data-open="${esc(h.id)}">Open</button>${h.code?`<button class="btn" data-inv="${esc(h.id)}">Invite</button>`:''}<button class="lbtn" data-rm="${esc(h.id)}" title="Remove from this device">✕</button></div></div>`).join(''):'<p class="note">No hunts yet. Start one and invite your partners, or join one with the invite link or code you were sent.</p>'}
+      <div class="hbtn" style="margin:0"><button class="btn pri" data-open="${esc(h.id)}">Open</button>${h.code?`<button class="btn" data-ed="${esc(h.id)}">Edit</button><button class="btn" data-inv="${esc(h.id)}">Invite</button>`:''}<button class="lbtn" data-rm="${esc(h.id)}" title="Remove from this device">✕</button></div></div>`).join(''):'<p class="note">No hunts yet. Start one and invite your partners, or join one with the invite link or code you were sent.</p>'}
     <p class="note" style="margin-top:14px">Hunts you’re invited to show up here once you open the invite link on this device. Your list lives on this device; join the same hunt on your phone and laptop to have it on both.</p>
     <h3 style="margin-top:18px">Just looking around?</h3><div class="hbtn">${Object.entries(STATES).filter(([,v])=>v.ready).map(([k,v])=>`<button class="btn" data-browse="${k}">Explore ${v.name}</button>`).join('')}</div>`;
   $('#hNew').onclick=()=>{HOMEV='new';renderHome()};$('#hJoin').onclick=()=>{HOMEV='join';renderHome()};
   B.querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>openHunt(b.dataset.open));
+  B.querySelectorAll('[data-ed]').forEach(b=>b.onclick=()=>{try{sessionStorage.setItem('elkEditHunt','1')}catch(e){}if(activeId()==b.dataset.ed){location.hash='#plan'}else openHunt(b.dataset.ed,'#plan')});
   B.querySelectorAll('[data-inv]').forEach(b=>b.onclick=()=>shareInvite(huntList().find(h=>h.id==b.dataset.inv),b));
   B.querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{const h=huntList().find(x=>x.id==b.dataset.rm);if(confirm(`Remove “${h.name}” from this device?${h.code?' You can rejoin later with the invite link; the group keeps its shared plan.':' Its stars, notes and waypoints on this device will be deleted.'}`)){forgetHunt(h.id);renderHome()}});
   B.querySelectorAll('[data-browse]').forEach(b=>b.onclick=()=>{const id='solo-'+b.dataset.browse;if(!huntList().some(h=>h.id==id)){const a=huntList();a.push({id,name:'My '+STATES[b.dataset.browse].name+' plan',state:b.dataset.browse,solo:true,at:Date.now()});saveHunts(a)}openHunt(id,'#map-view')});
   fbCore().then(async({fs,db})=>{for(const h of hs){if(!h.code)continue;try{const ms=await fs.getDocs(fs.collection(db,'groups/'+h.code+'/members'));const n=[];ms.forEach(x=>n.push(x.data().name||'?'));const el=B.querySelector(`.hm[data-m="${h.code}"]`);if(el)el.textContent=' · '+n.join(', ')}catch(e){}}}).catch(()=>{})}
 function huntHeader(){const h=activeHunt();const st=STATES[(h&&h.state)||'CO'];const t=$('#ttlH');if(t)t.textContent=st.name+' elk unit atlas';const c=$('#huntChip');if(c){c.innerHTML=h?`🏕 <b>${esc(h.name)}</b> <span class="note">· all hunts</span>`:'🏕 Hunts';}}
+/* ---------- edit hunt: name, invited people, remove members ---------- */
+let MRAW={},KICKED=false,HEDIT=false;
+function editFlag(){try{if(sessionStorage.getItem('elkEditHunt')&&GRPST=='ready'){sessionStorage.removeItem('elkEditHunt');HEDIT=true;renderHuntEdit();setTimeout(()=>{const e=$('#pHEdit');if(e)e.scrollIntoView({block:'center'})},300)}}catch(e){}}
+function memFilter(){const rm=new Set((HMETA&&HMETA.removed)||[]);MEMB={};for(const k in MRAW)if(!rm.has(k))MEMB[k]=MRAW[k];
+  if(FBU&&rm.has(FBU)&&!KICKED){KICKED=true;const h=activeHunt();alert(`You were removed from “${(h&&h.name)||'this hunt'}”. Ask the group for a new invite if that was a mistake.`);if(h)forgetHunt(h.id);location.hash='#home';location.reload()}}
+async function metaSet(p){const {fs,db,base}=FB;await fs.setDoc(fs.doc(db,base+'/meta/hunt'),p,{merge:true})}
+function renderHuntEdit(){const B=$('#pHEdit');if(!B)return;const h=activeHunt();
+  if(!HEDIT||!h||!h.code||GRPST!='ready'){B.innerHTML='';return}
+  const meta=HMETA||{name:h.name,state:h.state||'CO',invited:[]};const joined=Object.entries(MEMB).map(([id,m])=>[id,m.name||'Someone']).sort((a,b)=>a[0]==FBU?-1:b[0]==FBU?1:a[1].localeCompare(b[1]));
+  const inv=(meta.invited||[]).filter(n=>!joined.some(j=>j[1]==n));
+  B.innerHTML=`<div class="lcard hform" style="max-width:640px"><h3 style="margin:0 0 6px">Edit hunt</h3>
+    <label>Hunt name<div class="hbtn" style="margin:0"><input id="heN" maxlength="50" value="${esc(meta.name||h.name)}" style="${INP};flex:1;min-width:180px"><button class="btn" id="heNS">Save name</button></div></label>
+    <div><b>In the hunt</b>${joined.map(([id,n])=>`<div class="prow"><span style="flex:1">${esc(n)}${id==FBU?' <span class="note">(you)</span>':''}</span>${id==FBU?'':`<button class="lbtn" data-rmm="${esc(id)}">Remove</button>`}</div>`).join('')}</div>
+    <div style="margin-top:10px"><b>Invited, not joined yet</b><div class="chips" style="margin-top:4px">${inv.length?inv.map(n=>`<span class="chip">${esc(n)} <button data-rmi="${esc(n)}" aria-label="Remove ${esc(n)}">✕</button></span>`).join(''):'<span class="note">Nobody waiting.</span>'}</div>
+      <div class="hbtn" style="margin:6px 0 0"><input id="heP" maxlength="30" placeholder="Add a partner’s name" style="${INP};flex:1;min-width:160px"><button class="btn" id="hePA">Add</button></div></div>
+    <p class="note">New people still need the invite link. Anyone in the hunt can make these changes. Removing someone takes them out of the group’s picks and plan and closes the hunt on their devices; it doesn’t lock them out, since the invite link stays the same and they could rejoin with it.</p>
+    <div class="hbtn"><button class="btn" id="heInv">Send invite link</button><button class="btn pri" id="heX">Done</button></div><p class="note" id="heMsg"></p></div>`;
+  const msg=t=>{const m=$('#heMsg');if(m)m.textContent=t};const err=e=>msg('Couldn’t save: '+(e.message||e));
+  $('#heNS').onclick=async()=>{const n=$('#heN').value.trim();if(!n)return;try{await metaSet({name:n,state:meta.state||h.state||'CO'});const a=huntList(),x=a.find(q=>q.id==h.id);if(x){x.name=n;saveHunts(a)}huntHeader();msg('Name saved.');renderGroup()}catch(e){err(e)}};
+  const addP=async()=>{const n=$('#heP').value.trim();if(!n)return;if((meta.invited||[]).includes(n)||joined.some(j=>j[1]==n)){msg(n+' is already on the list.');return}try{await metaSet({invited:[...(meta.invited||[]),n],name:meta.name||h.name,state:meta.state||h.state||'CO'});$('#heP').value='';renderHuntEdit()}catch(e){err(e)}};
+  $('#hePA').onclick=addP;$('#heP').onkeydown=e=>{if(e.key=='Enter')addP()};
+  B.querySelectorAll('[data-rmi]').forEach(b=>b.onclick=async()=>{try{await metaSet({invited:(meta.invited||[]).filter(n=>n!=b.dataset.rmi)});renderHuntEdit()}catch(e){err(e)}});
+  B.querySelectorAll('[data-rmm]').forEach(b=>b.onclick=async()=>{const id=b.dataset.rmm,n=(MEMB[id]||{}).name||'this person';if(!confirm(`Remove ${n} from the hunt? Their stars, notes and waypoints leave the group plan, and the hunt closes on their devices.`))return;
+    try{await metaSet({removed:[...new Set([...((HMETA&&HMETA.removed)||[]),id])],invited:(meta.invited||[]).filter(x=>x!=n)});memFilter();renderGroup();renderHuntEdit()}catch(e){err(e)}});
+  $('#heInv').onclick=e=>shareInvite({...h,name:meta.name||h.name},e.target);$('#heX').onclick=()=>{HEDIT=false;renderHuntEdit()}}
 /* ---------- compare + export ---------- */
 function compare(){show('compare');$('#cmpBtn').textContent=`★ Compare (${stars.length})`;
   if(!stars.length){$('#cTab').innerHTML='<tr><td>No units on the shortlist yet. Open a unit and press “Add to shortlist”.</td></tr>';return}
