@@ -14,6 +14,35 @@ An installable web app for planning a Colorado elk hunt: statewide GMU map shade
 2. `python3 tools/build.py`
 3. Commit and push to `main`. GitHub Pages republishes in a minute or two; installed apps pick up the new version the next time they're opened online.
 
+
+## Hunts and states
+
+The app opens to **Your hunts** (`#home`). A hunt is a Firebase group (`groups/{code}`) plus `meta/hunt`
+(`{name, state, invited[], createdBy, created}`); members, items and `meta/trip` work as before, so the Firestore
+rules don't change. Invite links are `?join=CODE`.
+
+Per-device data is kept per hunt. The keys in `SCOPED` (stars, waypoints, notes, tracks, tag, mode, local plan
+items, lodging dates) are swapped into `elkH:<huntId>:<key>` when you switch hunts (`openHunt`). The hunt list is
+`elkHunts`, and the active hunt is `elkActive`. A "solo" hunt (`solo-XX`) is a personal plan with no sync. Map
+preferences, display and offline packs are shared across hunts.
+
+### Adding a state
+1. Add it to `STATES` in `index.html` with `ready:true`, `dir:'states/xx/'`, `agency` and `url`.
+2. Put its data in `docs/states/xx/` with the same file names Colorado uses at the top level of `docs/`:
+   - `data.json`: units, stats, hunt codes, cabins
+   - `gmuhr.txt`, `own.png`, `elev2.png`, `veg.png`, `elkrange.png`, `extra.json`
+   - `roads/`, `terrain/`
+   - a state access file like `cpwacc.txt`
+
+   `A()` prefixes every data path with the active state's `dir`.
+3. Add those files to `ASSETS` in `tools/build.py` so they're hashed and cached.
+4. Generalise the Colorado-specific text and links still in `index.html`. To find them, search for: CPW, OTC,
+   preference-point draw rules, the 2027 season dates (`SEAS27`, `KEYD`), hunt-code parsing (`parseTag`) and the
+   Plan tab's draw tips. Each state needs its own version.
+
+National layers (BLM ownership, USFS roads and trails, NLCD cover, USGS imagery, topo and terrain, NWS weather)
+already work for any western state.
+
 ## Group sharing (free Firebase)
 
 Shared picks, notes, the checklist and the trip sheet sync through a free Firebase (Spark plan) project. Until `docs/firebase-config.js` holds a config, the Group panel only shows setup instructions; everything else works without it.
