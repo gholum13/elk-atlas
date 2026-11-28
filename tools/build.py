@@ -1,0 +1,24 @@
+#!/usr/bin/env python3
+"""Stamp asset versions into docs/index.html and regenerate docs/sw.js.
+Run after changing any file in docs/:  python3 tools/build.py
+Each data/map file gets a content hash (?v=...). Phones keep cached copies
+across updates and only re-download files whose hash changed."""
+import hashlib, json, os, re, pathlib
+ROOT = pathlib.Path(__file__).resolve().parent.parent / 'docs'
+ASSETS = ['data.json', 'roads.json', 'extra.json', 'veg.png', 'elkrange.png', 'own.png', 'wolf.png', 'elev2.png']
+ASSETS += sorted('terrain/' + f for f in os.listdir(ROOT / 'terrain') if f.endswith('.jpg'))
+h = lambda p: hashlib.sha1((ROOT / p).read_bytes()).hexdigest()[:10]
+av = {a: h(a) for a in ASSETS}
+avs = {a: (ROOT / a).stat().st_size for a in ASSETS}
+idx = (ROOT / 'index.html').read_text()
+idx = re.sub(r'const AV=\{.*?\}/\*AV\*/;', 'const AV=' + json.dumps(av, separators=(',', ':')) + '/*AV*/;', idx, count=1, flags=re.S)
+idx = re.sub(r'const AVS=\{.*?\}/\*AVS\*/;', 'const AVS=' + json.dumps(avs, separators=(',', ':')) + '/*AVS*/;', idx, count=1, flags=re.S)
+(ROOT / 'index.html').write_text(idx)
+ver = hashlib.sha1((idx + json.dumps(av)).encode()).hexdigest()[:10]
+urls = [f'{a}?v={v}' for a, v in av.items()]
+core = ['./', 'index.html', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png']
+first = [u for u in urls if u.split('?')[0] in ('data.json', 'extra.json', 'roads.json', 'veg.png', 'elkrange.png', 'own.png', 'wolf.png', 'elev2.png')]
+sw = (pathlib.Path(__file__).parent / 'sw.template.js').read_text()
+sw = sw.replace('__VERSION__', ver).replace('__CORE__', json.dumps(core)).replace('__ASSETS__', json.dumps(urls)).replace('__FIRST__', json.dumps(first))
+(ROOT / 'sw.js').write_text(sw)
+print('version', ver, '·', len(urls), 'assets ·', round(sum(avs.values()) / 1e6, 1), 'MB')
