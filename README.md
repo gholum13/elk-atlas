@@ -45,5 +45,14 @@ service cloud.firestore {
 
 Anyone with the 8-letter group code can read and write that group, so share the code only with your party.
 
+
+## Positional accuracy (checked Nov 2026)
+
+- GMU boundaries: CPW big-game GMU layer, ~5 m, shared borders identical (`tools/gmu_hr.py`).
+- Land ownership at close zoom: BLM Surface Management Agency, drawn live from BLM's map service at zoom 15+ (matches BLM's polygons to a pixel); cached BLM tiles (~7 m) at zoom 9-14 and offline. BLM data is derived from the public land survey and is not a legal survey.
+- Trailheads: COTREX (CPW) at full precision; Forest Service trailheads only where COTREX has none (flagged approximate, often 50-250 m off). Campgrounds: Forest Service INFRA.
+- Roads and trails: MVUM, BLM GTLF, TIGER, USFS trails, generalized to ~2 m, stored at ~1 m, split into 1-degree cells in `docs/roads/` (`tools/roads_dl.py`, `tools/roads2_hr.py`, `tools/roads_cells.py`).
+- Imagery: USGS NAIP-based basemap (max zoom 16); tile placement error < 1 m at zoom 12+.
+
 ## Data sources
 CPW draw recaps, harvest reports, population estimates, GMU boundaries, species activity mapping, managed properties and monthly wolf map; BLM Colorado surface management agency and GTLF routes; USFS motor vehicle use maps, trails, recreation sites and wilderness; USGS 3DEP elevation; NLCD 2021 land cover; NIFC fire perimeters; NRCS SNOTEL; Census TIGER roads; OSRM routing. Always confirm boundaries, access and regulations before hunting.
