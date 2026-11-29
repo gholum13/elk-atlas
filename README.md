@@ -181,3 +181,5 @@ Search (local towns/trailheads/campgrounds/units/waypoints/loaded roads; coordin
 ## MapLibre prototype (Montana, beta)
 
 `New map (beta)` on Montana unit maps swaps the canvas map for MapLibre GL (vendored in `docs/vendor/maplibre`, Noto Sans glyphs from protomaps/basemaps-assets in `docs/vendor/fonts`, OFL). It reuses the same data: road cells and NHD water cells become GeoJSON sources for the current view, BLM ownership tiles are recoloured through the `elksma://` protocol, and imagery/topo/relief are raster sources. Measure and Draw switch back to the classic map for now.
+
+The beta button is hidden (it reloaded pages on phones). To bring it back for testing on a device, run `localStorage.setItem('elkMapBeta','1')` in that browser and reload; the code stays in `index.html` (search for "MapLibre GL prototype"), and the tag `maplibre-prototype` marks the last version with it shown.
