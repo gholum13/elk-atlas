@@ -448,6 +448,89 @@ def _dp(a,tol=3/111320,K=.69):
         k=int(d.argmax())
         if d[k]>tol:keep[i+1+k]=True;st+=[(i,i+1+k),(i+1+k,j)]
     return a[keep]
+def merge2(lines,R=1e-4,RA=3,RM=5,TS=0.25,MINA=15,MINO=8):
+    """OSM-first merge (Nov 2026). lines: [(c,info,pts,pr)].
+    pr<1.5 authoritative (MVUM, BLM, agency trails): their rules win; pr==1.5 OpenStreetMap roads/tracks: geometry kept whole;
+    pr>1.5 everything else fills gaps only.
+    OSM stretches that run along an authoritative line take that line's class and notes, so the clean OSM geometry carries
+    MVUM/BLM vehicle rules; authoritative lines keep only the stretches OSM doesn't have. Done per TS-degree tile."""
+    import math
+    from shapely.geometry import LineString,box
+    NB=round(TS/R);tiles=collections.defaultdict(list)
+    for idx,(c,info,p,pr) in enumerate(lines):
+        mn=p.min(0);mx=p.max(0)
+        for tx in range(math.floor(mn[0]/TS),math.floor(mx[0]/TS)+1):
+            for ty in range(math.floor(mn[1]/TS),math.floor(mx[1]/TS)+1):tiles[(tx,ty)].append(idx)
+    FL=[float(np.hypot(np.diff(np.asarray(l[2])[:,0])*78500,np.diff(np.asarray(l[2])[:,1])*111320).sum()) for l in lines]
+    def offs(r):return [(dy,dx) for dy in range(-r,r+1) for dx in range(-r,r+1) if dx*dx+dy*dy<=r*r+1]
+    OA,OM=offs(RA),offs(RM)
+    def samples(pts):
+        a=np.array(pts);d=np.hypot(np.diff(a[:,0])*.69,np.diff(a[:,1]));L=d.sum()
+        if L==0:return a[:1]
+        n=max(2,int(L/(R*0.7))+1);t=np.r_[0,np.cumsum(d)]/L;u=np.linspace(0,1,n)
+        return np.c_[np.interp(u,t,a[:,0]),np.interp(u,t,a[:,1])]
+    def runs_of(v):
+        out=[];st=0
+        for k in range(1,len(v)+1):
+            if k==len(v) or v[k]!=v[st]:out.append([st,k,v[st]]);st=k
+        return out
+    out=[];stat=collections.Counter()
+    for (tx,ty),ids in tiles.items():
+        x0,y0=tx*TS,ty*TS;N=NB+2*RM+2;rect=(x0,y0,x0+TS,y0+TS)
+        AID=np.full((N,N),-1,np.int32);MO=np.zeros((N,N),bool);MALL=np.zeros((N,N),bool)
+        def parts(idx):
+            g=LineString(lines[idx][2]).intersection(box(*rect))
+            ps=[g] if g.geom_type=='LineString' else [h for h in getattr(g,'geoms',[]) if h.geom_type=='LineString']
+            for part in ps:
+                if part.is_empty or len(part.coords)<2:continue
+                S=samples(list(part.coords));col=np.clip(((S[:,0]-x0)/R).astype(int)+RM,0,N-1);row=np.clip(((S[:,1]-y0)/R).astype(int)+RM,0,N-1)
+                yield part,S,row,col
+        def paint(M,row,col,O,val=True):
+            for dy,dx in O:M[np.clip(row+dy,0,N-1),np.clip(col+dx,0,N-1)]=val
+        ids=sorted(ids,key=lambda k:(lines[k][3],k))
+        A=[i for i in ids if lines[i][3]<1.5];O=[i for i in ids if lines[i][3]==1.5];REST=[i for i in ids if lines[i][3]>1.5]
+        AP={}
+        for idx in A:
+            AP[idx]=list(parts(idx))
+            for part,S,row,col in AP[idx]:
+                for dy,dx in OA:
+                    r2=np.clip(row+dy,0,N-1);c2=np.clip(col+dx,0,N-1);free=AID[r2,c2]<0;AID[r2[free],c2[free]]=idx
+        for idx in O:
+            c,info,_,_=lines[idx]
+            for part,S,row,col in parts(idx):
+                lab=AID[row,col].copy()
+                R_=runs_of(lab)
+                for r in R_:
+                    if r[2]>=0 and r[1]-r[0]<MINO:lab[r[0]:r[1]]=-1
+                R_=runs_of(lab)
+                for k in range(1,len(R_)-1):
+                    if R_[k][2]<0 and R_[k][1]-R_[k][0]<MINO and R_[k-1][2]==R_[k+1][2]>=0:lab[R_[k][0]:R_[k][1]]=R_[k-1][2]
+                R_=runs_of(lab)
+                if len(R_)==1 and R_[0][2]<0:out.append((idx,c,info,np.array(part.coords,dtype=np.float32)));stat['osm whole']+=1
+                else:
+                    for a,b,k in R_:
+                        seg=S[a:min(len(S),b+1)]
+                        if len(seg)<2:continue
+                        if k>=0:out.append((idx,lines[k][0],lines[k][1],np.array(_dp(seg)).astype(np.float32)));stat['osm with agency rules']+=1
+                        else:out.append((idx,c,info,np.array(_dp(seg)).astype(np.float32)));stat['osm part']+=1
+                paint(MO,row,col,OA);paint(MALL,row,col,OM)
+        def keep_runs(idx,part,S,row,col,M,mr,pr):
+            cov=M[row,col]
+            if cov.all():stat['dropped']+=1;return
+            if not cov.any():
+                if pr>=6 and FL[idx]<200:stat['dropped stub']+=1;return
+                out.append((idx,lines[idx][0],lines[idx][1],np.array(part.coords,dtype=np.float32)));paint(MALL,row,col,OA);stat['kept whole']+=1;return
+            for a,b,v in runs_of(cov):
+                if v or b-a<mr:continue
+                seg=S[max(0,a-RA-2):min(len(S),b+RA+2)];out.append((idx,lines[idx][0],lines[idx][1],np.array(_dp(seg)).astype(np.float32)));stat['kept part']+=1
+                paint(MALL,row[a:b],col[a:b],OA)
+        for idx in A:
+            for part,S,row,col in AP[idx]:keep_runs(idx,part,S,row,col,MO,MINA,lines[idx][3])
+        for idx in REST:
+            pr=lines[idx][3];mr=15 if pr in (4,5,5.5) else 40
+            for part,S,row,col in parts(idx):keep_runs(idx,part,S,row,col,MALL,mr,pr)
+    out.sort(key=lambda t:t[0]);print('merge2',dict(stat),flush=True)
+    return [(c,info,p.astype(np.float64)) for _,c,info,p in out]
 def dedupe(lines,R=1e-4,RAD=3,MINRUN=5,TS=0.5):
     """lines: [(c,info,pts,priority)] in draw order. Walk sources by priority (0 best); a lower-priority line keeps only
     stretches farther than ~RAD*R degrees (~15-20 m) from anything already kept. Done per TS-degree tile on a bool grid."""
@@ -641,7 +724,7 @@ def roads():
         a=a[(a[:,0]>=X0)&(a[:,0]<=X0+W)&(a[:,1]>=Y0-H)&(a[:,1]<=Y0)]
         lines[k]=(c,info,a,pr) if len(a)>=2 and not (c==10 and not ST.intersects(_LS(a))) else None
     lines=[l for l in lines if l is not None];import gc;gc.collect()
-    lines=dedupe(lines)
+    lines=merge2(lines) if OSMALL is not None else dedupe(lines)
     tab={};enc=[]
     for c,info,p in lines:
         p=_dp(np.asarray(p,dtype=np.float64)).tolist();i=tab.setdefault(info,len(tab))

@@ -24,7 +24,8 @@ class H(osmium.SimpleHandler):
             if len(pts)<2:return
             nm=(t.get('name') or t.get('ref') or '').replace('|','/').strip();acc=t.get('access');mv=t.get('motor_vehicle')
             priv=acc in NO or mv in NO
-            if hw in MAJ:c=MAJ[hw];lab=nm or 'Highway';note=[]
+            if hw in MAJ:
+                ref=(t.get('ref') or '').split(';')[0].strip();c=MAJ[hw];lab=(ref+(' ('+t.get('name')+')' if t.get('name') and t.get('name')!=ref else '')) if ref else (nm or 'Highway');note=[]
             elif hw=='service':c=5 if priv else 10;lab=nm or 'Service road';note=['service road']
             else:c=5 if priv else 9;lab=nm or 'Local road';note=['local road; public or private, check']
             if priv:note.insert(0,'no public motor access ('+(acc or mv)+')')
