@@ -2294,6 +2294,7 @@ function homeCtl(box,pre){if(!box)return;const old=box.querySelector('.homeCtl')
 function homeAuto(){if(HOME&&!HMI&&navigator.onLine!==false){const k='elkHomeTry'+STK+HOME.k;try{if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1')}catch(e){}homeMiles(HOME).then(()=>location.reload()).catch(()=>{})}}
 
 /* road drawing order and labels */
+let LABPREV=new Map(),LABN=0;
 const RDZ=[4,4,3,3,3,1,2,9,8,5,0];   // draw minor first, highways last
 function roadLabels(c,X,Y,vis,W,H){const boxes=labelBlocks(c,X,Y,W,H),hit=b=>boxes.some(q=>b[0]<q[2]&&b[2]>q[0]&&b[1]<q[3]&&b[3]>q[1]),seen=new Map();
   const want=ln=>{if(ln.c==7||ln.c==8)return V.s>=1100;if(ln.c==9)return V.s>=9000;if(ln.c<=4)return V.s>=14000;return false};
@@ -2301,19 +2302,29 @@ function roadLabels(c,X,Y,vis,W,H){const boxes=labelBlocks(c,X,Y,W,H),hit=b=>box
     const ref=(ln.c==7||ln.c==8)?(nm.match(/^((?:I|US|MT|CO|SH|SR|State Highway|Highway)\s*-?\s*\d+[A-Z]?)/i)||[])[1]:null;if(ref)nm=ref.replace(/^(State Highway|Highway|SH|SR)\s*/i,STK=='MT'?'MT ':'CO ').replace(/\s*-\s*/,' ');else nm=nm.replace(/\s*\(.*\)$/,'');
     let L=0;const P=ln.p.map(q=>[X(q[0]),Y(q[1])]);for(let i=1;i<P.length;i++)L+=Math.hypot(P[i][0]-P[i-1][0],P[i][1]-P[i-1][1]);if(L<60)continue;cand.push({ln,nm,ref,P,L})}
   cand.sort((a,b)=>(a.ln.c==7?0:a.ln.c==8?1:2)-(b.ln.c==7?0:b.ln.c==8?1:2)||(b.ln.bb[2]-b.ln.bb[0]+b.ln.bb[3]-b.ln.bb[1])-(a.ln.bb[2]-a.ln.bb[0]+a.ln.bb[3]-a.ln.bb[1])||(a.nm<b.nm?-1:1));
-  const zb=2**Math.round(Math.log2(V.s)),tb=$('.tbar'),TOP=(tb?tb.offsetTop+tb.offsetHeight:60)+12;
-  for(const k of cand){const gap=k.ref?260:320,ln=k.ln;const last=seen.get(k.nm)||[];
+  /* Anchors are fixed points on each road: its midpoint plus a dyadic ladder of spots (1/2, 1/4, 1/8... of a degree apart).
+     Zooming in only adds finer rungs, and candidates are placed coarse-first in a fixed order, so labels never jump. */
+  const tb=$('.tbar'),TOP=(tb?tb.offsetTop+tb.offsetHeight:60)+12,AN=[];
+  cand.forEach((k,ci)=>{const ln=k.ln,gap=k.ref?260:320;
     if(!ln._cd){ln._cd=[0];for(let i=1;i<ln.p.length;i++)ln._cd.push(ln._cd[i-1]+Math.hypot((ln.p[i][0]-ln.p[i-1][0])*K,ln.p[i][1]-ln.p[i-1][1]))}
-    const cd=ln._cd,tot=cd[cd.length-1],sp=gap/zb;if(tot*V.s<60)continue;let j=1;
-    for(let dk=Math.min(tot/2,sp/2);dk<tot;dk+=sp){while(j<cd.length-1&&cd[j]<dk)j++;const seg=cd[j]-cd[j-1]||1e-12,t=(dk-cd[j-1])/seg,q0=ln.p[j-1],q1=ln.p[j];
+    const cd=ln._cd,tot=cd[cd.length-1];if(tot*V.s<60)return;
+    const N=Math.max(0,Math.ceil(Math.log2(V.s/gap))),sp=1/2**N,cr=ln.c==7?0:ln.c==8?1:2;
+    AN.push([cr,-1,ci,tot/2,k]);
+    for(let m=1;m*sp<tot;m++){let t=0,q=m;while(q%2==0&&t<N){q/=2;t++}AN.push([cr,N-t,ci,m*sp,k])}});
+  const akey=(k,lv,dk)=>{const ln=k.ln;if(ln._lid==null)ln._lid=++LABN;return ln._lid+(lv<0?':m':':'+Math.round(dk*1e7))};
+  for(const a of AN){a.push(akey(a[4],a[1],a[3]));a.push(LABPREV.has(a[5])?LABPREV.get(a[5]):1e9)}
+  AN.sort((a,b)=>a[6]-b[6]||a[0]-b[0]||a[1]-b[1]||a[2]-b[2]||a[3]-b[3]);   // labels shown last frame keep their place first
+  const shown=new Map();
+  for(const [cr,lv,ci,dk,k,key] of AN){const ln=k.ln,cd=ln._cd,gap=k.ref?260:320;let j=1;while(j<cd.length-1&&cd[j]<dk)j++;
+      const seg=cd[j]-cd[j-1]||1e-12,t=Math.max(0,Math.min(1,(dk-cd[j-1])/seg)),q0=ln.p[j-1],q1=ln.p[j];
       const lo=q0[0]+t*(q1[0]-q0[0]),la=q0[1]+t*(q1[1]-q0[1]),x=X(lo),y=Y(la),sl=seg*V.s;
-      if(x<20||y<TOP||x>W-64||y>H-46)continue;if(last.some(q=>Math.hypot(q[0]-x,q[1]-y)<gap*.8))continue;
-      if(k.ref){c.font='700 11.5px Barlow';const tw=c.measureText(k.nm).width+10,b=[x-tw/2-2,y-10,x+tw/2+2,y+10];if(hit(b))continue;boxes.push(b);last.push([x,y]);
+      if(x<20||y<TOP||x>W-64||y>H-46)continue;const last=seen.get(k.nm)||[];if(last.some(q=>Math.hypot(q[0]-x,q[1]-y)<gap*.8))continue;
+      if(k.ref){c.font='700 11.5px Barlow';const tw=c.measureText(k.nm).width+10,b=[x-tw/2-2,y-10,x+tw/2+2,y+10];if(hit(b))continue;boxes.push(b);last.push([x,y]);seen.set(k.nm,last);shown.set(key,shown.size);
         c.fillStyle=k.nm.startsWith('I ')?'#1f4ea8':'#fff';c.strokeStyle=k.nm.startsWith('I ')?'#fff':'#555';c.lineWidth=1.3;c.beginPath();c.roundRect?c.roundRect(x-tw/2,y-8.5,tw,17,4):c.rect(x-tw/2,y-8.5,tw,17);c.fill();c.stroke();c.fillStyle=k.nm.startsWith('I ')?'#fff':'#222';c.textAlign='center';c.fillText(k.nm,x,y+4)}
       else{let ang=Math.atan2(Y(q1[1])-Y(q0[1]),X(q1[0])-X(q0[0]));if(ang>Math.PI/2)ang-=Math.PI;if(ang<-Math.PI/2)ang+=Math.PI;c.font=(ln.c==9?'600 11.5px':'600 11px')+' Barlow';const tw=c.measureText(k.nm).width;if(tw>sl*1.8&&tw>k.L*.8)continue;
-        const ca=Math.abs(Math.cos(ang)),sa=Math.abs(Math.sin(ang)),hw=(tw*ca+12*sa)/2,hh=(tw*sa+12*ca)/2,b=[x-hw,y-hh,x+hw,y+hh];if(hit(b))continue;boxes.push(b);last.push([x,y]);
+        const ca=Math.abs(Math.cos(ang)),sa=Math.abs(Math.sin(ang)),hw=(tw*ca+12*sa)/2,hh=(tw*sa+12*ca)/2,b=[x-hw,y-hh,x+hw,y+hh];if(hit(b))continue;boxes.push(b);last.push([x,y]);seen.set(k.nm,last);shown.set(key,shown.size);
         c.save();c.translate(x,y);c.rotate(ang);c.textAlign='center';c.lineWidth=3.2;c.strokeStyle='rgba(255,255,255,.92)';c.strokeText(k.nm,0,4);c.fillStyle=ln.c==9?'#4e3a28':'#5a1f1f';c.fillText(k.nm,0,4);c.restore()}}
-    seen.set(k.nm,last)}}
+  LABPREV=shown}
 
 const RDG=new Map(),RGS=.25;let RDF=0;
 function rdIdx(ln){const x0=Math.floor(ln.bb[0]/RGS),x1=Math.floor(ln.bb[2]/RGS),y0=Math.floor(ln.bb[1]/RGS),y1=Math.floor(ln.bb[3]/RGS);for(let x=x0;x<=x1;x++)for(let y=y0;y<=y1;y++){const k=x*100000+y;let a=RDG.get(k);if(!a)RDG.set(k,a=[]);a.push(ln)}}
