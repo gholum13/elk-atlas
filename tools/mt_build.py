@@ -151,7 +151,8 @@ def elev():
             a[ty:ty+h,tx:tx+w]=tifffile.imread(io.BytesIO(_get(u))).astype(float)
     a[a<-100]=0
     ft=np.clip(np.round(a*3.28084),0,65535).astype(np.uint16)
-    rgb=np.zeros(a.shape+(3,),np.uint8);rgb[...,0]=ft>>8;rgb[...,1]=ft&255
+    t10=np.round(ft/10).astype(np.uint16)   # app stores tens of feet (as Colorado's elev2.png)
+    rgb=np.zeros(a.shape+(3,),np.uint8);rgb[...,0]=t10>>8;rgb[...,1]=t10&255
     Image.fromarray(rgb,'RGB').save(OUT+'elev2.png',optimize=True)
     for n,lo,la in [('Granite Pk 12799',-109.807,45.163),('Helena 4058',-112.03,46.59),('Billings 3123',-108.5,45.78)]:
         print(n,ft[int((Y0-la)/ECS),int((lo-X0)/ECS)])

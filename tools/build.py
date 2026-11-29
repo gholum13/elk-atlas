@@ -23,7 +23,7 @@ idx = re.sub(r'const AVS=\{.*?\}/\*AVS\*/;', 'const AVS=' + json.dumps(avs, sepa
 ver = hashlib.sha1((idx + json.dumps(av)).encode()).hexdigest()[:10]
 urls = [f'{a}?v={v}' for a, v in av.items()]
 core = ['./', 'index.html', 'firebase-config.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png']
-first = [u for u in urls if u.split('?')[0] in ('data.json', 'gmuhr.txt', 'cpwacc.txt', 'extra.json', 'veg.png', 'elkrange.png', 'own.png', 'wolf.png', 'elev2.png') or u.startswith('roads/')]
+first = [u for u in urls if u.split('?')[0] in ('data.json', 'gmuhr.txt', 'cpwacc.txt', 'extra.json', 'veg.png', 'elkrange.png', 'own.png', 'wolf.png', 'elev2.png') or (u.startswith('roads/') and not u.split('?')[0].endswith('m.json'))]
 sw = (pathlib.Path(__file__).parent / 'sw.template.js').read_text()
 sw = sw.replace('__VERSION__', ver).replace('__CORE__', json.dumps(core)).replace('__ASSETS__', json.dumps(urls)).replace('__FIRST__', json.dumps(first))
 (ROOT / 'sw.js').write_text(sw)
