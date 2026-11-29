@@ -168,6 +168,12 @@ footer{padding:16px max(3vw,14px) 30px;color:var(--mute);font-size:13px;border-t
 @media(max-width:600px){.kv{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .ptsT th.me,.ptsT td.me{outline:2px solid #2563eb;outline-offset:-2px}
 .ptsT td,.ptsT th{padding:4px 6px}
+.roToast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%) translateY(140%);background:#222;color:#fff;padding:10px 14px;border-radius:10px;font:500 14px Barlow,sans-serif;max-width:92vw;z-index:9999;transition:transform .25s;box-shadow:0 4px 18px #0004}
+.roToast.on{transform:translateX(-50%) translateY(0)}
+body.roView #plan .psec .pform,body.roView #plan .psec .addrow{display:none}
+.roBan{display:none;background:#fff4d6;border:1px solid #e8c36a;border-radius:10px;padding:8px 12px;margin:8px 0;font:500 14px Barlow,sans-serif}
+body.roView .roBan{display:block}
+.rsel{font:500 14px Barlow,sans-serif;padding:4px 6px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink)}
 </style>
 </head>
 <body>
@@ -288,7 +294,7 @@ footer{padding:16px max(3vw,14px) 30px;color:var(--mute);font-size:13px;border-t
   </div>
 </section>
 <section id="plan" class="view"><div class="plan">
-  <div class="uhead"><h2 id="pTitle">Trip plan</h2><span class="note" id="pSub"></span></div>
+  <div class="uhead"><h2 id="pTitle">Trip plan</h2><span class="note" id="pSub"></span></div><div class="roBan">You’re a viewer in this hunt: you can see everything, but only editors can add pins or plan items. Ask the owner or a co-owner to change your permission.</div>
   <p class="next" id="pNext"></p>
   <details class="psec" data-k="dates"><summary><span class="pst">Important dates</span><span class="psum" id="sum_dates"></span></summary><div class="pbody">
   <div id="pImp"></div>
@@ -680,7 +686,7 @@ function bindUnit(){const cv=$('#cv');
   cv.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY,cx:V.cx,cy:V.cy,moved:false};cv.setPointerCapture(e.pointerId)});
   cv.addEventListener('pointermove',e=>{if(!drag){const r=cv.getBoundingClientRect(),W=cv.clientWidth,H=cv.clientHeight,lo=(e.clientX-r.left-W/2)/(K*V.s)+V.cx,la=V.cy-(e.clientY-r.top-H/2)/V.s;const n=GLIST.find(g=>lo>=g.bb[0]&&lo<=g.bb[2]&&la>=g.bb[1]&&la<=g.bb[3]&&inPoly(lo,la,g.rings));const nb=!MEAS&&!PIN&&n&&n.id!=V.id;cv.style.cursor=MEAS||PIN?'crosshair':nb?'pointer':'grab';cv.title=nb?'Open GMU '+n.id:'';
     if(e.pointerType=='mouse'){const el=elevAt(lo,la),hd=$('#hud');if(el!=null){hd.textContent=`${ftf(el).toLocaleString()} ft · ${la.toFixed(4)}, ${lo.toFixed(4)}${n?' · GMU '+n.id:''}`;hd.style.display=$('#meas').style.display=='block'?'none':'block'}else hd.style.display='none'}return}const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(Math.abs(dx)+Math.abs(dy)>3)drag.moved=true;V.cx=drag.cx-dx/(K*V.s);V.cy=drag.cy+dy/V.s;drawUnit()});
-  cv.addEventListener('pointerup',e=>{const r=cv.getBoundingClientRect();if(drag&&!drag.moved&&PIN){const W=cv.clientWidth,H=cv.clientHeight;const w={id:Date.now(),n:'Pin '+(WP.length+1),lo:(e.clientX-r.left-W/2)/(K*V.s)+V.cx,la:V.cy-(e.clientY-r.top-H/2)/V.s,u:V.id};WP.push(w);saveWP();drawUnit();legendFor();showWp(w.id,true);drag=null;return}
+  cv.addEventListener('pointerup',e=>{const r=cv.getBoundingClientRect();if(drag&&!drag.moved&&PIN){const W=cv.clientWidth,H=cv.clientHeight;const w={id:Date.now(),n:'Pin '+(WP.length+1),lo:(e.clientX-r.left-W/2)/(K*V.s)+V.cx,la:V.cy-(e.clientY-r.top-H/2)/V.s,u:V.id};if(!needEdit())return;WP.push(w);saveWP();drawUnit();legendFor();showWp(w.id,true);drag=null;return}
     if(drag&&!drag.moved&&MEAS){const W=cv.clientWidth,H=cv.clientHeight;MPTS.push([(e.clientX-r.left-W/2)/(K*V.s)+V.cx,V.cy-(e.clientY-r.top-H/2)/V.s]);updMeas();drawUnit();drag=null;return}
     if(drag&&!drag.moved){const x=e.clientX-r.left,y=e.clientY-r.top;let b=null,bd=196;for(const h of hits){const d=(h.x-x)**2+(h.y-y)**2;if(d<bd){bd=d;b=h}}if(!b&&LHITS.length){const W=cv.clientWidth,H=cv.clientHeight,X=l=>(l-V.cx)*K*V.s+W/2,Y=a=>(V.cy-a)*V.s+H/2;let bl=null,bd2=64;for(const ln of LHITS){for(let i=1;i<ln.p.length;i++){const ax=X(ln.p[i-1][0]),ay=Y(ln.p[i-1][1]),bx=X(ln.p[i][0]),by=Y(ln.p[i][1]),dx=bx-ax,dy=by-ay,L=dx*dx+dy*dy||1,t=Math.max(0,Math.min(1,((x-ax)*dx+(y-ay)*dy)/L)),d=(ax+t*dx-x)**2+(ay+t*dy-y)**2;if(d<bd2){bd2=d;bl=ln}}}if(bl)b={txt:roadTxt(bl),ln:bl}}const pk=$('#pick');if(b&&b.wp){showWp(b.wp);SPOT=null;drawUnit()}else if(b&&b.ln){SPOT=null;openProfile(b.ln)}else if(b){pk.textContent=b.txt;pk.style.display='block';SPOT=null;drawUnit()}else{pk.style.display='none';const W=cv.clientWidth,H=cv.clientHeight,lo=(x-W/2)/(K*V.s)+V.cx,la=V.cy-(y-H/2)/V.s;const n=GLIST.find(g=>lo>=g.bb[0]&&lo<=g.bb[2]&&la>=g.bb[1]&&la<=g.bb[3]&&inPoly(lo,la,g.rings));if(n&&n.id!=V.id)location.hash='gmu-'+n.id;else if(n){showSpot(lo,la);refineSpot(lo,la);$('#spLog').onclick=()=>logForm($('#spLogF'),lo,la);drawUnit()}else if(SPOT){SPOT=null;drawUnit()}}}drag=null});
   const ro=new ResizeObserver(()=>{if($('#unit').classList.contains('on'))drawUnit()});ro.observe(cv);
@@ -917,11 +923,11 @@ function renderField(quick){const f=$('#field');const st=trkStats(TRK);const el=
   <p class="note" id="fMsg" style="margin:4px 0 0">Recording works while the app is open; keep the screen on or check it now and then, since iPhone pauses web apps in the background. Pack-out: tap a spot inside the unit or a waypoint, then “Pack-out”.</p>`;
   $('#fX').onclick=()=>{f.style.display='none';$('#zfld').setAttribute('aria-pressed',false)};
   $('#fRecB').onclick=()=>{if(REC){REC=false;saveTrk()}else{if(TRK.length&&!confirmNew())return;TRK=[];TRK0=Date.now();REC=true;ensureGPS();saveTrk()}renderField();drawUnit()};
-  const markAt=(name)=>{if(!GPS){ensureGPS();$('#fMsg').textContent='Waiting for a GPS fix… try again in a moment.';return}const w={id:Date.now(),n:name,lo:GPS.lo,la:GPS.la,u:V.id};WP.push(w);saveWP();drawUnit();legendFor();renderField();return w};
+  const markAt=(name)=>{if(!GPS){ensureGPS();$('#fMsg').textContent='Waiting for a GPS fix… try again in a moment.';return}const w={id:Date.now(),n:name,lo:GPS.lo,la:GPS.la,u:V.id};if(!needEdit())return;WP.push(w);saveWP();drawUnit();legendFor();renderField();return w};
   $('#fMark').onclick=()=>markAt('Spot '+(WP.length+1));
   $('#fLogB').onclick=()=>{if(!GPS){ensureGPS();$('#fMsg').textContent='Waiting for a GPS fix… try again in a moment.';return}logForm($('#fLog'),GPS.lo,GPS.la)};
   $('#fSosB').onclick=()=>{const b=$('#fSos');if(b.innerHTML){b.innerHTML='';return}if(GPS)renderSos(b,GPS.lo,GPS.la,'your GPS');else{ensureGPS();const g=G[V.id];renderSos(b,g.c[0],g.c[1],'unit centre; waiting for GPS');setTimeout(()=>{if(GPS&&b.innerHTML)renderSos(b,GPS.lo,GPS.la,'your GPS')},4000)}};
-  $('#fTruck').onclick=()=>{WP=WP.filter(w=>w.n!='Truck');const w=markAt('Truck');if(w)$('#fMsg').textContent='Truck marked. Use “Go to → Truck” to walk back.'};
+  $('#fTruck').onclick=()=>{if(!needEdit())return;WP=WP.filter(w=>w.n!='Truck');const w=markAt('Truck');if(w)$('#fMsg').textContent='Truck marked. Use “Go to → Truck” to walk back.'};
   if($('#fSave'))$('#fSave').onclick=()=>{TRKS.push({n:'Track '+new Date(TRK0||Date.now()).toLocaleDateString('en-US',{month:'short',day:'numeric'})+' ('+trkStats(TRK).d.toFixed(1)+' mi)',p:TRK,show:true});TRK=[];TRK0=null;saveTrk();renderField();drawUnit()};
   if($('#fGpx'))$('#fGpx').onclick=()=>copyText(`<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="Colorado Elk Unit Atlas" xmlns="http://www.topografix.com/GPX/1/1">${gpxTrk('Track',TRK)}</gpx>`,$('#fMsg'));
   $('#fNav').onchange=e=>{const v=+e.target.value;if(v)startNav(v);else stopNav();renderField()};if($('#fStop'))$('#fStop').onclick=()=>{stopNav();renderField()};
@@ -1064,7 +1070,7 @@ async function initGroup(){const cfg=window.FIREBASE_CONFIG;if(!cfg||!cfg.apiKey
     FB={fs,db,base:'groups/'+GRP.code};
     fs.onSnapshot(fs.collection(db,FB.base+'/members'),q=>{MRAW={};q.forEach(d=>{MRAW[d.id]=d.data()});memFilter();if(!MERGED){MERGED=true;mergeMine()}GRPST='ready';renderGroup();editFlag();if($('#unit').classList.contains('on'))drawUnit()},e=>{GRPST='err';GRPERR=e.message||String(e);renderGroup()});
     fs.onSnapshot(fs.collection(db,FB.base+'/items'),q=>{ITEMS=[];q.forEach(d=>ITEMS.push({id:d.id,...d.data()}));ITEMS.sort((x,y)=>(x.at||0)-(y.at||0));renderGroup()},()=>{});
-    fs.onSnapshot(fs.doc(db,FB.base+'/meta/hunt'),d=>{HMETA=d.exists()?d.data():null;memFilter();renderHuntEdit();if(HMETA){const a=huntList(),x=a.find(q=>q.code==GRP.code);if(x&&(x.name!=HMETA.name)){x.name=HMETA.name;saveHunts(a);huntHeader()}}renderGroup()},()=>{});
+    fs.onSnapshot(fs.doc(db,FB.base+'/meta/hunt'),d=>{HMETA=d.exists()?d.data():null;roClass();memFilter();renderHuntEdit();if(HMETA){const a=huntList(),x=a.find(q=>q.code==GRP.code);if(x&&(x.name!=HMETA.name)){x.name=HMETA.name;saveHunts(a);huntHeader()}}renderGroup()},()=>{});
     fs.onSnapshot(fs.doc(db,FB.base+'/meta/trip'),d=>{TRIP=d.exists()?d.data():{};renderGroup()},()=>{});
   }catch(e){console.warn(e);GRPST='err';GRPERR=String(e&&e.message||e);renderGroup()}}
 function mergeMine(){const m=MEMB[FBU];if(m){const u=[...new Set([...stars,...(m.stars||[]).map(Number)])];if(u.length!=stars.length){stars=u;save();starBtn();drawState()}LNOTES={...(m.notes||{}),...LNOTES};saveNotes()}writeMine()}
@@ -1083,7 +1089,7 @@ const mName=id=>id==FBU?'You':(MEMB[id]&&MEMB[id].name)||'Someone';
 function picksTable(){const t=tally();const ns=u=>Object.entries(MEMB).filter(([,m])=>m.notes&&m.notes[u]).map(([id,m])=>`<b>${esc(mName(id))}:</b> ${esc(m.notes[u])}`).join('<br>');
   return Object.keys(t).length?`<div class="scroll"><table><tr><th>Unit</th><th class="n">Picks</th><th>Who</th><th>Notes</th></tr>${Object.entries(t).sort((a,b)=>b[1].length-a[1].length||a[0]-b[0]).map(([u,ids])=>`<tr><td><a class="lnk" href="#gmu-${+u}">GMU ${+u}</a></td><td class="n">${ids.length}</td><td>${ids.map(i=>esc(mName(i))).join(', ')}</td><td>${ns(u)}</td></tr>`).join('')}</table></div>`:'<p class="note">Nobody has starred a unit yet. Stars sync here automatically.</p>'}
 function statusMsg(){return GRPST=='nocfg'?'<p class="note">Group sync isn’t set up yet. The atlas owner needs to add a free Firebase project (steps in the README on GitHub).</p>':GRPST=='loading'||GRPST=='init'?'<p class="note">Connecting to your group…</p>':GRPST=='err'?`<p class="note">Couldn’t reach the group${navigator.onLine?'':' (you’re offline; changes sync when you’re back online)'}. ${esc(GRPERR||'')}</p><div class="hbtn"><button class="btn" id="gRetry">Try again</button><button class="btn" id="gLeave2">Leave group</button></div>`:null}
-function renderGroup(){try{renderPlanX()}catch(e){console.warn(e)}
+function renderGroup(){try{roClass()}catch(e){}try{renderPlanX()}catch(e){console.warn(e)}
   if(V.id!=null&&$('#unit').classList.contains('on')){try{renderUnitLog(V.id)}catch(e){}try{drawUnit()}catch(e){}}
   for(const sel of ['#cGrp','#pGrp','#uGrp']){const b=$(sel);if(!b)continue;if(document.activeElement&&b.contains(document.activeElement)&&['INPUT','TEXTAREA','SELECT'].includes(document.activeElement.tagName))continue;
     const st=statusMsg();if(st){b.innerHTML=st;const r=b.querySelector('#gRetry');if(r)r.onclick=()=>{MERGED=false;initGroup()};const l=b.querySelector('#gLeave2');if(l)l.onclick=()=>{setMyGrp(null);location.reload()};continue}
@@ -1101,15 +1107,15 @@ function renderGroup(){try{renderPlanX()}catch(e){console.warn(e)}
     <h3 style="margin-top:14px">To-do list</h3><div id="gItems">${ITEMS.filter(it=>!it.kind).map(it=>`<label style="display:flex;gap:8px;align-items:center;min-height:32px"><input type="checkbox" data-it="${esc(it.id)}"${it.done?' checked':''}><span style="${it.done?'text-decoration:line-through;opacity:.6':''}">${esc(it.text)}</span><span class="note">${esc(it.by||'')}</span><button class="lbtn" data-del="${esc(it.id)}" aria-label="Delete item" style="margin-left:auto">✕</button></label>`).join('')||'<p class="note">Nothing on the list yet.</p>'}</div>
     <div class="hbtn"><input id="gItem" maxlength="120" placeholder="Add an item, e.g. Game bags, Cabin deposit" style="flex:1;min-width:200px;font:500 15px Barlow;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink)"><button class="btn" id="gAdd">Add</button></div>
     <h3 style="margin-top:14px">Trip notes</h3><textarea id="gTrip" maxlength="4000" style="width:100%;height:110px;font:15px Barlow" placeholder="Cabin choice, dates, meeting point, who brings what…"></textarea><p class="note" id="gTripMsg">${TRIP.by?'Last edited by '+esc(TRIP.by)+(TRIP.at?' on '+new Date(TRIP.at).toLocaleDateString():''):''}</p>
-    <div class="hbtn"><button class="btn" id="gEdit">Edit hunt</button><button class="btn" id="gInv">Invite partners</button><button class="btn" id="gLeave">Leave this hunt</button></div>`;
+    <div class="hbtn"><button class="btn" id="gEdit">${canManage()?'Hunt, people and permissions':'People and permissions'}</button>${canManage()?'<button class="btn" id="gInv">Invite partners</button>':''}<button class="btn" id="gLeave">Leave this hunt</button></div>`;
     const {fs,db,base}=FB;
     const tg=b.querySelector('#gTag');if(tg){tg.onchange=()=>writeMine({tag:tg.value.trim().toUpperCase()});b.querySelector('#gSt').onchange=e=>writeMine({status:e.target.value});const dv=b.querySelector('#gDrv');dv.onchange=()=>writeMine({drive:dv.value.trim()})}
-    b.querySelectorAll('[data-it]').forEach(cb=>cb.onchange=()=>fs.updateDoc(fs.doc(db,base+'/items/'+cb.dataset.it),{done:cb.checked,by:GRP.name}));
-    b.querySelectorAll('[data-del]').forEach(x=>x.onclick=()=>fs.deleteDoc(fs.doc(db,base+'/items/'+x.dataset.del)));
-    const add=()=>{const v=b.querySelector('#gItem').value.trim();if(!v)return;fs.addDoc(fs.collection(db,base+'/items'),{text:v,done:false,by:GRP.name,at:Date.now()});b.querySelector('#gItem').value=''};b.querySelector('#gAdd').onclick=add;b.querySelector('#gItem').onkeydown=e=>{if(e.key=='Enter')add()};
-    const tr=b.querySelector('#gTrip');tr.value=TRIP.notes||'';let tt=null;tr.oninput=()=>{clearTimeout(tt);tt=setTimeout(()=>{fs.setDoc(fs.doc(db,base+'/meta/trip'),{notes:tr.value,by:GRP.name,at:Date.now()},{merge:true});b.querySelector('#gTripMsg').textContent='Saved for the group.'},900)};
+    b.querySelectorAll('[data-it]').forEach(cb=>cb.onchange=()=>{if(!needEdit()){cb.checked=!cb.checked;return}fs.updateDoc(fs.doc(db,base+'/items/'+cb.dataset.it),{done:cb.checked,by:GRP.name})});
+    b.querySelectorAll('[data-del]').forEach(x=>x.onclick=()=>needEdit()&&fs.deleteDoc(fs.doc(db,base+'/items/'+x.dataset.del)));
+    const add=()=>{if(!needEdit())return;const v=b.querySelector('#gItem').value.trim();if(!v)return;fs.addDoc(fs.collection(db,base+'/items'),{text:v,done:false,by:GRP.name,at:Date.now()});b.querySelector('#gItem').value=''};b.querySelector('#gAdd').onclick=add;b.querySelector('#gItem').onkeydown=e=>{if(e.key=='Enter')add()};
+    const tr=b.querySelector('#gTrip');tr.value=TRIP.notes||'';let tt=null;tr.oninput=()=>{clearTimeout(tt);tt=setTimeout(()=>{if(!needEdit())return;fs.setDoc(fs.doc(db,base+'/meta/trip'),{notes:tr.value,by:GRP.name,at:Date.now()},{merge:true});b.querySelector('#gTripMsg').textContent='Saved for the group.'},900)};
     b.querySelector('#gLeave').onclick=async()=>{const h=activeHunt();if(!h||!confirm(`Leave “${h.name}”? Your stars, notes and waypoints are removed from the hunt; you can rejoin with the invite link.`))return;try{await FB.fs.deleteDoc(FB.fs.doc(FB.db,FB.base+'/members/'+FBU))}catch(e){}forgetHunt(h.id);location.hash='#home';location.reload()};
-    const ge=b.querySelector('#gEdit');if(ge)ge.onclick=()=>{HEDIT=true;renderHuntEdit();$('#pHEdit').scrollIntoView({behavior:'smooth',block:'nearest'})};const iv=b.querySelector('#gInv');if(iv)iv.onclick=()=>shareInvite(activeHunt()||{code:GRP.code,name:'our hunt'},iv)}}
+    const ge=b.querySelector('#gEdit');if(ge)ge.onclick=()=>{HEDIT=true;renderHuntEdit();$('#pHEdit').scrollIntoView({behavior:'smooth',block:'nearest'})};const iv=b.querySelector('#gInv');if(iv)iv.onclick=()=>{HEDIT=true;renderHuntEdit();const e=$('#pHEdit');if(e)e.scrollIntoView({behavior:'smooth'});setTimeout(()=>{const n=$('#pmP');if(n)n.focus()},300)}}}
 /* ---------- lodging + packing ---------- */
 const LKEY='elkLocalItems',TKEY='elkLodgeDates';let PF='all',PXP=false;
 const locItems=()=>{try{return JSON.parse(localStorage.getItem(LKEY)||'[]')}catch(e){return[]}};
@@ -1119,13 +1125,13 @@ const myId=()=>grpOn()?FBU:'me';
 const myName=()=>GRP&&GRP.name||'Me';
 const allIt=()=>grpOn()?ITEMS:locItems();
 function pxErr(e){console.warn(e);const m=$('#pxMsg');if(m)m.textContent='Couldn’t save: '+(e&&e.message||e)}
-function itAdd(o){o={...o,by:myName(),at:Date.now()};if(grpOn())return FB.fs.addDoc(FB.fs.collection(FB.db,FB.base+'/items'),o).catch(pxErr);const a=locItems();a.push({id:rid(),...o});setLoc(a);renderPlanX()}
-function itUpd(id,patch){if(grpOn())return FB.fs.updateDoc(FB.fs.doc(FB.db,FB.base+'/items/'+id),patch).catch(pxErr);const a=locItems(),x=a.find(i=>i.id==id);if(x)Object.assign(x,patch);setLoc(a);renderPlanX()}
-function itMap(id,field,key,val){if(grpOn()){const {fs,db,base}=FB;return fs.updateDoc(fs.doc(db,base+'/items/'+id),new fs.FieldPath(field,key),val?true:fs.deleteField()).catch(pxErr)}
+function itAdd(o){if(!needEdit())return;o={...o,by:myName(),at:Date.now()};if(grpOn())return FB.fs.addDoc(FB.fs.collection(FB.db,FB.base+'/items'),o).catch(pxErr);const a=locItems();a.push({id:rid(),...o});setLoc(a);renderPlanX()}
+function itUpd(id,patch){if(!needEdit())return;if(grpOn())return FB.fs.updateDoc(FB.fs.doc(FB.db,FB.base+'/items/'+id),patch).catch(pxErr);const a=locItems(),x=a.find(i=>i.id==id);if(x)Object.assign(x,patch);setLoc(a);renderPlanX()}
+function itMap(id,field,key,val){if(!needEdit())return;if(grpOn()){const {fs,db,base}=FB;return fs.updateDoc(fs.doc(db,base+'/items/'+id),new fs.FieldPath(field,key),val?true:fs.deleteField()).catch(pxErr)}
   const a=locItems(),x=a.find(i=>i.id==id);if(x){x[field]={...(x[field]||{})};if(val)x[field][key]=true;else delete x[field][key]}setLoc(a);renderPlanX()}
-function itDel(id){if(grpOn())return FB.fs.deleteDoc(FB.fs.doc(FB.db,FB.base+'/items/'+id)).catch(pxErr);setLoc(locItems().filter(i=>i.id!=id));renderPlanX()}
+function itDel(id){if(!needEdit())return;if(grpOn())return FB.fs.deleteDoc(FB.fs.doc(FB.db,FB.base+'/items/'+id)).catch(pxErr);setLoc(locItems().filter(i=>i.id!=id));renderPlanX()}
 function tripDates(){let d=null;if(grpOn()&&TRIP.lin)d={lin:TRIP.lin,lout:TRIP.lout,guests:TRIP.guests||4};if(!d)try{d=JSON.parse(localStorage.getItem(TKEY)||'null')}catch(e){}return d&&d.lin?d:{lin:'2027-10-12',lout:'2027-10-18',guests:4}}
-function setTripDates(d){try{const o=JSON.parse(localStorage.getItem(TKEY)||'{}')||{};localStorage.setItem(TKEY,JSON.stringify({...o,...d}))}catch(e){}if(grpOn())FB.fs.setDoc(FB.fs.doc(FB.db,FB.base+'/meta/trip'),{lin:d.lin,lout:d.lout,guests:d.guests},{merge:true}).catch(pxErr);renderPlanX()}
+function setTripDates(d){try{const o=JSON.parse(localStorage.getItem(TKEY)||'{}')||{};localStorage.setItem(TKEY,JSON.stringify({...o,...d}))}catch(e){}if(grpOn()&&canEdit())FB.fs.setDoc(FB.fs.doc(FB.db,FB.base+'/meta/trip'),{lin:d.lin,lout:d.lout,guests:d.guests},{merge:true}).catch(pxErr);renderPlanX()}
 const nightsOf=d=>Math.max(0,Math.round((Date.parse(d.lout)-Date.parse(d.lin))/864e5));
 const fmtD=s=>s?new Date(s+'T12:00:00').toLocaleDateString('en-US',{month:'short',day:'numeric'}):'';
 const money=v=>'$'+Math.round(v).toLocaleString();
@@ -1707,10 +1713,10 @@ async function fbCore(){if(FBC)return FBC;const cfg=window.FIREBASE_CONFIG;if(!c
     const a=app.initializeApp(cfg);const au=auth.getAuth(a);const cr=await auth.signInAnonymously(au);let db;try{db=fs.initializeFirestore(a,{localCache:fs.persistentLocalCache()})}catch(e){db=fs.getFirestore(a)}return {fs,db,uid:cr.user.uid}})();
   try{return await FBC}catch(e){FBC=null;throw e}}
 const inviteUrl=(code,who)=>location.origin+location.pathname+'?join='+code+(who?'&as='+encodeURIComponent(who):'');
-async function shareInvite(h,btn,who){const url=inviteUrl(h.code,who),txt=`${who?'Hi '+who+', j':'J'}oin our hunt "${h.name}" in the elk hunt atlas: ${url}`;
+async function shareInvite(h,btn,who){let url=inviteUrl(h.code,who);if(who&&h.code){const e=Object.values(tokStore(h.code)).find(v=>v&&v.n==who);if(e)url+='&i='+e.t}const txt=`${who?'Hi '+who+', j':'J'}oin our hunt "${h.name}" in the elk hunt atlas: ${url}`;
   if(navigator.share){try{await navigator.share({title:h.name,text:txt,url});return}catch(e){if(e&&e.name=='AbortError')return}}
   try{await navigator.clipboard.writeText(txt);if(btn){const o=btn.textContent;btn.textContent='✓ Invite copied';setTimeout(()=>btn.textContent=o,2200)}}catch(e){prompt('Copy this invite link:',url)}}
-let HOMEV='list',JOINC='',JOINAS='';
+let HOMEV='list',JOINC='',JOINAS='',JOINI='';
 function home(){show('home');document.body.classList.add('homeV');$('#ttlH').textContent='Elk hunt atlas';renderHome()}
 
 /* ---------- per-state wording (Montana) ---------- */
@@ -1746,7 +1752,7 @@ function renderHome(){const B=$('#homeBody');const hs=huntList().sort((a,b)=>(b.
     $('#nhGo').onclick=async()=>{const name=$('#nhN').value.trim(),me=$('#nhM').value.trim(),state=$('#nhS').value;if($('#nhPN').value.trim())addP();if(!name||!me){$('#nhMsg').textContent='Add a hunt name and your name.';return}
       $('#nhGo').disabled=true;$('#nhMsg').textContent='Creating…';const code=rid();
       try{const {fs,db,uid}=await fbCore();const base='groups/'+code;
-        await Promise.all([fs.setDoc(fs.doc(db,base+'/meta/hunt'),{name,state,invited:P,createdBy:me,created:Date.now(),v:1}),fs.setDoc(fs.doc(db,base+'/members/'+uid),{name:me,stars:[],at:Date.now()},{merge:true})]);
+        const invs={};for(const n of P){const t=rTok(),k=await sha(t);tokSave(code,k,t,n);invs[k]={name:n,role:'editor',at:Date.now()}}await Promise.all([fs.setDoc(fs.doc(db,base+'/meta/hunt'),{name,state,invited:P,createdBy:me,owner:uid,invites:invs,created:Date.now(),v:1}),fs.setDoc(fs.doc(db,base+'/members/'+uid),{name:me,stars:[],at:Date.now()},{merge:true})]);
         const a=huntList();a.push({id:code,code,name,state,me,at:Date.now(),owner:true});saveHunts(a);HOMEV='created:'+code;renderHome()}
       catch(e){$('#nhGo').disabled=false;$('#nhMsg').textContent='Couldn’t create the hunt'+(navigator.onLine?'':' (you’re offline; a connection is needed to create one)')+': '+(e.message||e)}};return}
   if(HOMEV.startsWith('edit:')){homeEdit(B,HOMEV.slice(5));return}
@@ -1769,7 +1775,7 @@ function renderHome(){const B=$('#homeBody');const hs=huntList().sort((a,b)=>(b.
     $('#jhX').onclick=()=>{HOMEV='list';JOINC='';renderHome()};
     $('#jhGo').onclick=async()=>{const c=$('#jhC').value.trim().toUpperCase(),me=$('#jhM').value.trim();if(!c||!me){$('#jhMsg').textContent='Add the code and your name.';return}
       if(huntList().some(h=>h.code==c)){openHunt(c);return}if(!meta){await look();if(!meta){$('#jhMsg').textContent='That code wasn’t found.';return}}
-      try{const {fs,db,uid}=await fbCore();await fs.setDoc(fs.doc(db,'groups/'+c+'/members/'+uid),{name:me,at:Date.now()},{merge:true});if((meta.removed||[]).includes(uid))await fs.setDoc(fs.doc(db,'groups/'+c+'/meta/hunt'),{removed:meta.removed.filter(x=>x!=uid)},{merge:true});const a=huntList();a.push({id:c,code:c,name:meta.name,state:meta.state||'CO',me,at:Date.now()});saveHunts(a);openHunt(c,'#map-view')}
+      try{const {fs,db,uid}=await fbCore();let ih=null;if(JOINI&&c==JOINC){ih=await sha(JOINI);await fs.setDoc(fs.doc(db,'groups/'+c+'/claims/'+uid),{t:JOINI,at:Date.now()})}await fs.setDoc(fs.doc(db,'groups/'+c+'/members/'+uid),{name:me,at:Date.now(),...(ih?{ih}:{})},{merge:true});if((meta.removed||[]).includes(uid))try{await fs.setDoc(fs.doc(db,'groups/'+c+'/meta/hunt'),{removed:meta.removed.filter(x=>x!=uid)},{merge:true})}catch(e){}const a=huntList();a.push({id:c,code:c,name:meta.name,state:meta.state||'CO',me,at:Date.now(),...(ih?{ih}:{})});saveHunts(a);openHunt(c,'#map-view')}
       catch(e){$('#jhMsg').textContent='Couldn’t join: '+(e.message||e)}};return}
   B.innerHTML=`<div class="hhead"><h2>Your hunts</h2><div class="hbtn" style="margin:0"><button class="btn pri" id="hNew">+ New hunt</button><button class="btn" id="hJoin">Join a hunt</button></div></div>
     ${hs.length?hs.map(h=>`<div class="lcard hcard2" data-id="${esc(h.id)}"><div style="flex:1;min-width:0"><div class="hn">${esc(h.name)}${h.id==act?' <span class="pill">current</span>':''}</div><div class="note">${esc((STATES[h.state]||{}).name||h.state)} · ${h.solo?'just you, on this device':'you’re '+esc(h.me||'')}<span class="hm" data-m="${esc(h.code||'')}"></span></div></div>
@@ -1798,29 +1804,14 @@ async function homeEdit(B,id){const h=huntList().find(x=>x.id==id);if(!h){HOMEV=
     const addP=()=>{const v=$('#cvPN').value.trim();if(v&&!P.includes(v)){P.push(v);drawP()}$('#cvPN').value=''};$('#cvPA').onclick=addP;$('#cvPN').onkeydown=e=>{if(e.key=='Enter'){e.preventDefault();addP()}};
     $('#cvGo').onclick=()=>{const me=$('#cvM').value.trim(),n=$('#heN').value.trim()||h.name;if($('#cvPN').value.trim())addP();if(!me){$('#cvMsg').textContent='Add your name.';return}$('#cvGo').disabled=true;$('#cvMsg').textContent='Sharing…';convertSolo(id,n,me,P,$('#cvMsg')).then(()=>{const g=$('#cvGo');if(g)g.disabled=false})};return}
   B.innerHTML='<div class="lcard hform"><p class="note">Loading the hunt…</p></div>';
-  let fs,db,uid,meta,mem=[];try{({fs,db,uid}=await fbCore());const d=await fs.getDoc(fs.doc(db,'groups/'+h.code+'/meta/hunt'));meta=d.exists()?d.data():{name:h.name,state:h.state||'CO',invited:[]};const ms=await fs.getDocs(fs.collection(db,'groups/'+h.code+'/members'));const rm=new Set(meta.removed||[]);ms.forEach(x=>{if(!rm.has(x.id))mem.push([x.id,x.data().name||'Someone'])})}
+  let fs,db,uid,meta,mem=[];try{({fs,db,uid}=await fbCore());const d=await fs.getDoc(fs.doc(db,'groups/'+h.code+'/meta/hunt'));meta=d.exists()?d.data():{name:h.name,state:h.state||'CO',invited:[]};const ms=await fs.getDocs(fs.collection(db,'groups/'+h.code+'/members'));const rm=new Set(meta.removed||[]);ms.forEach(x=>{if(!rm.has(x.id))mem.push([x.id,x.data().name||'Someone',x.data().ih||(x.id==uid?h.ih:null)])})}
   catch(e){B.innerHTML=`<div class="lcard hform"><h2>Edit hunt</h2><p class="note">Couldn’t reach the hunt${navigator.onLine?'':' (you’re offline)'}. Editing needs a connection.</p><div class="hbtn"><button class="btn" id="heC">Back</button></div></div>`;$('#heC').onclick=back;return}
-  mem.sort((a,b)=>a[0]==uid?-1:b[0]==uid?1:a[1].localeCompare(b[1]));let inv=(meta.invited||[]).filter(n=>!mem.some(m=>m[1]==n));const rmv=new Set();
-  const draw=()=>{B.innerHTML=`<div class="lcard hform"><h2>Edit hunt</h2>
-    <label>Hunt name<input id="heN" maxlength="50" value="${esc($('#heN')?$('#heN').value:meta.name||h.name)}" style="${INP}"></label>
-    <div><b>In the hunt</b>${mem.map(([i,n])=>`<div class="prow"><span style="flex:1;${rmv.has(i)?'opacity:.45;text-decoration:line-through':''}">${esc(n)}${i==uid?' <span class="note">(you)</span>':''}</span>${i==uid?'':`<button class="lbtn" data-rm="${esc(i)}">${rmv.has(i)?'Undo':'Remove'}</button>`}</div>`).join('')||'<p class="note">Nobody yet.</p>'}</div>
-    <div style="margin-top:10px"><b>Invited, not joined yet</b><div class="chips" style="margin-top:4px">${inv.length?inv.map(n=>`<div class="prow"><span style="flex:1">${esc(n)}</span><button class="lbtn" data-si="${esc(n)}">${navigator.share?'Send invite':'Copy invite'}</button><button class="lbtn" data-ri="${esc(n)}" aria-label="Remove ${esc(n)}">✕</button></div>`).join(''):'<span class="note">Nobody waiting.</span>'}</div>
-      <div class="hbtn" style="margin:6px 0 0"><input id="heP" maxlength="30" placeholder="Invite someone new: their name" style="${INP};flex:1;min-width:160px"><button class="btn" id="hePA" type="button">Add</button></div></div>
-    <p class="note">Add someone’s name, then tap <b>${navigator.share?'Send invite':'Copy invite'}</b> next to it to text or email them their link; it opens with their name filled in. Removing someone takes them out of the group’s picks and plan and closes the hunt on their devices; the link stays the same, so they could rejoin with it.</p>
-    <div class="hbtn"><button class="btn pri" id="heS">Save changes</button><button class="btn" id="heInv">Send invite link</button><button class="btn" id="heC">Cancel</button></div><p class="note" id="heMsg"></p></div>`;
-    const addP=()=>{const n=$('#heP').value.trim();if(n&&!inv.includes(n)&&!mem.some(m=>m[1]==n)){inv.push(n);draw();$('#heP').focus()}else $('#heP').value=''};
-    $('#hePA').onclick=addP;$('#heP').onkeydown=e=>{if(e.key=='Enter'){e.preventDefault();addP()}};
-    B.querySelectorAll('[data-ri]').forEach(b=>b.onclick=()=>{inv=inv.filter(n=>n!=b.dataset.ri);draw()});B.querySelectorAll('[data-si]').forEach(b=>b.onclick=async()=>{const n=b.dataset.si;if(!(meta.invited||[]).includes(n)){try{await fs.setDoc(fs.doc(db,'groups/'+h.code+'/meta/hunt'),{invited:[...new Set([...(meta.invited||[]),n])],name:meta.name||h.name,state:meta.state||h.state||'CO'},{merge:true});meta.invited=[...(meta.invited||[]),n]}catch(e){}}shareInvite(h,b,n)});
-    B.querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{const i=b.dataset.rm;rmv.has(i)?rmv.delete(i):rmv.add(i);draw()});
-    $('#heC').onclick=back;$('#heInv').onclick=e=>shareInvite(h,e.target);
-    $('#heS').onclick=async()=>{const n=$('#heN').value.trim();if(!n){$('#heMsg').textContent='Give the hunt a name.';return}$('#heS').disabled=true;
-      try{const remNames=mem.filter(m=>rmv.has(m[0])).map(m=>m[1]);await fs.setDoc(fs.doc(db,'groups/'+h.code+'/meta/hunt'),{name:n,state:meta.state||h.state||'CO',invited:inv.filter(x=>!remNames.includes(x)),removed:[...new Set([...(meta.removed||[]),...rmv])]},{merge:true});
-        const a=huntList(),x=a.find(q=>q.id==id);x.name=n;saveHunts(a);back()}catch(e){$('#heS').disabled=false;$('#heMsg').textContent='Couldn’t save: '+(e.message||e)}}};
-  draw()}
+  mem.sort((a,b)=>a[0]==uid?-1:b[0]==uid?1:a[1].localeCompare(b[1]));
+  peopleMgr(B,{code:h.code,h,fs,db,uid,meta,mem,onDone:back,onMeta:mt=>{const a=huntList(),y=a.find(z=>z.id==h.id);if(y&&mt.name&&y.name!=mt.name){y.name=mt.name;saveHunts(a)}}})}
 async function convertSolo(id,name,me,partners,msgEl){const h=huntList().find(x=>x.id==id);if(!h)return;const code=rid();
   try{const {fs,db,uid}=await fbCore();const base='groups/'+code;const act=activeId()==id;const g=k=>act?LS.get(k):LS.get(`elkH:${id}:${k}`);const J=(k,d)=>{try{return JSON.parse(g(k)||'null')??d}catch(e){return d}};
     const st=J('elkStars',[]),notes=J('elkNotes',{}),wps=J('elkWpts',[]),items=J('elkLocalItems',[]),ld=J('elkLodgeDates',null);
-    await fs.setDoc(fs.doc(db,base+'/meta/hunt'),{name,state:h.state||'CO',invited:partners,createdBy:me,created:Date.now(),v:1});
+    const invs={};for(const n of partners){const t=rTok(),k=await sha(t);tokSave(code,k,t,n);invs[k]={name:n,role:'editor',at:Date.now()}}await fs.setDoc(fs.doc(db,base+'/meta/hunt'),{name,state:h.state||'CO',invited:partners,createdBy:me,owner:uid,invites:invs,created:Date.now(),v:1});
     await fs.setDoc(fs.doc(db,base+'/members/'+uid),{name:me,stars:st,notes,wps:wps.map(w=>({n:w.n,lo:w.lo,la:w.la})),at:Date.now()},{merge:true});
     for(const it of items){const {id:_i,...o}=it;await fs.addDoc(fs.collection(db,base+'/items'),o)}
     if(ld&&ld.lin)await fs.setDoc(fs.doc(db,base+'/meta/trip'),{lin:ld.lin,lout:ld.lout,guests:ld.guests||4},{merge:true});
@@ -1835,27 +1826,71 @@ let MRAW={},KICKED=false,HEDIT=false;
 function editFlag(){try{if(sessionStorage.getItem('elkEditHunt')&&GRPST=='ready'){sessionStorage.removeItem('elkEditHunt');HEDIT=true;renderHuntEdit();setTimeout(()=>{const e=$('#pHEdit');if(e)e.scrollIntoView({block:'center'})},300)}}catch(e){}}
 function memFilter(){const rm=new Set((HMETA&&HMETA.removed)||[]);MEMB={};for(const k in MRAW)if(!rm.has(k))MEMB[k]=MRAW[k];
   if(FBU&&rm.has(FBU)&&!KICKED){KICKED=true;const h=activeHunt();alert(`You were removed from “${(h&&h.name)||'this hunt'}”. Ask the group for a new invite if that was a mistake.`);if(h)forgetHunt(h.id);location.hash='#home';location.reload()}}
+
+/* ---------- roles and invites ---------- */
+const ROLES=[['viewer','Viewer'],['editor','Editor'],['coowner','Co-owner']],RN={owner:'Owner',coowner:'Co-owner',editor:'Editor',viewer:'Viewer'};
+const rTok=()=>{const a=new Uint8Array(12);crypto.getRandomValues(a);return [...a].map(x=>x.toString(16).padStart(2,'0')).join('')};
+async function sha(t){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
+function roleOf(meta,uid,ih){meta=meta||{};if(meta.owner&&meta.owner==uid)return 'owner';if(meta.roles&&meta.roles[uid])return meta.roles[uid];if(ih&&meta.invites&&meta.invites[ih])return meta.invites[ih].role||'editor';return meta.defaultRole||'editor'}
+function myRole(){if(!grpOn())return 'owner';const h=activeHunt()||{};return roleOf(HMETA,FBU,(MEMB[FBU]||{}).ih||h.ih)}
+const canEdit=()=>['owner','coowner','editor'].includes(myRole()),canManage=()=>['owner','coowner'].includes(myRole());
+let ROT=null;function roToast(){let t=$('#roToast');if(!t){t=document.createElement('div');t.id='roToast';t.className='roToast';document.body.appendChild(t)}t.textContent='You’re a viewer in this hunt. Ask the owner or a co-owner to make you an editor.';t.classList.add('on');clearTimeout(ROT);ROT=setTimeout(()=>t.classList.remove('on'),3500);return false}
+const needEdit=()=>canEdit()||roToast();
+function roClass(){document.body.classList.toggle('roView',grpOn()&&!canEdit())}
+const tokStore=code=>{try{return JSON.parse(localStorage.getItem('elkInvTok')||'{}')[code]||{}}catch(e){return {}}};
+const tokSave=(code,h,t,n)=>{try{const a=JSON.parse(localStorage.getItem('elkInvTok')||'{}');(a[code]=a[code]||{})[h]={t,n};localStorage.setItem('elkInvTok',JSON.stringify(a))}catch(e){}};
+const inviteMsg=(name,hname,url)=>`Hi ${name}, join our hunt "${hname}" in the elk hunt atlas: ${url}`;
+function sendInvite(contact,name,hname,url,msgEl){const msg=inviteMsg(name,hname,url),c=(contact||'').trim();
+  if(/@/.test(c)){location.href='mailto:'+encodeURIComponent(c)+'?subject='+encodeURIComponent('Join our hunt: '+hname)+'&body='+encodeURIComponent(msg);return 'mail'}
+  if(c.replace(/\D/g,'').length>=7){location.href='sms:'+c.replace(/[^\d+]/g,'')+'?&body='+encodeURIComponent(msg);return 'sms'}
+  if(navigator.share){navigator.share({title:hname,text:msg}).catch(()=>{});return 'share'}
+  navigator.clipboard&&navigator.clipboard.writeText(msg).then(()=>{if(msgEl)msgEl.textContent='Invite copied. Paste it into a text or email.'},()=>{prompt('Copy this invite:',msg)});return 'copy'}
+async function peopleMgr(B,x){const {code,h,fs,db,uid}=x;const ref=fs.doc(db,'groups/'+code+'/meta/hunt');let meta=x.meta||{};const mem=x.mem;
+  const reload=async()=>{try{const d=await fs.getDoc(ref);meta=d.exists()?d.data():meta}catch(e){}x.meta=meta;if(x.onMeta)x.onMeta(meta);draw()};
+  const save=async p=>{await fs.setDoc(ref,p,{merge:true});await reload()};
+  const draw=()=>{const myIh=(mem.find(m=>m[0]==uid)||[])[2]||h.ih;const my=roleOf(meta,uid,myIh),man=my=='owner'||my=='coowner',hn=meta.name||h.name;
+    const pend=Object.entries(meta.invites||{}).filter(([k])=>!mem.some(m=>m[2]==k));
+    const legacy=(meta.invited||[]).filter(n=>!mem.some(m=>m[1]==n)&&!pend.some(([,v])=>v.name==n));
+    const rsel=(attr,id,val)=>`<select class="rsel" ${attr}="${esc(id)}" aria-label="Permission">${ROLES.map(([k,n])=>`<option value="${k}"${val==k?' selected':''}>${n}</option>`).join('')}</select>`;
+    const sendRow=(attr,id)=>`<input class="rcon" data-con="${esc(id)}" placeholder="Phone or email" inputmode="email" style="${INP};width:150px;min-width:0"><button class="lbtn" ${attr}="${esc(id)}">Send invite</button>`;
+    B.innerHTML=`<div class="lcard hform" style="max-width:680px"><h3 style="margin:0 0 6px">Hunt and people</h3>
+      <p class="note" style="margin:0 0 8px">You’re ${my=='owner'?'the':'a'} <b>${RN[my]}</b> of this hunt.${meta.owner?'':' Nobody owns it yet.'}</p>
+      ${meta.owner?'':`<div class="hbtn" style="margin:0 0 8px"><button class="btn" id="pmClaim">Make me the owner</button></div><p class="note" style="margin:0 0 8px">This hunt was set up before permissions existed. The first person to tap this becomes the owner.</p>`}
+      ${man?`<label>Hunt name<div class="hbtn" style="margin:0"><input id="pmN" maxlength="50" value="${esc(hn)}" style="${INP};flex:1;min-width:180px"><button class="btn" id="pmNS">Save name</button></div></label>`:`<p><b>${esc(hn)}</b></p>`}
+      <div><b>In the hunt</b>${mem.map(([id,n,ih])=>{const r=roleOf(meta,id,ih);return `<div class="prow"><span style="flex:1">${esc(n)}${id==uid?' <span class="note">(you)</span>':''}</span>${r=='owner'||!man||id==uid?`<span class="pill">${RN[r]}</span>`:rsel('data-mr',id,r)+`<button class="lbtn" data-rmm="${esc(id)}">Remove</button>`}</div>`}).join('')}</div>
+      <div style="margin-top:10px"><b>Invited, not joined yet</b>${pend.length||legacy.length?pend.map(([k,v])=>`<div class="prow" style="flex-wrap:wrap"><span style="flex:1;min-width:90px">${esc(v.name)}</span>${man?rsel('data-ir',k,v.role)+sendRow('data-snd',k)+`<button class="lbtn" data-rmi="${esc(k)}" aria-label="Remove ${esc(v.name)}">✕</button>`:`<span class="pill">${RN[v.role]||'Editor'}</span>`}</div>`).join('')+legacy.map(n=>`<div class="prow" style="flex-wrap:wrap"><span style="flex:1;min-width:90px">${esc(n)}</span>${man?rsel('data-lr',n,'editor')+sendRow('data-lsnd',n)+`<button class="lbtn" data-rml="${esc(n)}" aria-label="Remove ${esc(n)}">✕</button>`:''}</div>`).join(''):'<p class="note" style="margin:4px 0">Nobody waiting.</p>'}</div>
+      ${man?`<div style="margin-top:12px"><b>Invite someone</b><div class="hbtn" style="margin:4px 0 0;flex-wrap:wrap"><input id="pmP" maxlength="30" placeholder="Their name" style="${INP};flex:1;min-width:120px"><input id="pmC" placeholder="Phone or email (optional)" inputmode="email" style="${INP};flex:1;min-width:150px">${rsel('id','pmR','editor')}<button class="btn pri" id="pmA">Add and send invite</button></div>
+        <p class="note">With a phone number your Messages app opens with their personal link written in; with an email address your mail app does. You then tap send. With neither, your share menu opens (or the invite is copied). When they open the link they join with their name filled in and the permission you picked.</p>
+        <label style="margin-top:6px">People who join with the plain hunt link (no personal invite) get <select id="pmDef" class="rsel">${ROLES.map(([k,n])=>`<option value="${k}"${(meta.defaultRole||'editor')==k?' selected':''}>${n}</option>`).join('')}</select></label>`:''}
+      <p class="note" style="margin-top:10px"><b>Viewer</b>: sees everything, can’t add pins or trip plan items. <b>Editor</b>: can add and change pins and plan items. <b>Co-owner</b>: also renames the hunt, invites people and sets permissions. <b>Owner</b>: all of that; nobody can change the owner.</p>
+      <div class="hbtn"><button class="btn pri" id="pmX">Done</button></div><p class="note" id="pmMsg"></p></div>`;
+    const msg=t=>{const m=B.querySelector('#pmMsg');if(m)m.textContent=t},err=e=>msg('Couldn’t save: '+(e&&e.message||e)+(String(e&&e.code||e).includes('permission')?' (only the owner and co-owners can change this)':''));
+    const q=sel=>B.querySelector(sel),qa=sel=>B.querySelectorAll(sel);
+    if(q('#pmClaim'))q('#pmClaim').onclick=()=>save({owner:uid}).then(()=>msg('You’re the owner now.')).catch(err);
+    if(q('#pmNS'))q('#pmNS').onclick=async()=>{const n=q('#pmN').value.trim();if(!n)return;try{await save({name:n,state:meta.state||h.state||'CO'});const a=huntList(),y=a.find(z=>z.code==code);if(y){y.name=n;saveHunts(a)}try{huntHeader()}catch(e){}msg('Name saved.')}catch(e){err(e)}};
+    qa('[data-mr]').forEach(el=>el.onchange=()=>save({roles:{[el.dataset.mr]:el.value}}).then(()=>msg('Permission saved.')).catch(err));
+    qa('[data-ir]').forEach(el=>el.onchange=()=>{const v=meta.invites[el.dataset.ir];save({invites:{[el.dataset.ir]:{...v,role:el.value}}}).then(()=>msg('Permission saved.')).catch(err)});
+    qa('[data-rmm]').forEach(el=>el.onclick=async()=>{const id=el.dataset.rmm,n=(mem.find(m=>m[0]==id)||[])[1]||'this person';if(!confirm(`Remove ${n} from the hunt? Their stars, notes and waypoints leave the group plan, and the hunt closes on their devices.`))return;
+      try{await save({removed:[...new Set([...(meta.removed||[]),id])],invited:(meta.invited||[]).filter(z=>z!=n),roles:{[id]:'viewer'}});const i=mem.findIndex(m=>m[0]==id);if(i>=0)mem.splice(i,1);if(x.onRemove)x.onRemove(id);draw()}catch(e){err(e)}});
+    const mk=async(name,role)=>{const t=rTok(),k=await sha(t);tokSave(code,k,t,name);return [k,t,{name,role,at:Date.now()}]};
+    const go=(name,t,con,el)=>{const how=sendInvite(con,name,meta.name||h.name,inviteUrl(code,name)+'&i='+t,q('#pmMsg'));if(how=='sms'||how=='mail')msg(`Your ${how=='sms'?'Messages':'mail'} app should open with ${name}’s invite. Tap send there.`)};
+    qa('[data-snd]').forEach(el=>el.onclick=async()=>{const k=el.dataset.snd,v=meta.invites[k],con=(q(`[data-con="${CSS.escape(k)}"]`)||{}).value;let t=(tokStore(code)[k]||{}).t;
+      try{if(!t){const [k2,t2,o]=await mk(v.name,v.role);await save({invites:{[k2]:o,[k]:fs.deleteField()}});t=t2}go(v.name,t,con,el)}catch(e){err(e)}});
+    qa('[data-lsnd]').forEach(el=>el.onclick=async()=>{const n=el.dataset.lsnd,r=(q(`[data-lr="${CSS.escape(n)}"]`)||{}).value||'editor',con=(q(`[data-con="${CSS.escape(n)}"]`)||{}).value;try{const [k,t,o]=await mk(n,r);await save({invites:{[k]:o}});go(n,t,con,el)}catch(e){err(e)}});
+    qa('[data-rmi]').forEach(el=>el.onclick=()=>{const k=el.dataset.rmi,v=meta.invites[k]||{};save({invites:{[k]:fs.deleteField()},invited:(meta.invited||[]).filter(z=>z!=v.name)}).catch(err)});
+    qa('[data-rml]').forEach(el=>el.onclick=()=>save({invited:(meta.invited||[]).filter(z=>z!=el.dataset.rml)}).catch(err));
+    if(q('#pmA'))q('#pmA').onclick=async()=>{const n=q('#pmP').value.trim(),con=q('#pmC').value.trim(),r=q('#pmR').value;if(!n){msg('Add their name.');return}
+      if(mem.some(m=>m[1]==n)||Object.values(meta.invites||{}).some(v=>v.name==n)){msg(n+' is already on the list. Use Send invite next to their name.');return}
+      try{const [k,t,o]=await mk(n,r);await save({invites:{[k]:o},invited:[...new Set([...(meta.invited||[]),n])],name:meta.name||h.name,state:meta.state||h.state||'CO'});go(n,t,con)}catch(e){err(e)}};
+    if(q('#pmDef'))q('#pmDef').onchange=e=>save({defaultRole:e.target.value}).then(()=>msg('Saved.')).catch(err);
+    q('#pmX').onclick=()=>x.onDone&&x.onDone()};
+  draw()}
 async function metaSet(p){const {fs,db,base}=FB;await fs.setDoc(fs.doc(db,base+'/meta/hunt'),p,{merge:true})}
 function renderHuntEdit(){const B=$('#pHEdit');if(!B)return;const h=activeHunt();
   if(!HEDIT||!h||!h.code||GRPST!='ready'){B.innerHTML='';return}
-  const meta=HMETA||{name:h.name,state:h.state||'CO',invited:[]};const joined=Object.entries(MEMB).map(([id,m])=>[id,m.name||'Someone']).sort((a,b)=>a[0]==FBU?-1:b[0]==FBU?1:a[1].localeCompare(b[1]));
-  const inv=(meta.invited||[]).filter(n=>!joined.some(j=>j[1]==n));
-  B.innerHTML=`<div class="lcard hform" style="max-width:640px"><h3 style="margin:0 0 6px">Edit hunt</h3>
-    <label>Hunt name<div class="hbtn" style="margin:0"><input id="heN" maxlength="50" value="${esc(meta.name||h.name)}" style="${INP};flex:1;min-width:180px"><button class="btn" id="heNS">Save name</button></div></label>
-    <div><b>In the hunt</b>${joined.map(([id,n])=>`<div class="prow"><span style="flex:1">${esc(n)}${id==FBU?' <span class="note">(you)</span>':''}</span>${id==FBU?'':`<button class="lbtn" data-rmm="${esc(id)}">Remove</button>`}</div>`).join('')}</div>
-    <div style="margin-top:10px"><b>Invited, not joined yet</b><div class="chips" style="margin-top:4px">${inv.length?inv.map(n=>`<div class="prow"><span style="flex:1">${esc(n)}</span><button class="lbtn" data-sni="${esc(n)}">${navigator.share?'Send invite':'Copy invite'}</button><button class="lbtn" data-rmi="${esc(n)}" aria-label="Remove ${esc(n)}">✕</button></div>`).join(''):'<span class="note">Nobody waiting.</span>'}</div>
-      <div class="hbtn" style="margin:6px 0 0"><input id="heP" maxlength="30" placeholder="Add a partner’s name" style="${INP};flex:1;min-width:160px"><button class="btn" id="hePA">Add</button></div></div>
-    <p class="note">New people still need the invite link. Anyone in the hunt can make these changes. Removing someone takes them out of the group’s picks and plan and closes the hunt on their devices; it doesn’t lock them out, since the invite link stays the same and they could rejoin with it.</p>
-    <div class="hbtn"><button class="btn" id="heInv">Send invite link</button><button class="btn pri" id="heX">Done</button></div><p class="note" id="heMsg"></p></div>`;
-  const msg=t=>{const m=$('#heMsg');if(m)m.textContent=t};const err=e=>msg('Couldn’t save: '+(e.message||e));
-  $('#heNS').onclick=async()=>{const n=$('#heN').value.trim();if(!n)return;try{await metaSet({name:n,state:meta.state||h.state||'CO'});const a=huntList(),x=a.find(q=>q.id==h.id);if(x){x.name=n;saveHunts(a)}huntHeader();msg('Name saved.');renderGroup()}catch(e){err(e)}};
-  const addP=async()=>{const n=$('#heP').value.trim();if(!n)return;if((meta.invited||[]).includes(n)||joined.some(j=>j[1]==n)){msg(n+' is already on the list.');return}try{await metaSet({invited:[...(meta.invited||[]),n],name:meta.name||h.name,state:meta.state||h.state||'CO'});$('#heP').value='';renderHuntEdit()}catch(e){err(e)}};
-  $('#hePA').onclick=addP;$('#heP').onkeydown=e=>{if(e.key=='Enter')addP()};
-  B.querySelectorAll('[data-sni]').forEach(b=>b.onclick=()=>shareInvite({...h,name:meta.name||h.name},b,b.dataset.sni));
-  B.querySelectorAll('[data-rmi]').forEach(b=>b.onclick=async()=>{try{await metaSet({invited:(meta.invited||[]).filter(n=>n!=b.dataset.rmi)});renderHuntEdit()}catch(e){err(e)}});
-  B.querySelectorAll('[data-rmm]').forEach(b=>b.onclick=async()=>{const id=b.dataset.rmm,n=(MEMB[id]||{}).name||'this person';if(!confirm(`Remove ${n} from the hunt? Their stars, notes and waypoints leave the group plan, and the hunt closes on their devices.`))return;
-    try{await metaSet({removed:[...new Set([...((HMETA&&HMETA.removed)||[]),id])],invited:(meta.invited||[]).filter(x=>x!=n)});memFilter();renderGroup();renderHuntEdit()}catch(e){err(e)}});
-  $('#heInv').onclick=e=>shareInvite({...h,name:meta.name||h.name},e.target);$('#heX').onclick=()=>{HEDIT=false;renderHuntEdit()}}
+  if(B.contains(document.activeElement)&&['INPUT','SELECT'].includes(document.activeElement.tagName))return;
+  const mem=Object.entries(MEMB).map(([id,m])=>[id,m.name||'Someone',m.ih||(id==FBU?h.ih:null)]).sort((a,b)=>a[0]==FBU?-1:b[0]==FBU?1:a[1].localeCompare(b[1]));
+  peopleMgr(B,{code:h.code,h,fs:FB.fs,db:FB.db,uid:FBU,meta:HMETA||{name:h.name,state:h.state||'CO'},mem,onRemove:()=>{memFilter();renderGroup()},onDone:()=>{HEDIT=false;renderHuntEdit()}})}
 /* ---------- rental search (Airbnb / Vrbo deep links) ---------- */
 function nearTown(lo,la){const T=EX&&EX.towns;if(!T)return null;let b=null,bd=1e9;for(const t of T){const d=(t[1]-lo)**2*K*K+(t[2]-la)**2;if(d<bd){bd=d;b=t}}return b&&b[0]}
 function rentUrls(bb){const d=tripDates();const pad=.12,ne=[bb[3]+pad,bb[2]+pad],sw=[bb[1]-pad,bb[0]-pad],c=[(bb[1]+bb[3])/2,(bb[0]+bb[2])/2];
@@ -1900,7 +1935,7 @@ function show(v){for(const id of ['state','unit','compare','plan','tables','hunt
 function route(){const h=location.hash;if(h=='#home'||!activeId()){home();return}const m=h.match(/^#gmu-(\d+)$/);if(m&&G[+m[1]])unitSheet(+m[1]);else if(h=='#hunt'||(isHunt()&&(h==''||h=='#'||h=='#map-view')))hunt();else if(h=='#compare')compare();else if(h=='#plan')plan();else if(h=='#tables')tables();else show('state')}
 function refresh(){metrics();drawState();save();if($('#unit').classList.contains('on'))unitSheet(V.id)}
 async function init(){
-  huntMigrate();cabMigrate();stateLocalize();{const jp=new URLSearchParams(location.search).get('join');if(jp){JOINC=jp.toUpperCase().replace(/[^A-Z0-9]/g,'');JOINAS=new URLSearchParams(location.search).get('as')||'';HOMEV=huntList().some(h=>h.code==JOINC)?'list':'join';history.replaceState(null,'',location.pathname+'#home')}}
+  huntMigrate();cabMigrate();stateLocalize();{const jp=new URLSearchParams(location.search).get('join');if(jp){JOINC=jp.toUpperCase().replace(/[^A-Z0-9]/g,'');JOINAS=new URLSearchParams(location.search).get('as')||'';JOINI=(new URLSearchParams(location.search).get('i')||'').replace(/[^0-9a-f]/g,'');HOMEV=huntList().some(h=>h.code==JOINC)?'list':'join';history.replaceState(null,'',location.pathname+'#home')}}
   if(!activeId()&&location.hash!='#home')history.replaceState(null,'',location.pathname+'#home');{const ah=activeHunt();window.SDIR=(STATES[(ah&&ah.state)||'CO']||STATES.CO).dir||''}huntHeader();
   try{const s=JSON.parse(localStorage.getItem('elkAtlas')||'null');if(s)Object.assign(cur,s);stars=JSON.parse(localStorage.getItem('elkStars')||'[]')}catch(e){}
   if(!METRICS.some(m=>m[0]==cur.metric))cur.metric='draw';

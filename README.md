@@ -98,3 +98,62 @@ Montana data lives in `docs/states/mt/` and is built by `tools/mt_build.py` (sta
 - Harvest: FWP harvest estimates by district and residency (odd years often have no hunter counts).
 - 2027 season dates and fees are estimates from 2026 until FWP publishes them.
 - Colorado draw odds by point level: `tools/co_points.py` (isotonic fit of CPW draw-recap rows).
+
+## Permissions (owner / co-owner / editor / viewer)
+
+`meta/hunt` holds `owner` (uid), `roles` {uid: role}, `invites` {sha256(token): {name, role}} and `defaultRole`. A personal invite link carries `&i=<token>`; on joining, the app writes `claims/{uid}` {t: token} (readable only by that person) and `members/{uid}.ih` (the hash, for display). Hunts made before permissions have no owner; the first person to tap "Make me the owner" becomes it. Enforced by these Firestore rules (paste into Firebase console → Firestore → Rules):
+
+```
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /groups/{code} {
+      function signedIn() { return request.auth != null; }
+      function h() {
+        return exists(/databases/$(database)/documents/groups/$(code)/meta/hunt)
+          ? get(/databases/$(database)/documents/groups/$(code)/meta/hunt).data : {};
+      }
+      function claimHash() {
+        return exists(/databases/$(database)/documents/groups/$(code)/claims/$(request.auth.uid))
+          ? hashing.sha256(get(/databases/$(database)/documents/groups/$(code)/claims/$(request.auth.uid)).data.t).toHexString().lower()
+          : '';
+      }
+      function role() {
+        let m = h();
+        let uid = request.auth.uid;
+        let roles = m.get('roles', {});
+        let inv = m.get('invites', {});
+        let c = claimHash();
+        return m.get('owner', '') == uid ? 'owner'
+          : (uid in roles) ? roles[uid]
+          : (c != '' && c in inv) ? inv[c].get('role', 'editor')
+          : m.get('defaultRole', 'editor');
+      }
+      function canEdit() { return signedIn() && role() in ['owner', 'coowner', 'editor']; }
+      function canManage() { return signedIn() && role() in ['owner', 'coowner']; }
+
+      match /members/{uid} {
+        allow read: if signedIn();
+        allow write: if signedIn() && request.auth.uid == uid;
+      }
+      match /claims/{uid} {
+        allow read, write: if signedIn() && request.auth.uid == uid;
+      }
+      match /items/{id} {
+        allow read: if signedIn();
+        allow write: if canEdit();
+      }
+      match /meta/{doc} {
+        allow read: if signedIn();
+        allow create: if signedIn();
+        allow update: if doc == 'trip' ? canEdit()
+          : (canManage() && request.resource.data.get('owner', '') == resource.data.get('owner', ''))
+            || (resource.data.get('owner', '') == ''
+                && request.resource.data.get('owner', '') == request.auth.uid
+                && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['owner']));
+      }
+    }
+  }
+}
+```
+Texts and emails are not sent by a server: the app opens the phone's Messages or Mail app with the personal link written in. Sending automatically would need a paid service (for example Twilio or the Firebase Trigger Email extension on the Blaze plan).
