@@ -6,6 +6,7 @@ T="https://carto.nationalmap.gov/arcgis/rest/services/transportation/MapServer"
 E="https://apps.fs.usda.gov/arcx/rest/services/EDW"
 L={'tnmlocal':(T+"/32","mtfcc_code,tnmfrc,source_originator",None),'tnm4wd':(T+"/35","mtfcc_code,source_originator",None),
    'tnmtrail2':(T+"/37","name,trailnumber,trailtype,sourceoriginator,routetype,hikerpedestrian,packsaddle,motorcycle,ohvisorunder50inches,ohvover50inches,seasonopen",None),
+   'dnrc':("https://gis.dnrc.mt.gov/arcgis/rest/services/DNRALL/Statewide_Roads/FeatureServer/2","RoadName,RoadType,System,Status,SymbolName,Source,Jurisdict,Surface",None),
    'fsroad':(E+"/EDW_RoadBasic_01/MapServer/0","id,name,oper_maint_level,openforuseto,jurisdiction,route_status",None),
    'fsroadc':(E+"/EDW_RoadBasic_01/MapServer/1","id,name,oper_maint_level,openforuseto,route_status",None)}
 def J(u,data=None):

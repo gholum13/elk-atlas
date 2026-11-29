@@ -459,9 +459,21 @@ def roads():
                 if k in seen:continue
                 seen.add(k);yield f
     # bottom layer: other public roads and 4WD tracks (USGS National Transportation Dataset, from Census/USFS/BLM)
-    for name,lab in (('tnmlocal','Local road'),('tnm4wd','4WD road')):
-        for f in tl(name):
-            for p in paths(f['geometry']):lines.append((10,f"{lab}||||open status not published; check land ownership and the travel map",p))
+    # Montana DNRC statewide roads (State Library framework + Census + DNRC forest roads + USFS gap roads)
+    src='dnrc' if glob.glob(TD+'dnrc_*') else 'tnmlocal'
+    for f in tl(src):
+        a=f['properties']
+        if src=='dnrc':
+            sym=(a.get('SymbolName') or '').strip();st=(a.get('Status') or '').strip()
+            if 'Runway' in sym:continue
+            nm=(a.get('RoadName') or '').strip().title() or 'Road'
+            closed='Closed to Motorized' in sym or 'Closed to Motorized' in st
+            sys_=(a.get('System') or '').strip().lower();note=('closed to motor vehicles' if closed else 'open status not published; check land ownership and the travel map')+(f'; {sys_}' if sys_ else '')
+            for p in paths(f['geometry']):lines.append((5 if closed else 10,f"{nm}||||{note}",p))
+        else:
+            for p in paths(f['geometry']):lines.append((10,"Local road||||open status not published; check land ownership and the travel map",p))
+    for f in tl('tnm4wd'):
+        for p in paths(f['geometry']):lines.append((10,"4WD road||||open status not published; check land ownership and the travel map",p))
     # every National Forest road (USFS RoadBasic), drawn under the MVUM so MVUM rules win where they exist
     for name,cl in (('fsroad',10),('fsroadc',5)):
         for f in tl(name):
@@ -501,9 +513,8 @@ def roads():
             elif m=='MTC_ATV_SHARED':c=3
             elif m=='MTC_SHARED':c=4
             elif m in('NON_MOTO_SHARED','EQU_HIK_ONLY','HIK_ONLY','BIKE_HIK_ONLY'):c=6
-            elif i in (0,):c=1
             elif i in (4,5):c=6
-            else:continue
+            else:c=10
             nm=(a.get('ROUTE_PRMRY_NM') or '').strip()
             lab=('BLM '+(nm.title() if nm and nm.upper() not in('UNKNOWN','N/A') else 'route')).strip()
             note='seasonal limits; check the BLM travel map' if (a.get('PLAN_SEASON_RSTRCT_CODE') or '')=='YES' else ''
