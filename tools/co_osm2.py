@@ -31,9 +31,8 @@ for o in json.load(open(sys.argv[1])):
     a=np.array(o[2])
     if a[:,0].max()<X0 or a[:,0].min()>-104.0 or a[:,1].max()<36.95 or a[:,1].min()>Y0:continue
     if len(o)==4:
-        if o[3]=='S' and mlen(a)<250:ns+=1;continue
         pr=1.5
-    else:pr=1.5 if o[0] in (5,10) else 5.5
+    else:pr=1.5
     lines.append((o[0],o[1],a,pr));n+=1
 print('osm lines',n,'short service dropped',ns,flush=True)
 out=merge2(lines)

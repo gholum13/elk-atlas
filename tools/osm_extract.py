@@ -18,7 +18,7 @@ class H(osmium.SimpleHandler):
         t=w.tags;hw=t.get('highway')
         if ALL and (hw in MAJ or hw in LOC or hw=='service'):
             if t.get('area')=='yes' or t.get('construction') or t.get('proposed'):return
-            if hw=='service' and (t.get('service') in SKIPSV or (t.get('service') and not t.get('name'))):return
+            if hw=='service' and t.get('service') in SKIPSV:return
             try:pts=[[round(n.lon,6),round(n.lat,6)] for n in w.nodes]
             except osmium.InvalidLocationError:return
             if len(pts)<2:return
@@ -33,9 +33,9 @@ class H(osmium.SimpleHandler):
             s.out.append([c,f"{lab}||||{'; '.join(note)}",pts,'S' if hw=='service' else 'R']);s.n+=1;return
         if hw not in TRAIL and hw not in ROAD:return
         if t.get('area')=='yes':return
-        if hw=='footway' and (t.get('footway') in ('sidewalk','crossing','traffic_island','access_aisle') or not t.get('name')):return
+        if hw=='footway' and (t.get('footway') in ('sidewalk','crossing','traffic_island','access_aisle') or (not ALL and not t.get('name'))):return
         if hw=='path' and t.get('footway') in ('sidewalk','crossing'):return
-        if hw in TRAIL and t.get('surface') in ('paved','asphalt','concrete','paving_stones') and not t.get('name'):return
+        if not ALL and hw in TRAIL and t.get('surface') in ('paved','asphalt','concrete','paving_stones') and not t.get('name'):return
         try:pts=[[round(n.lon,6),round(n.lat,6)] for n in w.nodes]
         except osmium.InvalidLocationError:return
         if len(pts)<2:return

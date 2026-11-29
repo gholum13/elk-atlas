@@ -613,12 +613,11 @@ def roads():
     OSM=[o[:3] for o in OSMALL if len(o)==3] if OSMALL is not None else (json.load(open(OSMF)) if os.path.exists(OSMF) else [])
     def mlen(p):
         a=np.asarray(p,dtype=np.float64)[:,:2];return float(np.hypot(np.diff(a[:,0])*78500,np.diff(a[:,1])*111320).sum()) if len(a)>1 else 0
-    OSMP=1.5 if OSMALL is not None else 8   # OSM is the geometry reference for highways, local roads and tracks
+    OSMP=1.5 if OSMALL is not None else 8   # every OSM road, track and trail is the base layer, kept whole   # OSM is the geometry reference for highways, local roads and tracks
     if OSMALL is not None:
         ns=0
         for o in OSMALL:
             if len(o)==4:
-                if o[3]=='S' and mlen(o[2])<250:ns+=1;continue   # short service spurs are almost always driveways
                 lines.append((o[0],o[1],o[2],1.5))
         print('osm short service dropped',ns)
     for c,info,p in OSM:
@@ -701,8 +700,8 @@ def roads():
         nm=(a.get('name') or '').strip().title();no=(a.get('trailnumber') or '').strip();org=a.get('sourceoriginator') or ''
         note={6:'foot and horse (motor use per the agency travel map)'}.get(c,'')+('; '+org if org else '')
         nt[c]+=1
-        for p in paths(f['geometry']):tlines.append((c,f"Trail {no} {nm}".strip()+f"||||{note}",p,PRI))
-    tlines+=[(c,info,p,5.5) for c,info,p in OSM if c not in (5,10)]
+        for p in paths(f['geometry']):tlines.append((c,f"Trail {no} {nm}".strip()+f"||||{note}",p,1.2 if OSMALL is not None else PRI))
+    tlines+=[(c,info,p,1.5 if OSMALL is not None else 5.5) for c,info,p in OSM if c not in (5,10)]
     lines[TPOS:TPOS]=tlines
     print('trails',nt)
     KK=math.cos(math.radians(46.7));TOL=3/111320

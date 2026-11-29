@@ -165,3 +165,11 @@ Texts and emails are not sent by a server: the app opens the phone's Messages or
 ## Property lines and landowners
 
 When online and zoomed in, Colorado and Montana hunts draw county parcel lines (Colorado OIT public parcel composite, 44 of 64 counties; Montana State Library cadastral, statewide). Tapping the map looks up the owner, acres, land use and legal description, and Montana conservation easements. Both services send CORS headers for gholum13.github.io. Turn it off under Layers.
+
+## Roads (OSM-first, Nov 2026)
+
+Montana (`tools/mt_build.py roads`) and Colorado (`tools/co_osm2.py`) build roads with `merge2`: every OpenStreetMap road, track and trail (`tools/osm_extract.py <pbf> <out> all`; only OSM-tagged driveways, parking aisles and sidewalks are left out) is the base geometry, kept whole. Where an OSM line runs along an MVUM, BLM GTLF or agency trail line, that stretch takes the agency's class and notes (vehicle rules). Agency lines keep only stretches OSM doesn't have; TIGER, DNRC, USGS and Forest Service RoadBasic lines only fill remaining gaps (offset slivers and short stubs dropped). Labels: highway refs as shields, street and Forest road names at close zoom.
+
+## Map tools (Nov 2026)
+
+Search (local towns/trailheads/campgrounds/units/waypoints/loaded roads; coordinates in decimal, DMS, UTM and USNG/MGRS; online places via OSM Nominatim on Enter), Draw (areas and lines saved as hunt items `kind:'shape'`), partner locations (`members/{uid}.loc`, opt-in in field tools), land-status banner at the GPS position (parcel owner when online), offline areas (current view, imagery/topo to z16, roads cells, water, parcel-line tiles cached in `elk-tiles`), USGS HydroCached water layer, home-city drive distances (Nominatim + OSRM table, cached per state in localStorage), home-screen deadline reminders with calendar files.
