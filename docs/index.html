@@ -178,6 +178,7 @@ body.roView #plan .psec .pform,body.roView #plan .psec .addrow{display:none}
 body.roView .roBan{display:block}
 .rsel{font:500 14px Barlow,sans-serif;padding:4px 6px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink)}
 .sbxBan{background:#eef4ff;border-bottom:1px solid #c9d8f5;padding:8px 14px;font:500 14px Barlow,sans-serif;color:#1d2b4a}
+body.homeV .sbxBan{display:none}
 @supports (-webkit-touch-callout:none){input,select,textarea{font-size:16px!important}}
 #srch{position:absolute;left:8px;top:50px;width:min(340px,calc(100% - 70px));max-height:calc(100% - 110px);overflow:auto;background:#fffffff7;color:#222;border-radius:10px;padding:8px;box-shadow:0 4px 18px #0003;z-index:5}
 .srR{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid #0001;background:none;padding:7px 4px;font:15px Barlow,sans-serif;color:#222;cursor:pointer}.srR .note{display:block;margin:0}
@@ -599,8 +600,9 @@ function parcOn(){return !!(LYR.parc&&PARC[STK]&&navigator.onLine!==false)}
 function parcFetch(l0,l1,a0,a1,dpr){const P=PARC[STK],pl=(l1-l0)*.3,pa=(a1-a0)*.3,bb=[l0-pl,a0-pa,l1+pl,a1+pa];let q=Math.min(dpr||1,2);let w=(bb[2]-bb[0])*V.s*q,h=(bb[3]-bb[1])*V.s*q;const m=Math.max(w,h);if(m>4000){q*=4000/m;w*=4000/m;h*=4000/m}
   const u=`${P.u}/export?bbox=${bb.map(v=>v.toFixed(6)).join(',')}&bboxSR=4326&imageSR=4326&size=${Math.round(w)},${Math.round(h)}&dpi=96&format=png32&transparent=true&layers=show:${P.ly}${P.dyn||''}&f=image`;
   const im=new Image();im.crossOrigin='anonymous';const st=STK,s=V.s;im.onload=()=>{if(st!==STK)return;PIMG={bb,s,im,rc:{}};if($('#unit').classList.contains('on'))drawUnit()};im.onerror=()=>{};im.src=u}
+let PKEY='';
 function drawParcels(c,X,Y,l0,l1,a0,a1,W,H,dpr,mode){const ok=PIMG&&Math.abs(Math.log(PIMG.s/V.s))<.25&&l0>=PIMG.bb[0]&&l1<=PIMG.bb[2]&&a0>=PIMG.bb[1]&&a1<=PIMG.bb[3];
-  if(!ok){clearTimeout(PTMR);PTMR=setTimeout(()=>parcFetch(l0,l1,a0,a1,dpr),350)}
+  if(!ok){const k=[l0,l1,a0,a1].map(v=>v.toFixed(4)).join()+STK;if(k!==PKEY){PKEY=k;clearTimeout(PTMR);PTMR=setTimeout(()=>{PKEY='';parcFetch(l0,l1,a0,a1,dpr)},350)}}   // redraws for GPS/heading with an unchanged view must not keep postponing the fetch
   if(!PIMG||Math.abs(Math.log(PIMG.s/V.s))>1.5)return;
   const col=mode=='img'?'#fff3b0':'#4a3a2a',k=col;let cv=PIMG.rc[k];
   if(!cv){const im=PIMG.im;cv=document.createElement('canvas');cv.width=im.naturalWidth;cv.height=im.naturalHeight;const g=cv.getContext('2d');g.drawImage(im,0,0);g.globalCompositeOperation='source-in';g.fillStyle=col;g.fillRect(0,0,cv.width,cv.height);PIMG.rc[k]=cv}
