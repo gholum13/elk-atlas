@@ -1877,11 +1877,11 @@ function stateLocalize(){if(!MTS)return;
 let ACCT=null;
 async function acctState(){try{const C=await fbCore();const u=C.au.currentUser;ACCT=u&&!u.isAnonymous?{uid:u.uid,email:u.email||'',name:u.displayName||''}:null}catch(e){ACCT=null}return ACCT}
 const huntKey=h=>h.code||h.id;
-let SYNCST=null;async function syncHunts(){if(!ACCT)return;try{const {fs,db}=await fbCore();const ref=fs.doc(db,'users/'+ACCT.uid);const d=await (fs.getDocFromServer?fs.getDocFromServer(ref).catch(()=>fs.getDoc(ref)):fs.getDoc(ref));const remote=(d.exists()&&d.data().hunts)||[];
+let SYNCST=null;async function syncHunts(){if(!ACCT)return;try{const {fs,db}=await fbCore();const ref=fs.doc(db,'users/'+ACCT.uid);const d=await (fs.getDocFromServer?fs.getDocFromServer(ref).catch(()=>fs.getDoc(ref)):fs.getDoc(ref));const have=new Set(huntList().map(huntKey)),gone=goneList().filter(k=>!have.has(k)),raw=(d.exists()&&d.data().hunts)||[],remote=raw.filter(r=>!gone.includes(huntKey(r)));if(gone.length!=goneList().length)LS.set('elkHuntGone',JSON.stringify(gone));
     const loc=huntList();let changed=false;for(const r of remote){if(!loc.some(h=>huntKey(h)==huntKey(r))){loc.push({...r,at:r.at||Date.now()});changed=true}}
     if(changed)LS.set('elkHunts',JSON.stringify(loc));
     const shared=loc.filter(h=>h.code&&!h.solo).map(({id,code,name,state,me,at,ih})=>({id,code,name,state,me,at:at||0,...(ih?{ih}:{})}));
-    const same=JSON.stringify(shared.map(huntKey).sort())==JSON.stringify(remote.map(huntKey).sort());if(!same)await fs.setDoc(ref,{hunts:shared,at:Date.now(),email:ACCT.email},{merge:true});SYNCST={n:shared.length,at:Date.now()};try{acctBox()}catch(e){}
+    const same=raw.length==remote.length&&JSON.stringify(shared.map(huntKey).sort())==JSON.stringify(remote.map(huntKey).sort());if(!same)await fs.setDoc(ref,{hunts:shared,at:Date.now(),email:ACCT.email},{merge:true});SYNCST={n:shared.length,at:Date.now()};try{acctBox()}catch(e){}
     if(changed&&typeof renderHome=='function'&&document.body.classList.contains('homeV'))renderHome()}catch(e){console.warn('sync',e);SYNCST={err:(e&&(e.code||e.message))||String(e)};try{acctBox()}catch(x){}}}
 let SYNCT=null;function syncSoon(){clearTimeout(SYNCT);SYNCT=setTimeout(syncHunts,1200)}
 async function acctSignIn(msg,em){const say=t=>{if(msg)msg.textContent=t};say(em?(em.create?'Creating your account…':'Signing in…'):'Opening Google sign-in…');
@@ -2022,7 +2022,10 @@ async function convertSolo(id,name,me,partners,msgEl,quiet){const h=huntList().f
     if(act){LS.set('elkLocalItems',null);LS.set('elkActive',code)}else LS.set(`elkH:${code}:elkLocalItems`,null);
     const a=huntList().filter(x=>x.id!=id);a.push({id:code,code,name,state:h.state||'CO',me,at:Date.now(),owner:true});saveHunts(a);if(quiet)return code;HOMEV='created:'+code;renderHome()}
   catch(e){if(msgEl)msgEl.textContent='Couldn’t share it'+(navigator.onLine?'':' (you’re offline; this needs a connection)')+': '+(e.message||e)}}
-async function homeRemove(id){const h=huntList().find(x=>x.id==id);if(!h)return;if(h.code){try{const {fs,db,uid}=await fbCore();await fs.deleteDoc(fs.doc(db,'groups/'+h.code+'/members/'+uid))}catch(e){}}forgetHunt(id);RMID=null;renderHome()}
+/* remove at once on this device; leaving the shared hunt and updating the account list happen in the background (and are retried by sync) */
+async function homeRemove(id){const h=huntList().find(x=>x.id==id);if(!h)return;const k=huntKey(h);goneAdd(k);forgetHunt(id);RMID=null;renderHome();
+  if(h.code)fbCore().then(({fs,db,uid})=>fs.deleteDoc(fs.doc(db,'groups/'+h.code+'/members/'+uid))).catch(()=>{});syncSoon()}
+const goneList=()=>{try{return JSON.parse(LS.get('elkHuntGone')||'[]')}catch(e){return []}},goneAdd=k=>{const g=goneList();if(!g.includes(k)){g.push(k);LS.set('elkHuntGone',JSON.stringify(g.slice(-50)))}};
 function huntHeader(){const h=activeHunt();const st=STATES[(h&&h.state)||'CO'];const t=$('#ttlH');if(t)t.textContent=st.name+' elk unit atlas';const c=$('#huntChip');if(c){c.innerHTML=h?(h.sandbox?`👀 <b>Just looking</b> <span class="note">· hunts</span>`:`🏕 <b>${esc(h.name)}</b> <span class="note">· all hunts</span>`):'🏕 Hunts';}
   let bn=document.getElementById('sbxBan');if(h&&h.sandbox){if(!bn){bn=document.createElement('div');bn.id='sbxBan';bn.className='sbxBan';const hd=document.querySelector('header');hd.parentNode.insertBefore(bn,hd.nextSibling)}
     bn.innerHTML=`You’re just looking around ${esc(st.name)}. Stars, pins and plans here stay on this device and aren’t part of any hunt. <button class="lbtn" id="sbxNew">Start a ${esc(st.name)} hunt</button>`;bn.querySelector('#sbxNew').onclick=()=>{HOMEV='new';location.hash='#home';setTimeout(()=>{const s=document.getElementById('nhS');if(s){s.value=h.state;s.dispatchEvent(new Event('change'))}},300)}}else if(bn)bn.remove()}
