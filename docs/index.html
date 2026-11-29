@@ -784,7 +784,7 @@ function loadElev(){const im=new Image();im.onload=()=>{const c=document.createE
 const RDIDS=new Set(),RDCP={};
 const padBB=(b,p)=>[b[0]-p,b[1]-p,b[2]+p,b[3]+p];
 const RD_MINOR=1900,RD_MID=650;
-function rdLod(){const z=V.s,a=[];for(let c=0;c<RST.length;c++)a[c]=z>=RD_MINOR?1:z>=RD_MID?(c<=4||c>=7&&c<=9?1:0):(c>=7&&c<=9?1:0);return a}
+function rdLod(){const z=V.s,a=[];for(let c=0;c<RST.length;c++)a[c]=z>=RD_MINOR?1:z>=RD_MID?(c>=7&&c<=9?1:0):(c==7||c==8?1:0);return a}
 function fsLegInit(w){if(document.getElementById('fsLeg'))return;const d=document.createElement('div');d.id='fsLeg';d.innerHTML='<button type="button" id="fsLegB" aria-expanded="true">Legend <span>▾</span></button><div id="fsLegC"></div>';w.appendChild(d);
   let open=true;try{open=localStorage.getItem('elkFsLeg')!='0'}catch(e){}const set=o=>{open=o;d.classList.toggle('min',!o);d.querySelector('#fsLegB').setAttribute('aria-expanded',o);d.querySelector('#fsLegB span').textContent=o?'▾':'▸';try{localStorage.setItem('elkFsLeg',o?'1':'0')}catch(e){}};set(open);
   d.querySelector('#fsLegB').onclick=e=>{e.stopPropagation();set(!open)};['pointerdown','wheel'].forEach(t=>d.addEventListener(t,e=>e.stopPropagation()));fsLegSync()}
