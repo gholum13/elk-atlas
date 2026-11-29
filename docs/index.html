@@ -1976,16 +1976,18 @@ function renderHome(){const B=$('#homeBody');const hs=huntList().filter(h=>!h.sa
     <label>Your name<input id="nhM" maxlength="30" placeholder="e.g. Gabe" value="${esc(huntList().find(h=>h.me)?.me||'')}" style="${INP}"></label>
     <label>Hunting partners <span class="note">(optional; they’ll pick their name when they join)</span><div id="nhP" class="chips"></div><div class="hbtn" style="margin:4px 0 0"><input id="nhPN" maxlength="30" placeholder="Partner’s name" style="${INP};flex:1"><button class="btn" id="nhPA" type="button">Add</button></div></label>
     <p class="note">Everyone in a hunt shares starred units, notes, waypoints, the plan (lodging, meals, packing, expenses) and the hunt log. You’ll get an invite link to send them.</p>
+    ${huntList().filter(h=>!h.sandbox||h.id.startsWith('view-')).length?`<label>Bring in from another hunt <span class="note">(optional, e.g. last year’s)</span><select id="nhFrom" style="${INP}"><option value="">Nothing, start fresh</option>${huntList().map(h=>`<option value="${esc(h.id)}">${esc(h.name)} (${esc((STATES[h.state]||{}).name||h.state||'')})</option>`).join('')}</select></label>
+    <div id="nhWhat" class="chips" hidden><label class="chip"><input type="checkbox" value="elkWpts" checked> Waypoints</label><label class="chip"><input type="checkbox" value="elkTrks" checked> Saved tracks</label><label class="chip"><input type="checkbox" value="elkNotes" checked> Unit notes</label><label class="chip"><input type="checkbox" value="elkStars" checked> Starred units</label></div>`:''}
     <div class="hbtn"><button class="btn pri" id="nhGo">Create hunt</button><button class="btn" id="nhX">Cancel</button></div><p class="note" id="nhMsg"></p></div>`;
     const P=[];const drawP=()=>{$('#nhP').innerHTML=P.map((n,i)=>`<span class="chip">${esc(n)} <button data-i="${i}" aria-label="Remove">✕</button></span>`).join('');$('#nhP').querySelectorAll('button').forEach(b=>b.onclick=()=>{P.splice(+b.dataset.i,1);drawP()})};
     const addP=()=>{const v=$('#nhPN').value.trim();if(v&&!P.includes(v)){P.push(v);drawP()}$('#nhPN').value='';$('#nhPN').focus()};$('#nhPA').onclick=addP;$('#nhPN').onkeydown=e=>{if(e.key=='Enter'){e.preventDefault();addP()}};
     const st=$('#nhS');st.onchange=()=>{const n=$('#nhN');n.value=n.value.replace(/^\S+( \S+)? elk/,STATES[st.value].name+' elk')};
-    $('#nhX').onclick=()=>{HOMEV='list';renderHome()};
+    $('#nhX').onclick=()=>{HOMEV='list';renderHome()};if($('#nhFrom'))$('#nhFrom').onchange=()=>{$('#nhWhat').hidden=!$('#nhFrom').value};
     $('#nhGo').onclick=async()=>{const name=$('#nhN').value.trim(),me=$('#nhM').value.trim(),state=$('#nhS').value;if($('#nhPN').value.trim())addP();if(!name||!me){$('#nhMsg').textContent='Add a hunt name and your name.';return}
       $('#nhGo').disabled=true;$('#nhMsg').textContent='Creating…';const code=rid();
       try{const {fs,db,uid}=await fbCore();const base='groups/'+code;
         const invs={};for(const n of P){const t=rTok(),k=await sha(t);tokSave(code,k,t,n);invs[k]={name:n,role:'editor',at:Date.now()}}await Promise.all([fs.setDoc(fs.doc(db,base+'/meta/hunt'),{name,state,invited:P,createdBy:me,owner:uid,invites:invs,created:Date.now(),v:1}),fs.setDoc(fs.doc(db,base+'/members/'+uid),{name:me,stars:[],at:Date.now()},{merge:true})]);
-        const a=huntList();a.push({id:code,code,name,state,me,at:Date.now(),owner:true});saveHunts(a);HOMEV='created:'+code;renderHome()}
+        const a=huntList();a.push({id:code,code,name,state,me,at:Date.now(),owner:true});carryFrom(code,state);saveHunts(a);HOMEV='created:'+code;renderHome()}
       catch(e){$('#nhGo').disabled=false;$('#nhMsg').textContent='Couldn’t create the hunt'+(navigator.onLine?'':' (you’re offline; a connection is needed to create one)')+': '+(e.message||e)}};return}
   if(HOMEV.startsWith('edit:')){homeEdit(B,HOMEV.slice(5));return}
   if(HOMEV.startsWith('created:')){const h=huntList().find(x=>x.id==HOMEV.slice(8));B.innerHTML=`<div class="lcard hform"><h2>“${esc(h.name)}” is ready</h2><p>Send this invite link to your hunting partners. They open it, pick their name, and they’re in.</p>
@@ -2771,6 +2773,14 @@ function bakBind(){const b=$('#hBak'),r=$('#hRes'),f=$('#hResF'),m=$('#hBakMsg')
     for(const h of bh){if(!h||!h.id)continue;if(have.has(huntKey(h))){skip++;continue}
       for(const k of SK){const v=h.id==actB?o.ls[k]:o.ls['elkH:'+h.id+':'+k];if(v!=null)LS.set('elkH:'+h.id+':'+k,v)}loc.push(h);have.add(huntKey(h));added++}
     saveHunts(loc);renderHome();$('#hBakMsg').textContent=`Restored ${added} hunt${added==1?'':'s'} from the backup${skip?`; ${skip} already on this device ${skip==1?'was':'were'} left as is`:''}.`};}
+
+/* copy chosen items from an earlier hunt into a new one (continuity across seasons); merges, never replaces */
+function carryFrom(newId,state){const sel=$('#nhFrom');if(!sel||!sel.value)return;const src=huntList().find(h=>h.id==sel.value);if(!src)return;
+  const get=k=>src.id==activeId()?LS.get(k):LS.get(`elkH:${src.id}:${k}`),ks=[...document.querySelectorAll('#nhWhat input:checked')].map(i=>i.value);
+  for(const k of ks){let v=get(k);if(v==null)continue;if(k=='elkStars'&&src.state!=state)continue;   // unit numbers only mean something in the same state
+    try{const cur=LS.get(`elkH:${newId}:${k}`);if(cur){const A=JSON.parse(cur),B=JSON.parse(v);v=JSON.stringify(Array.isArray(A)?[...A,...B]:{...B,...A})}}catch(e){}
+    if(k=='elkWpts'){try{const w=JSON.parse(v);v=JSON.stringify(w.map((x,i)=>({...x,u:x.u})))}catch(e){}}
+    LS.set(`elkH:${newId}:${k}`,v)}}
 
 init().catch(e=>{$('#rank').innerHTML='<li>Could not load the map data.</li>';console.error(e)});
 }
