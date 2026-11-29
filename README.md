@@ -184,9 +184,13 @@ Search (local towns/trailheads/campgrounds/units/waypoints/loaded roads; coordin
 
 The beta button is hidden (it reloaded pages on phones). To bring it back for testing on a device, run `localStorage.setItem('elkMapBeta','1')` in that browser and reload; the code stays in `index.html` (search for "MapLibre GL prototype"), and the branch `maplibre-prototype` marks the last version with it shown.
 
-## Minnesota (beta)
+## Minnesota (whitetail)
 
-A small test state for the field tools: the 11 MN DNR deer permit areas that touch Itasca County (`docs/states/mn/`, built by `tools/mn_dl.py`, `tools/mn_tiles_dl.py` and `tools/mn_build.py` with the same pipeline as Wyoming). Roads are OpenStreetMap-first (Geofabrik Minnesota extract) like Montana and Wyoming. Land ownership comes from USGS PAD-US 4.1 (BLM's surface management layer has no state or county land in Minnesota); county tax-forfeited land is shown with state land. There are no elk seasons, so codes are one placeholder `GEN-<DPA>` per area (100% "draw") and the season dates shown in hunt mode are the Wyoming fallback; it's for trying track recording, the compass heading, waypoints and the maps.
+All 130 MN DNR deer permit areas (`docs/states/mn/`, built by `tools/mn_dl.py` and `tools/mn_build.py` with the same pipeline as Wyoming). Roads are OpenStreetMap-first (Geofabrik Minnesota extract); residential streets and service roads inside the larger Census urban areas are left out to keep the download small. Land ownership comes from USGS PAD-US 4.1; county tax-forfeited land is shown with state land. Hospitals are MDH's licensed hospitals (MnGeo).
+
+Whitetail data (`deer` in data.json, stage `deer`): 2026 designations and season dates from the DNR's deer permit area layer, and harvest per permit area plus the firearms antlerless lottery tables for 2021–2025, parsed from the DNR's annual deer harvest reports by `tools/mn_deer.py`. The statewide map shades by bucks per square mile, deer per square mile, buck trend, antlerless chance at your lottery preference level (lottery areas; either-sex areas count as 100%, bucks-only as 0%), bag limit, public land or drive time. Hunt-mode codes are `GEN-<DPA>`.
+
+Species per state live in `STATES[x].species`; the new hunt and new camp forms only offer species that have data for the chosen state.
 
 ## Camps
 

@@ -1,6 +1,6 @@
-"""Download ArcGIS layers (geojson, paged) for the Minnesota beta region (around Itasca County). Usage: python3 mn_dl.py name"""
+"""Download ArcGIS layers (geojson, paged) for Minnesota (statewide). Usage: python3 mn_dl.py name"""
 import json,urllib.parse,subprocess,sys,time,os
-BB='-94.9,46.55,-92.05,48.45'
+BB='-97.25,43.4,-89.45,49.4'
 def dl(url,out,where="1=1",fields="*",off=None,page=500,bbox=True,oid=None,geom=True):
     base={"where":where,"outFields":fields,"returnGeometry":"true" if geom else "false","outSR":"4326","f":"geojson"}
     if off:base["maxAllowableOffset"]=off
@@ -38,6 +38,8 @@ J={
  'mvum1':lambda:dl(E+"/EDW_MVUM_02/MapServer/1",O+"mvum1.geojson",off="0.00002",page=500),
  'mvum2':lambda:dl(E+"/EDW_MVUM_02/MapServer/2",O+"mvum2.geojson",off="0.00002",page=500),
  'rec':lambda:dl(E+"/EDW_RecreationOpportunities_01/MapServer/0",O+"rec.geojson",fields="recareaname,markeractivity,markeractivitygroup,recareaurl,forestname",page=1000),
+ 'urban':lambda:dl(TW+"/Urban/MapServer/0",O+"urban.geojson",fields="NAME,UA,AREALAND",off="0.0003",page=20),
+ 'hosp':lambda:dl("https://services1.arcgis.com/Hp6G80Pky0om7QvQ/arcgis/rest/services/Hospital/FeatureServer/0",O+"hosp.geojson",where="STATE IN ('MN','WI','IA','SD','ND')",fields="NAME,CITY,STATE,TYPE,STATUS,TRAUMA,HELIPAD",page=500),
  'wild':lambda:dl(E+"/EDW_Wilderness_02/MapServer/0",O+"wild.geojson",off="0.0001",page=50),
 }
 for k in sys.argv[1:]:J[k]()

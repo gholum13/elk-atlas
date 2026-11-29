@@ -1,11 +1,11 @@
-"""Minnesota beta (deer permit areas around Itasca County) for testing the field tools. Same pipeline as wy_build.py.
+"""Minnesota, statewide (deer permit areas; whitetail data from the DNR harvest reports via mn_deer.py). Same pipeline as wy_build.py.
 Stages: python3 mn_build.py sma land gmu elev veg elk terr msp codes roads pois snow fires ux
 Grid must match GRIDS.MN in docs/index.html."""
 import json,sys,os,math,re,collections,numpy as np
 from PIL import Image
-X0,Y0,W,H=-94.9,48.45,2.85,1.9
-OCS,RCS,ECS,VCS,WCS,GCS=.0015,.015,.003,.003,.004,.003
-LAT=47.5
+X0,Y0,W,H=-97.25,49.4,7.8,6.0
+OCS,RCS,ECS,VCS,WCS,GCS=.002,.02,.004,.004,.005,.003
+LAT=46.4
 OW,OH=round(W/OCS),round(H/OCS)
 D='/home/claude/data/mn/';OUT='/home/claude/elk-atlas/docs/states/mn/'
 os.makedirs(OUT,exist_ok=True)
@@ -22,7 +22,7 @@ def raster(shapes,cs,fill=0,dtype='uint8',all_touched=False):
     return features.rasterize(shapes,out_shape=(round(H/cs),round(W/cs)),transform=T(cs),fill=fill,dtype=dtype,all_touched=all_touched)
 def districts():
     G={}
-    for f in gj('dpa.geojson'):
+    for f in gj('dpa_all.geojson'):
         G[int(f['properties']['dpa'])]=f
     return G
 def loadjson(fn,default):
@@ -372,10 +372,22 @@ def codes():
         p=G[a]['properties'];hc=f"GEN-{a}"
         codes.append([hc,'E','O',1,'R','G',[a],None,None,None,0,None,None,None]);hp[hc]=["0:100"]*6
         names[str(a)]=f"Deer permit area {a}"
-        desc[hc]=f"Minnesota test area: deer permit area {a} ({p.get('designatio') or p.get('management') or ''}). There's no elk season here; this beta is for trying the field tools."
+        desc[hc]=f"Deer permit area {a}: {p.get('designatio') or p.get('management') or ''} (2026)."
     dsave({'codes':codes,'hp':hp,'hpS':{},'hpG':None,'hp0':2021,'drawYr':2026,'hist':{},'uharv':{'1':{}},'uyrs':[],'succYr':2025,'nrh':{},'cdesc':desc,'hdn':names,'wyreg':{str(a):'N' for a in G},'dau':{},'pops':{},'otc':{},'maps':[],'cabins':[]})
     print('codes',len(codes))
 
+def deer():
+    """Whitetail: 2026 designations and seasons (DNR deer permit area layer) + harvest and antlerless lottery tables 2021-25 (mn_deer.py)."""
+    G=districts();dj=json.load(open(D+'deer/deer.json'))
+    des={};seas={};q={}
+    for u,f in G.items():
+        p=f['properties'];des[u]=p.get('designatio') or p.get('management') or ''
+        m=re.search(r'lottery \((\d+)\)',des[u]);q[u]=int(m.group(1)) if m else None
+        seas[u]=[None if (p.get(k) or 'N/A')=='N/A' else p.get(k) for k in ('archery','firearma','firearmb','muzzleload')]
+    harv={y:{u:[h['am'],h['fm'],h['af'],h['ff'],h['tot'],h['sqmi'],h['bsq'],h['asq'],h['tsq']] for u,h in hv.items()} for y,hv in dj['harv'].items()}
+    lot={y:{u:{'a':r.get('avail'),'lv':r['lv']} for u,r in lv.items()} for y,lv in dj['lot'].items()}
+    dsave({'deer':{'des':des,'q':q,'seas':seas,'harv':harv,'lot':lot,'yrs':sorted(int(y) for y in harv)}})
+    print('deer',len(des),'harvest yrs',sorted(harv),'lottery DPAs 2025',len(lot.get('2025',{})))
 
 # ---------------------------------------------------------------- de-duplicate overlapping sources
 def _dp(a,tol=3/111320,K=.69):
@@ -552,6 +564,15 @@ def roads():
     # Montana DNRC statewide roads (State Library framework + Census + DNRC forest roads + USFS gap roads)
     OSMA='/home/claude/data/osm/osm_mn_all.json';OSMF='/home/claude/data/osm/osm_mn.json'
     OSMALL=json.load(open(OSMA)) if os.path.exists(OSMA) else None
+    if OSMALL is not None and os.path.exists(D+'urban.geojson'):
+        # drop residential streets and service roads inside the bigger urban areas (Twin Cities, Duluth, Rochester, St. Cloud...): no hunting there, and they'd triple the download
+        ub=[(f['geometry'],1) for f in gj('urban.geojson') if f['geometry'] and float(f['properties'].get('AREALAND') or 0)>40e6]
+        um=raster(ub,.002) if ub else None;n0=len(OSMALL)
+        def urb(p):
+            x,y=p[len(p)//2][:2];X=int((x-X0)/.002);Y=int((Y0-y)/.002)
+            return um is not None and 0<=X<um.shape[1] and 0<=Y<um.shape[0] and um[Y,X]==1
+        OSMALL=[o for o in OSMALL if not ((o[0]==9 or (len(o)==4 and o[3]=='S') or (o[0]==10 and len(o)==4)) and urb(o[2]))]
+        print('osm urban streets dropped',n0-len(OSMALL),flush=True)
     OSM=[o[:3] for o in OSMALL if len(o)==3] if OSMALL is not None else (json.load(open(OSMF)) if os.path.exists(OSMF) else [])
     def mlen(p):
         a=np.asarray(p,dtype=np.float64)[:,:2];return float(np.hypot(np.diff(a[:,0])*78500,np.diff(a[:,1])*111320).sum()) if len(a)>1 else 0
@@ -717,25 +738,13 @@ def pois():
         if not any(t[0].lower()==k for t in towns):towns.append([k.title(),round(lo,4),round(la,4)])
     for t in towns:T[t[0].lower()]=(t[1],t[2])
     off=[]
-    HOS="""Grand Itasca Clinic and Hospital|Grand Rapids
-Bigfork Valley Hospital|Bigfork
-Essentia Health Deer River|Deer River
-Fairview Range Medical Center|Hibbing
-Cook Hospital|Cook
-Essentia Health Northern Pines|Aurora
-Sanford Bemidji Medical Center|Bemidji
-Essentia Health Fosston|Fosston
-Riverwood Healthcare Center|Aitkin
-Cuyuna Regional Medical Center|Crosby
-Essentia Health St. Joseph's Medical Center|Brainerd
-Lakewood Health System|Staples
-Essentia Health Moose Lake|Moose Lake
-Rainy Lake Medical Center|International Falls"""
     hos=[]
-    for ln in HOS.split('\n'):
-        n,c=ln.split('|');p=T.get(c.lower())
-        if p:hos.append([n,c,'ER',round(p[0],4),round(p[1],4)])
-        else:print('hos missing',c)
+    for f in gj('hosp.geojson'):   # MDH licensed hospitals (MnGeo)
+        p=f['properties'];g=f['geometry']
+        if not g:continue
+        nm=(p.get('name') or '').title().replace("'S ","'s ");
+        if re.search(r'Behavioral|Psychiatr|Security Hospital|Treatment|Rehab|Children.s Minnesota|Gillette',nm,re.I):continue
+        lo,la=g['coordinates'][:2];hos.append([nm,(p.get('city') or '').title(),'ER',round(lo,4),round(la,4)])
     json.dump({'pts':'\n'.join(pts)},open(D+'pts.json','w'))
     dsave({'pts':'\n'.join(pts)})
     ex=loadjson(OUT+'extra.json',{});ex.update({'th2':th,'camp':camp,'towns':towns,'off':off,'hos':hos,'mig':ex.get('mig','')})
@@ -749,8 +758,8 @@ def snow():
     ex=loadjson(OUT+'extra.json',{});ex['snow']=json.load(open(D+'snow.json'));json.dump(ex,open(OUT+'extra.json','w'),separators=(',',':'))
 def fires():
     src=open(os.path.dirname(os.path.abspath(__file__))+'/fire.py').read()
-    src=src.replace('"xmin":-109.1,"ymin":36.95,"xmax":-104.6,"ymax":41.05','"xmin":-94.9,"ymin":46.55,"xmax":-92.05,"ymax":48.45')
-    src=src.replace("round((x+109.1)*1e3),round((41.05-yy)*1e3)","round((x+94.9)*1e3),round((48.45-yy)*1e3)").replace("open('data/fires.json','w')","open('/home/claude/data/mn/fires.json','w')")
+    src=src.replace('"xmin":-109.1,"ymin":36.95,"xmax":-104.6,"ymax":41.05','"xmin":-97.25,"ymin":43.4,"xmax":-89.45,"ymax":49.4')
+    src=src.replace("round((x+109.1)*1e3),round((41.05-yy)*1e3)","round((x+97.25)*1e3),round((49.4-yy)*1e3)").replace("open('data/fires.json','w')","open('/home/claude/data/mn/fires.json','w')")
     exec(src,{})
     ex=loadjson(OUT+'extra.json',{});ex['fires']=json.load(open(D+'fires.json'))['fires'];json.dump(ex,open(OUT+'extra.json','w'),separators=(',',':'))
 
