@@ -82,6 +82,7 @@ ol.rank b{font:700 20px "Barlow Condensed"}
 #pick{position:absolute;left:8px;bottom:8px;background:#fffffff2;color:#222;border-radius:8px;padding:6px 40px 6px 10px;font-size:14px;display:none;max-width:calc(100% - 68px);max-height:min(62%,calc(100% - 130px));overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;-webkit-overflow-scrolling:touch}.pkX{position:sticky;float:right;top:0;margin:-2px -36px 2px 4px;z-index:1;width:32px;height:32px;border-radius:8px;border:1px solid #0002;background:#fff;color:#222;font:700 16px Barlow,sans-serif;cursor:pointer;line-height:1}
 .klegend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;margin:8px 0 0}
 .klegend span{display:flex;align-items:center;gap:6px}
+.lico{width:22px;height:22px;flex:none;margin:-4px -2px}
 .bars{display:flex;height:18px;border-radius:5px;overflow:hidden;margin:6px 0 4px}
 .kv{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:10px 0 16px}
 .kv div{background:var(--chip);border-radius:8px;padding:8px 10px}
@@ -615,11 +616,18 @@ function spotTxt(lo,la){const e=elevAt(lo,la),l=landAt(lo,la),t=nearestTH(lo,la)
 function fit(id){const g=isHunt()&&HM&&HM.units.includes(id)?{bb:HM.bb}:G[id],cv=$('#cv');const W=cv.clientWidth,H=cv.clientHeight;V.cx=(g.bb[0]+g.bb[2])/2;V.cy=(g.bb[1]+g.bb[3])/2;V.s=Math.min(W/((g.bb[2]-g.bb[0])*K*1.15),H/((g.bb[3]-g.bb[1])*1.15))}
 function inPoly(x,y,rings){let ins=false;for(const r of rings)for(let i=0,j=r.length-1;i<r.length;j=i++){const [xi,yi]=r[i],[xj,yj]=r[j];if(((yi>y)!=(yj>y))&&(x<(xj-xi)*(y-yi)/(yj-yi)+xi))ins=!ins}return ins}
 function ringPath(c,rings,X,Y){for(const r of rings){r.forEach((p,i)=>i?c.lineTo(X(p[0]),Y(p[1])):c.moveTo(X(p[0]),Y(p[1])));c.closePath()}}
-function drawUnit(){drawUnit0();snapTake()}
-function drawUnit0(){const cv=$('#cv');const dpr=window.devicePixelRatio||1;const W=cv.clientWidth,H=cv.clientHeight;if(!W)return;cv.width=W*dpr;cv.height=H*dpr;const c=cv.getContext('2d');c.setTransform(dpr,0,0,dpr,0,0);
+function drawUnit(){drawUnit0()}
+function scaleBar(c,W,H,cv){const SB=[[50,'50 ft'],[100,'100 ft'],[200,'200 ft'],[500,'500 ft'],[1000,'1,000 ft'],[1320,'¼ mi'],[2640,'½ mi'],[5280,'1 mi'],[10560,'2 mi'],[26400,'5 mi'],[52800,'10 mi'],[105600,'20 mi'],[264000,'50 mi']];const pxft=V.s/(111320*3.28084);const sb=SB.find(q=>q[0]*pxft>=60&&q[0]*pxft<=Math.min(170,W*.4))||SB.find(q=>q[0]*pxft>=60)||SB[SB.length-1];const len=sb[0]*pxft;
+  {const fl=cv.closest('.full'),sa=fl?safeB():0,bx=fl?18:10,by=H-34-(fl?sa+18:0);c.save();c.font='600 12px Barlow';c.fillStyle='rgba(255,255,255,.82)';c.beginPath();c.roundRect?c.roundRect(bx-4,by-4,len+48,30,6):c.rect(bx-4,by-4,len+48,30);c.fill();c.fillStyle='#222';c.textAlign='left';c.fillText(sb[1],bx+len+6,by+18);
+   c.fillRect(bx,by+12,len,5);c.fillStyle='#fff';c.fillRect(bx+len/2,by+13,len/2-1,3);c.fillStyle='#222';c.fillRect(bx,by+6,1.5,11);c.fillRect(bx+len-1.5,by+6,1.5,11);c.fillRect(bx+len/2-.75,by+9,1.5,8);c.restore()}}
+/* the map is rendered with a margin around the screen (BIG canvas) so a pan or zoom-out shows already-drawn map instead of blank edges */
+let BIG=null,MRG=[0,0];
+function drawUnit0(){const cv=$('#cv');const dpr=window.devicePixelRatio||1;const W=cv.clientWidth,H=cv.clientHeight;if(!W)return;
+  const MX=Math.round(W*.3),MY=Math.round(H*.22);MRG=[MX,MY];if(!BIG)BIG=document.createElement('canvas');const bw=Math.round((W+2*MX)*dpr),bh=Math.round((H+2*MY)*dpr);if(BIG.width!=bw||BIG.height!=bh){BIG.width=bw;BIG.height=bh}
+  const c=BIG.getContext('2d');c.setTransform(1,0,0,1,0,0);c.globalAlpha=1;c.globalCompositeOperation='source-over';c.clearRect(0,0,bw,bh);c.setTransform(dpr,0,0,dpr,MX*dpr,MY*dpr);
   const X=l=>(l-V.cx)*K*V.s+W/2,Y=a=>(V.cy-a)*V.s+H/2,LX=x=>(x-W/2)/(K*V.s)+V.cx,LY=y=>V.cy-(y-H/2)/V.s;
-  c.fillStyle='#efe8da';c.fillRect(0,0,W,H);
-  const l0=LX(0),l1=LX(W),a1=LY(0),a0=LY(H),cs=RCS;
+  c.fillStyle='#efe8da';c.fillRect(-MX,-MY,W+2*MX,H+2*MY);
+  const l0=LX(-MX),l1=LX(W+MX),a1=LY(-MY),a0=LY(H+MY),cs=RCS;
   const ix0=Math.max(0,Math.floor((l0-GX0)/cs)),ix1=Math.min(RW-1,Math.ceil((l1-GX0)/cs)),iy0=Math.max(0,Math.floor((GY0-a1)/cs)),iy1=Math.min(RH-1,Math.ceil((GY0-a0)/cs));
   const cell=(x,e,y)=>{const px=X(GX0+x*cs),py=Y(GY0-y*cs);return [Math.floor(px),Math.floor(py),Math.ceil(X(GX0+(e+1)*cs)-px)+1,Math.ceil(Y(GY0-(y+1)*cs)-py)+1]};
   const terr=mode=='terr'&&TIMG&&TIMG.complete&&TIMG.naturalWidth;
@@ -632,7 +640,7 @@ function drawUnit0(){const cv=$('#cv');const dpr=window.devicePixelRatio||1;cons
   else if(!terr&&mode!='veg'&&mode!='img'&&mode!='topo')for(let y=iy0;y<=iy1;y++){let x=ix0;while(x<=ix1){const v=RAS[y*RW+x];let e=x;while(e+1<=ix1&&RAS[y*RW+e+1]==v)e++;if(v){c.fillStyle=LAND[v][1];c.fillRect(...cell(x,e,y))}x=e+1}}
   const gx0=X(GX0),gy0=Y(GY0),gw=X(GX1)-gx0,gh=Y(GY1)-gy0;c.imageSmoothingEnabled=true;
   
-  if(LYR.water&&V.s>=900){c.save();c.globalAlpha=mode=='img'?.95:.85;drawBaseTiles(c,'hydro',X,Y,l0,l1,a0,a1);c.restore()}
+  if(LYR.water&&V.s>=900){c.save();if(navigator.onLine!==false&&expLayer('hydro',c,X,Y,l0,l1,a0,a1,W,H,dpr,hydroUrl,1)){}else{c.globalAlpha=mode=='img'?.95:.85;drawBaseTiles(c,'hydro',X,Y,l0,l1,a0,a1)}c.restore()}
   if(parcOn()&&V.s>=PARC_S)drawParcels(c,X,Y,l0,l1,a0,a1,W,H,dpr,mode);else if(LYR.parc&&PARC[STK]&&navigator.onLine===false&&V.s>=PARC_S){c.save();c.globalAlpha=.7;drawBaseTiles(c,'parc',X,Y,l0,l1,a0,a1);c.restore()}
   if(mode!='land'&&LYR.ll&&OWN)drawTiles(c,ownTiles('ll'),X,Y);
   // CPW access hatch
@@ -665,7 +673,7 @@ function drawUnit0(){const cv=$('#cv');const dpr=window.devicePixelRatio||1;cons
   if(LYR.snow&&EX)for(const s of EX.snow){if(s.lng<l0||s.lng>l1||s.lat<a0||s.lat>a1)continue;const x=X(s.lng),y=Y(s.lat);c.beginPath();c.arc(x,y,7,0,7);c.fillStyle='#1e88e5';c.fill();c.strokeStyle='#fff';c.lineWidth=1.5;c.stroke();c.fillStyle='#fff';c.font='700 10px Barlow';c.textAlign='center';c.fillText('S',x,y+3.5);hits.push({x,y,txt:snowTxt(s)})}
   if(LYR.svc&&EX){c.textAlign='center';for(const t of EX.towns){if(t[1]<l0||t[1]>l1||t[2]<a0||t[2]>a1)continue;const x=X(t[1]),y=Y(t[2]);c.fillStyle='#222';c.beginPath();c.arc(x,y,2.6,0,7);c.fill();if(V.s>260){c.font='600 12px Barlow';c.strokeStyle='rgba(255,255,255,.85)';c.lineWidth=3;c.strokeText(t[0],x,y-6);c.fillText(t[0],x,y-6)}}
     for(const h of EX.hos){if(h[3]<l0||h[3]>l1||h[4]<a0||h[4]>a1)continue;const x=X(h[3])+8,y=Y(h[4])+8;c.fillStyle='#c62828';c.fillRect(x-7,y-7,14,14);c.fillStyle='#fff';c.fillRect(x-1.6,y-5,3.2,10);c.fillRect(x-5,y-1.6,10,3.2);hits.push({x,y,txt:`Hospital: ${h[0]}, ${h[1]}${/^[IV]+$/.test(h[2])?' · trauma level '+h[2]:''}`})}
-    for(const o of EX.off){if(o[3]<l0||o[3]>l1||o[4]<a0||o[4]>a1)continue;const x=X(o[3]),y=Y(o[4]);c.fillStyle='#1f4d3a';c.fillRect(x-7,y-7,14,14);c.fillStyle='#fff';c.font='700 10px Barlow';c.fillText('C',x,y+3.5);hits.push({x,y,txt:`CPW ${o[0]} · ${o[2]} · ${o[1]}`})}}
+    for(const o of EX.off){if(o[3]<l0||o[3]>l1||o[4]<a0||o[4]>a1)continue;const x=X(o[3]),y=Y(o[4]);c.fillStyle='#1f4d3a';c.fillRect(x-7,y-7,14,14);c.fillStyle='#fff';c.font='700 10px Barlow';c.fillText(WYS?'G':MT1?'F':'C',x,y+3.5);hits.push({x,y,txt:`CPW ${o[0]} · ${o[2]} · ${o[1]}`})}}
   if(LYR.cpw)for(const p of CPL){if(p.lng<l0||p.lng>l1||p.lat<a0||p.lat>a1)continue;const x=X(p.lng),y=Y(p.lat);hits.push({x,y,txt:`${p.n} (${p.t=='SWA'?'State Wildlife Area':p.t=='STL'?'State trust land, public access':p.t}) · ${p.a.toLocaleString()} acres`});if(V.s>700){c.fillStyle='#0f5555';c.font='600 11px Barlow';c.fillText(p.n,x,y)}}
   if(LYR.th&&EX)for(const p of EX.th2){if(p[2]<l0||p[2]>l1||p[3]<a0||p[3]>a1)continue;const x=X(p[2]),y=Y(p[3]);c.beginPath();c.moveTo(x,y-6);c.lineTo(x+5.5,y+4);c.lineTo(x-5.5,y+4);c.closePath();c.fillStyle='#fff';c.fill();c.strokeStyle='#1b2420';c.lineWidth=1.6;c.stroke();hits.push({x,y,txt:`Trailhead: ${p[0]}${p[1]?' · '+p[1]:''}`})}
   for(const p of PTS){if(p.lng<l0||p.lng>l1||p.lat<a0||p.lat>a1||!(p.t=='T'?LYR.th:LYR.cg))continue;const x=X(p.lng),y=Y(p.lat);c.beginPath();if(p.t=='T'){c.moveTo(x,y-6);c.lineTo(x+5.5,y+4);c.lineTo(x-5.5,y+4);c.closePath();c.fillStyle=p.ap?'#6b736f':'#1b2420'}else{c.rect(x-4.5,y-4.5,9,9);c.fillStyle='#8a4b12'}c.fill();c.strokeStyle='#fff';c.lineWidth=1.2;c.stroke();hits.push({x,y,txt:(p.t=='T'?'Trailhead: ':'Campground: ')+p.n+(p.ap?' (Forest Service record; location can be off by 100 m or more)':' (Forest Service record; location may be approximate)')})}
@@ -684,9 +692,7 @@ function drawUnit0(){const cv=$('#cv');const dpr=window.devicePixelRatio||1;cons
   if(SPOT&&!MEAS){const x=X(SPOT[0]),y=Y(SPOT[1]);c.strokeStyle='#fff';c.lineWidth=5;c.beginPath();c.arc(x,y,8,0,7);c.stroke();c.strokeStyle='#b01868';c.lineWidth=2.5;c.beginPath();c.arc(x,y,8,0,7);c.moveTo(x-13,y);c.lineTo(x-4,y);c.moveTo(x+4,y);c.lineTo(x+13,y);c.moveTo(x,y-13);c.lineTo(x,y-4);c.moveTo(x,y+4);c.lineTo(x,y+13);c.stroke()}
   if(MEAS&&MPTS.length){c.lineJoin='round';c.lineCap='round';const path=()=>{c.beginPath();MPTS.forEach((p,i)=>i?c.lineTo(X(p[0]),Y(p[1])):c.moveTo(X(p[0]),Y(p[1])))};path();c.strokeStyle='#fff';c.lineWidth=6;c.stroke();path();c.strokeStyle='#b01868';c.lineWidth=3;c.setLineDash([8,6]);c.stroke();c.setLineDash([]);
     MPTS.forEach((p,i)=>{c.beginPath();c.arc(X(p[0]),Y(p[1]),i?5:6,0,7);c.fillStyle=i?'#fff':'#b01868';c.fill();c.strokeStyle='#b01868';c.lineWidth=2;c.stroke()})}
-  windDraw(c,X,Y);shotDraw(c,X,Y);rpDraw(c,X,Y);const SB=[[50,'50 ft'],[100,'100 ft'],[200,'200 ft'],[500,'500 ft'],[1000,'1,000 ft'],[1320,'¼ mi'],[2640,'½ mi'],[5280,'1 mi'],[10560,'2 mi'],[26400,'5 mi'],[52800,'10 mi'],[105600,'20 mi'],[264000,'50 mi']];const pxft=V.s/(111320*3.28084);const sb=SB.find(q=>q[0]*pxft>=60&&q[0]*pxft<=Math.min(170,W*.4))||SB.find(q=>q[0]*pxft>=60)||SB[SB.length-1];const len=sb[0]*pxft;
-  {const fl=cv.closest('.full'),sa=fl?safeB():0,bx=fl?18:10,by=H-34-(fl?sa+18:0);c.save();c.font='600 12px Barlow';c.fillStyle='rgba(255,255,255,.82)';c.beginPath();c.roundRect?c.roundRect(bx-4,by-4,len+48,30,6):c.rect(bx-4,by-4,len+48,30);c.fill();c.fillStyle='#222';c.textAlign='left';c.fillText(sb[1],bx+len+6,by+18);
-   c.fillRect(bx,by+12,len,5);c.fillStyle='#fff';c.fillRect(bx+len/2,by+13,len/2-1,3);c.fillStyle='#222';c.fillRect(bx,by+6,1.5,11);c.fillRect(bx+len-1.5,by+6,1.5,11);c.fillRect(bx+len/2-.75,by+9,1.5,8);c.restore()}
+  windDraw(c,X,Y);shotDraw(c,X,Y);rpDraw(c,X,Y);snapTake();cv.width=W*dpr;cv.height=H*dpr;const sc=cv.getContext('2d');sc.drawImage(SNAP,MX*dpr,MY*dpr,W*dpr,H*dpr,0,0,W*dpr,H*dpr);sc.setTransform(dpr,0,0,dpr,0,0);scaleBar(sc,W,H,cv)
 }
 const sxn={M:'Bull',E:'Either',F:'Cow',P:'Spike/cow'},snm=c=>MTS?(c[5]=='G'?(WYS?'Region general ':'General '):c[5]=='B'?'B license ':(WYS?'Limited quota ':'Permit '))+(c[4]=='A'?'archery':'rifle'):c[4]=='A'?'Archery':c[4]=='M'?'Muzzle':['','1st','2nd','3rd','4th'][c[3]]+' rifle',TYP={P:'private only',W:'RFW',L:'late',V:'NR archery',E:'early',U:'plains',S:'special',K:'special'};
 const cabTag=c=>c.drMin>45?`<span class="pill warn">${c.drMin} min to ${esc(c.drTh)}</span>`:`<span class="pill ok">${c.drMin} min to ${esc(c.drTh)}</span>`;
@@ -719,13 +725,13 @@ function unitSheet(id){const g=G[id];const PV=V.id;V.id=id;if(RP&&PV!=id){RP=nul
   loadExtras().then(()=>{if(V.id==id)renderUnitSos(id)});ensureRoads(padBB(g.bb,.35)).then(()=>{if(V.id==id&&EX){delete HABC[id];renderHab(id);drawUnit()}return ensureRoads(g.bb,true)}).then(()=>{if(V.id==id&&EX){delete HABC[id];renderHab(id)}}).catch(()=>{});renderHab(id);renderGroup();renderSun(id);renderPack(id);areaBox();renderFc(id);renderWind(id);renderUnitLog(id);renderUnitSos(id);if(REC)ensureGPS();
   $('#pick').style.display='none';SPOT=null;MPTS=[];updMeas();requestAnimationFrame(()=>{if(!goToPending()&&!(isHunt()&&HM&&HM.units.includes(id)&&HM.units.includes(PV)&&V.s))fit(id);drawUnit();try{banUpd()}catch(e){}});
 }
-function legendFor(){const pts=`<span>▲ Trailhead</span><span><span class="sw" style="background:#8a4b12;width:12px;height:12px"></span>Campground</span><span><span class="sw" style="background:#f2620f;border-radius:50%;width:14px"></span>Cabin</span>`;
-  $('#klegend').innerHTML=(mode=='img'||mode=='topo')?pts:mode=='veg'?VEGN.slice(1).map(([n,c])=>`<span><span class="sw" style="background:${c}"></span>${n}</span>`).join('')+pts:mode=='terr'?(MTS?[['Under 5,500 ft: prairie, sage','#d0bd86'],['5,500–7,000 ft: foothills, Douglas-fir edge','#a9ae6e'],['7,000–8,000 ft: mixed conifer','#7c9a5c'],['8,000–9,500 ft: lodgepole, spruce-fir timber','#3a6a46'],['Above 10,000 ft: alpine, rock','#968a74']]:[['Under 6,500 ft: sage, pinyon-juniper','#c9ba82'],['6,500–8,000 ft: oak brush, pinyon','#b0b270'],['8,000–9,500 ft: aspen, mixed conifer','#8ca860'],['9,500–11,500 ft: spruce-fir dark timber','#3a6a46'],['Above 11,500 ft: alpine, rock','#968a74']]).map(([n,c])=>`<span><span class="sw" style="background:${c}"></span>${n}</span>`).join('')+'<span>Contours every 200 ft (250 ft on large units), darker every 1,000 ft</span>'+pts:LAND.slice(0,6).map(([n,c])=>`<span><span class="sw" style="background:${c}"></span>${n}</span>`).join('')+`<span><span class="sw" style="background:repeating-linear-gradient(45deg,#9ccaca 0 3px,#0f6b6b 3px 4px)"></span>${WYS?'WGFD access areas (Walk-In, HMA, WHMA, PAA)':MT1?'FWP access (WMA, Block Management)':'CPW access (SWA / open state land)'}</span><span>▲ Trailhead</span><span><span class="sw" style="background:#8a4b12;width:12px;height:12px"></span>Campground</span><span><span class="sw" style="background:#f2620f;border-radius:50%;width:14px"></span>Cabin</span>`;
+function legendFor(){const two=(a,b,ka,kb)=>(a?legIco(ka):'')+(b||!a?legIco(kb):''),pts=`<span>${two(EX&&EX.th2&&EX.th2.length,PTS.some(p=>p.t=='T'),'th2','th')}Trailhead</span><span>${two(EX&&EX.camp&&EX.camp.length,PTS.some(p=>p.t!='T'),'cg2','cg')}Campground</span>${LYR.cab&&D.cabins&&D.cabins.length?`<span>${legIco('cab')}Rental cabin</span>`:''}`;
+  $('#klegend').innerHTML=(mode=='img'||mode=='topo')?pts:mode=='veg'?VEGN.slice(1).map(([n,c])=>`<span><span class="sw" style="background:${c}"></span>${n}</span>`).join('')+pts:mode=='terr'?(MTS?[['Under 5,500 ft: prairie, sage','#d0bd86'],['5,500–7,000 ft: foothills, Douglas-fir edge','#a9ae6e'],['7,000–8,000 ft: mixed conifer','#7c9a5c'],['8,000–9,500 ft: lodgepole, spruce-fir timber','#3a6a46'],['Above 10,000 ft: alpine, rock','#968a74']]:[['Under 6,500 ft: sage, pinyon-juniper','#c9ba82'],['6,500–8,000 ft: oak brush, pinyon','#b0b270'],['8,000–9,500 ft: aspen, mixed conifer','#8ca860'],['9,500–11,500 ft: spruce-fir dark timber','#3a6a46'],['Above 11,500 ft: alpine, rock','#968a74']]).map(([n,c])=>`<span><span class="sw" style="background:${c}"></span>${n}</span>`).join('')+'<span>Contours every 200 ft (250 ft on large units), darker every 1,000 ft</span>'+pts:LAND.slice(0,6).map(([n,c])=>`<span><span class="sw" style="background:${c}"></span>${n}</span>`).join('')+`<span><span class="sw" style="background:repeating-linear-gradient(45deg,#9ccaca 0 3px,#0f6b6b 3px 4px)"></span>${WYS?'WGFD access areas (Walk-In, HMA, WHMA, PAA)':MT1?'FWP access (WMA, Block Management)':'CPW access (SWA / open state land)'}</span>`+pts;
   const ex=[];if(LYR.walk)ex.push(`<span><span class="sw" style="background:#79b37f"></span>Full colour: public land over ${LYR.wmi} mi from a trailhead, campground or open road; everything else faded</span>`);if(LYR.band)ex.push(`<span><span class="sw" style="background:#fff;border:1px solid #bbb"></span>Faded: outside ${LYR.bmin.toLocaleString()}–${LYR.bmax.toLocaleString()} ft</span>`);if(LYR.rd)ex.push(RST.filter((r,i)=>MTS||i<10).map(r=>`<span><svg width="26" height="8"><line x1="1" y1="4" x2="25" y2="4" stroke="${r[0]}" stroke-width="${r[1]}" stroke-dasharray="${r[2].join(' ')}" stroke-linecap="round"/></svg>${r[3]}</span>`).join(''));
   if(LYR.elk>=0)ex.push(`<span><span class="sw" style="background:${ELKC[LYR.elk][1]}"></span>Elk ${ELKC[LYR.elk][0].toLowerCase()}</span>`);if(LYR.mig)ex.push(`<span><svg width="26" height="8"><line x1="1" y1="4" x2="25" y2="4" stroke="#1565c0" stroke-width="2" stroke-dasharray="6 3"/></svg>Elk migration route</span>`);
   if(LYR.fire)ex.push(`<span><span class="sw" style="background:#d9480f55;border:1.5px solid #d9480f"></span>Burned 2021+</span><span><span class="sw" style="background:#e8890c55;border:1.5px solid #e8890c"></span>Burned 2016–20</span><span><span class="sw" style="background:#9c5a2c55;border:1.5px solid #9c5a2c"></span>Burned ${LYR.fyr}–15</span>`);
-  if(LYR.ll)ex.push(`<span><span class="sw" style="background:#b33a33"></span>Landlocked public land (no mapped access)</span>`);if(LYR.wolf)ex.push(`<span><span class="sw" style="background:#7e57c2aa"></span>${WOLFL}</span>`);if(LYR.wp&&WP.length)ex.push(`<span><span class="sw" style="background:#e53935"></span>Your waypoints</span>`);
-  if(LYR.svc)ex.push(`<span><span class="sw" style="background:#c62828"></span>Hospital</span><span><span class="sw" style="background:#1f4d3a"></span>CPW office</span>`);if(LYR.snow)ex.push(`<span><span class="sw" style="background:#1e88e5;border-radius:50%"></span>SNOTEL station</span>`);
+  if(LYR.ll)ex.push(`<span><span class="sw" style="background:#b33a33"></span>Landlocked public land (no mapped access)</span>`);if(LYR.wolf)ex.push(`<span><span class="sw" style="background:#7e57c2aa"></span>${WOLFL}</span>`);if(LYR.wp&&WP.length)ex.push(`<span>${legIco('wp')}Your waypoints</span>`);if(LYR.wp&&FB&&Object.entries(MEMB||{}).some(([id,m])=>id!=FBU&&(m.wps||[]).length))ex.push(`<span>${legIco('pwp')}Partners’ waypoints</span>`);
+  if(LYR.svc)ex.push(`<span>${legIco('town')}Town</span><span>${legIco('hos')}Hospital</span><span>${legIco('off')}CPW office</span>`);if(LYR.snow)ex.push(`<span>${legIco('snow')}SNOTEL station</span>`);if(GPS)ex.push(`<span>${legIco('gps')}Your location</span>`);
   $('#klegend').innerHTML+=ex.join('');fsLegSync();
   $('#mapnote').textContent=mode=='img'?'Aerial imagery from USGS (NAIP, about 1 m). It loads over the network unless you’ve saved this unit for offline below the map.':mode=='topo'?'USGS topographic map with contours and place names. It loads over the network unless you’ve saved this unit for offline below the map.':mode=='veg'?'Land cover from the 2021 National Land Cover Database: about 200 m zoomed out, full 30 m detail when zoomed in. “Shrub” in western Colorado covers sagebrush, Gambel oak and mountain shrubs; “deciduous” is mostly aspen and oak. Tap inside the unit for the cover at that spot.':mode=='terr'?'Terrain from USGS 3DEP elevation data, shaded relief with colour bands for elevation life zones (a rough guide, not mapped vegetation; switch to Cover for that). Beyond the unit’s frame the shading comes from a coarser statewide grid. Tap inside the unit for coordinates and elevation.':'Land ownership from BLM’s Colorado surface management parcels at about 100 m; teal marks CPW wildlife areas and state trust land open to hunting. Trailheads and campgrounds are Forest Service sites. Drag to pan, scroll or use the buttons to zoom, tap a symbol for its name, tap inside the unit for coordinates, elevation and the nearest trailhead, or tap a neighbouring unit to open it. Layers sets what shows; the ruler measures a route.'}
 function starBtn(){const on=stars.includes(V.id);const b=$('#uStar');b.setAttribute('aria-pressed',on);b.textContent=on?'★ On shortlist':'☆ Add to shortlist';$('#cmpBtn').textContent=`★ Compare (${stars.length})`}
@@ -1086,13 +1092,15 @@ function drawSMA(c,X,Y,l0,l1,a0,a1){let z=Math.round(Math.log2(360*K*V.s/256))+(
   c.imageSmoothingEnabled=true}
 const tX=(lo,z)=>Math.floor((lo+180)/360*2**z),tY=(la,z)=>{const r=la*Math.PI/180;return Math.floor((1-Math.log(Math.tan(r)+1/Math.cos(r))/Math.PI)/2*2**z)};
 const tLon=(x,z)=>x/2**z*360-180,tLat=(y,z)=>{const n=Math.PI-2*Math.PI*y/2**z;return 180/Math.PI*Math.atan(Math.sinh(n))};
-function tImg(kind,z,x,y,load){const u=TURL[kind]?TURL[kind](z,x,y):TSRC[kind]+z+'/'+y+'/'+x;let im=TIMGS.get(u);if(!im&&load){im=new Image();if(kind=='sma'||kind=='smx'||kind=='nlcd')im.crossOrigin='anonymous';im.onload=()=>{if(!tReq)tReq=requestAnimationFrame(()=>{tReq=0;if($('#unit').classList.contains('on'))drawUnit()})};im.src=u;TIMGS.set(u,im);if(TIMGS.size>600){const k=TIMGS.keys().next().value;TIMGS.delete(k)}}return im&&im.complete&&im.naturalWidth?im:null}
-function drawBaseTiles(c,kind,X,Y,l0,l1,a0,a1){let z=Math.round(Math.log2(360*K*V.s/256))+(devicePixelRatio>1.5?1:0);z=Math.max(7,Math.min(TMAX[kind],z));
+function tImg(kind,z,x,y,load){const u=TURL[kind]?TURL[kind](z,x,y):TSRC[kind]+z+'/'+y+'/'+x;let im=TIMGS.get(u);if(!im&&load){im=new Image();if(kind=='sma'||kind=='smx'||kind=='nlcd')im.crossOrigin='anonymous';im.onload=()=>{im._t=performance.now();if(!tReq)tReq=requestAnimationFrame(()=>{tReq=0;if($('#unit').classList.contains('on'))drawUnit()})};im.src=u;TIMGS.set(u,im);if(TIMGS.size>600){const k=TIMGS.keys().next().value;TIMGS.delete(k)}}return im&&im.complete&&im.naturalWidth?im:null}
+function drawBaseTiles(c,kind,X,Y,l0,l1,a0,a1){let z=Math.round(Math.log2(360*K*V.s/256))+(devicePixelRatio>1.5&&kind!='hydro'?1:0);z=Math.max(7,Math.min(TMAX[kind],z));
   while(z>7&&(tX(l1,z)-tX(l0,z)+1)*(tY(a0,z)-tY(a1,z)+1)>120)z--;
-  const x0=tX(l0,z),x1=tX(l1,z),y0=tY(a1,z),y1=tY(a0,z);c.imageSmoothingEnabled=true;
+  const x0=tX(l0,z),x1=tX(l1,z),y0=tY(a1,z),y1=tY(a0,z),now=performance.now(),A0=c.globalAlpha;c.imageSmoothingEnabled=true;
+  const parent=(x,y,px,py,pw,ph)=>{for(let d=1;d<=3;d++){const zz=z-d,xx=x>>d,yy=y>>d,p=tImg(kind,zz,xx,yy,navigator.onLine===false);if(p){const f=2**d,sx=(x-xx*f)*256/f,sy=(y-yy*f)*256/f;c.drawImage(p,sx,sy,256/f,256/f,px,py,pw+.5,ph+.5);return true}}return false};
   for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){const px=X(tLon(x,z)),py=Y(tLat(y,z)),pw=X(tLon(x+1,z))-px,ph=Y(tLat(y+1,z))-py;let im=tImg(kind,z,x,y,true);
-    if(im){c.drawImage(im,px,py,pw+.5,ph+.5);continue}
-    for(let d=1;d<=3;d++){const zz=z-d,xx=x>>d,yy=y>>d,p=tImg(kind,zz,xx,yy,navigator.onLine===false);if(p){const f=2**d,sx=(x-xx*f)*256/f,sy=(y-yy*f)*256/f;c.drawImage(p,sx,sy,256/f,256/f,px,py,pw+.5,ph+.5);break}}}}
+    if(im){const age=im._t?now-im._t:1e9;if(age<220){parent(x,y,px,py,pw,ph);c.globalAlpha=A0*Math.max(.05,age/220);fadeMore()}c.drawImage(im,px,py,pw+.5,ph+.5);c.globalAlpha=A0;continue}
+    parent(x,y,px,py,pw,ph)}}
+let FADER=0;function fadeMore(){if(!FADER)FADER=requestAnimationFrame(()=>{FADER=0;if($('#unit').classList.contains('on')&&!ANIM)drawUnit()})}
 function packTiles(id){const g=G[id],out=[];for(const kind of ['img','topo','sma','relief','nlcd'])for(let z=10;z<=(kind=='nlcd'?13:14);z++){const x0=tX(g.bb[0],z),x1=tX(g.bb[2],z),y0=tY(g.bb[3],z),y1=tY(g.bb[1],z);
   for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){if(z>=13){const lo=tLon(x+.5,z),la=tLat(y+.5,z),pad=360/2**z;if(!(inPoly(lo,la,g.rings)||inPoly(lo-pad,la,g.rings)||inPoly(lo+pad,la,g.rings)||inPoly(lo,la-pad*.77,g.rings)||inPoly(lo,la+pad*.77,g.rings)))continue}out.push([kind,TURL[kind]?TURL[kind](z,x,y):TSRC[kind]+z+'/'+y+'/'+x])}}return out}
 let PACKS={};try{PACKS=JSON.parse(localStorage.getItem('elkPacks')||'{}')}catch(e){}
@@ -2356,13 +2364,12 @@ function wyDates(c){const d=(D.cdesc&&D.cdesc[c[0]])||'';const M={Jan:1,Feb:2,Ma
 /* smooth map motion: during gestures and animations the last full render is slid and scaled (cheap), and the map is
    fully redrawn when motion pauses; flicks coast with momentum; zoom steps animate. */
 let SNAP=null,SNAPV=null,GT=0,LASTFULL=0,ANIM=0,LASTTAP=null;
-function snapTake(){const cv=$('#cv');if(!cv||!cv.width)return;if(!SNAP)SNAP=document.createElement('canvas');if(SNAP.width!=cv.width||SNAP.height!=cv.height){SNAP.width=cv.width;SNAP.height=cv.height}
-  const g=SNAP.getContext('2d');g.clearRect(0,0,SNAP.width,SNAP.height);g.drawImage(cv,0,0);SNAPV={cx:V.cx,cy:V.cy,s:V.s,W:cv.clientWidth,H:cv.clientHeight,id:V.id};LASTFULL=performance.now()}
+function snapTake(){const cv=$('#cv');if(!cv||!BIG)return;const t=SNAP;SNAP=BIG;BIG=t;SNAPV={cx:V.cx,cy:V.cy,s:V.s,W:cv.clientWidth,H:cv.clientHeight,id:V.id,mx:MRG[0],my:MRG[1]};LASTFULL=performance.now()}
 function fastDraw(){const cv=$('#cv'),W=cv.clientWidth,H=cv.clientHeight;if(!SNAPV||SNAPV.W!=W||SNAPV.H!=H||SNAPV.id!=V.id){drawUnit();return}
-  const dpr=cv.width/W,c=cv.getContext('2d'),f=V.s/SNAPV.s,ox=W/2-f*W/2+(SNAPV.cx-V.cx)*K*V.s,oy=H/2-f*H/2+(V.cy-SNAPV.cy)*V.s;
-  c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,cv.width,cv.height);c.imageSmoothingEnabled=true;c.drawImage(SNAP,ox*dpr,oy*dpr,W*f*dpr,H*f*dpr)}
+  const dpr=cv.width/W,c=cv.getContext('2d'),f=V.s/SNAPV.s,mx=SNAPV.mx,my=SNAPV.my,ox=W/2-f*(W/2+mx)+(SNAPV.cx-V.cx)*K*V.s,oy=H/2-f*(H/2+my)+(V.cy-SNAPV.cy)*V.s;
+  c.setTransform(1,0,0,1,0,0);c.fillStyle='#efe8da';c.fillRect(0,0,cv.width,cv.height);c.imageSmoothingEnabled=true;c.drawImage(SNAP,ox*dpr,oy*dpr,(W+2*mx)*f*dpr,(H+2*my)*f*dpr);c.setTransform(dpr,0,0,dpr,0,0);scaleBar(c,W,H,cv)}
 let GRAF=0;
-function gest(){if(GRAF)return;GRAF=requestAnimationFrame(()=>{GRAF=0;const SN=SNAPV,far=SN&&(Math.abs(Math.log(V.s/SN.s))>.9||Math.abs(V.cx-SN.cx)*K*V.s>SN.W*.6||Math.abs(V.cy-SN.cy)*V.s>SN.H*.6);
+function gest(){if(GRAF)return;GRAF=requestAnimationFrame(()=>{GRAF=0;const SN=SNAPV,lf=SN&&Math.log(V.s/SN.s),far=SN&&(lf>.9||lf<-.42||Math.abs(V.cx-SN.cx)*K*V.s>SN.mx*.9||Math.abs(V.cy-SN.cy)*V.s>SN.my*.9);
   if(far||performance.now()-LASTFULL>450)drawUnit();else fastDraw()});clearTimeout(GT);GT=setTimeout(()=>{if(!ANIM)drawUnit()},140)}
 function gestEnd(){clearTimeout(GT);GT=setTimeout(()=>{if(!ANIM)drawUnit()},60)}
 function animStop(){if(ANIM){cancelAnimationFrame(ANIM);ANIM=0;gestEnd()}}
@@ -2375,6 +2382,52 @@ function fling(drag,e){const tr=drag.tr;if(!tr||tr.length<2){gestEnd();return}co
   let vx=(b[1]-a[1])/dt,vy=(b[2]-a[2])/dt;if(Math.hypot(vx,vy)<.25){gestEnd();return}   // px per ms
   let last=performance.now();const step=now=>{const d=Math.min(40,now-last);last=now;V.cx-=vx*d/(K*V.s);V.cy+=vy*d/V.s;const k=Math.pow(.994,d);vx*=k;vy*=k;
     if(Math.hypot(vx,vy)>.03){gest();ANIM=requestAnimationFrame(step)}else{ANIM=0;drawUnit()}};ANIM=requestAnimationFrame(step)}
+
+/* live map images from ArcGIS export services, one per view: drawn in Web Mercator at the screen's pixel density so
+   symbols and names stay the same size at every zoom; the previous image is kept (scaled) until the new one arrives */
+const EXL={};
+function expLayer(key,c,X,Y,l0,l1,a0,a1,W,H,dpr,urlFn,alpha){const L=EXL[key]||(EXL[key]={img:null,tmr:0,want:''});
+  const pl=(l1-l0)*.25,pa=(a1-a0)*.25,bb=[l0-pl,a0-pa,l1+pl,a1+pa];
+  const ok=L.img&&L.st==STK&&Math.abs(Math.log(L.s/V.s))<.2&&l0>=L.bb[0]&&l1<=L.bb[2]&&a0>=L.bb[1]&&a1<=L.bb[3];
+  if(!ok){clearTimeout(L.tmr);L.tmr=setTimeout(()=>{const mx=v=>v*20037508.34/180,my=v=>Math.log(Math.tan((90+v)*Math.PI/360))*6378137;
+      const xm0=mx(bb[0]),xm1=mx(bb[2]),ym0=my(bb[1]),ym1=my(bb[3]);let w=Math.round((bb[2]-bb[0])*K*V.s*dpr),h=Math.round(w*(ym1-ym0)/(xm1-xm0)),d=96*dpr;
+      const m=Math.max(w,h);if(m>4000){const f=4000/m;w=Math.round(w*f);h=Math.round(h*f);d*=f}
+      const u=urlFn([xm0,ym0,xm1,ym1],w,h,d),im=new Image();im.crossOrigin='anonymous';const st=STK,s=V.s;
+      im.onload=()=>{if(st!==STK)return;EXL[key]={img:im,bb,s,st,tmr:0,t:performance.now()};if($('#unit').classList.contains('on')&&!ANIM)drawUnit()};im.onerror=()=>{L.err=1};im.src=u},250)}
+  if(!L.img||L.st!=STK||Math.abs(Math.log(L.s/V.s))>1.6)return false;
+  const b=L.bb,age=performance.now()-(L.t||0);c.save();c.globalAlpha=alpha*(age<220?Math.max(.05,age/220):1);if(age<220)fadeMore();c.imageSmoothingEnabled=true;
+  c.drawImage(L.img,X(b[0]),Y(b[3]),X(b[2])-X(b[0]),Y(b[1])-Y(b[3]));c.restore();return true}
+function hydroUrl(bb,w,h,dpi){const fill={type:'esriSFS',style:'esriSFSSolid',color:[168,207,240,230],outline:{type:'esriSLS',style:'esriSLSSolid',color:[74,143,208,255],width:.6}};
+  const lab=(exp,where,place,size)=>({labelExpression:exp,...(where?{where}:{}),labelPlacement:place,useCodedValues:false,removeDuplicates:'all',removeDuplicatesDistance:150,deconflictionStrategy:'dynamic',
+    symbol:{type:'esriTS',color:[34,96,165,255],haloColor:[255,255,255,235],haloSize:1.3,font:{family:'Arial',size,style:'italic',weight:'normal'}}});
+  const flow={type:'uniqueValue',field1:'fcode',defaultSymbol:{type:'esriSLS',style:'esriSLSSolid',color:[61,134,214,255],width:1},
+    uniqueValueInfos:[{value:'55800',symbol:{type:'esriSLS',style:'esriSLSNull',color:[0,0,0,0],width:0}},{value:'46003',symbol:{type:'esriSLS',style:'esriSLSDash',color:[61,134,214,210],width:.8}},{value:'46007',symbol:{type:'esriSLS',style:'esriSLSDash',color:[61,134,214,210],width:.8}}]};
+  const L=[{id:12,f:{renderer:{type:'simple',symbol:fill},labelingInfo:[lab('[gnis_name]',"gnis_name IS NOT NULL AND areasqkm > 0.02",'esriServerPolygonPlacementAlwaysHorizontal',8.5)]}},
+    {id:10,f:{renderer:{type:'simple',symbol:fill},labelingInfo:[lab('[gnis_name]',"gnis_name IS NOT NULL AND areasqkm > 0.5",'esriServerPolygonPlacementAlwaysHorizontal',8.5)]}},
+    {id:9,f:{renderer:{type:'simple',symbol:fill}}},{id:7,f:{renderer:{type:'simple',symbol:fill}}},
+    {id:6,f:{renderer:flow,labelingInfo:[lab('[gnis_name]',null,'esriServerLinePlacementCenterAlong',8)]}},
+    {id:4,f:{renderer:flow,labelingInfo:[lab('[gnis_name]',null,'esriServerLinePlacementCenterAlong',8)]}}];
+  const dl=L.map(l=>({id:l.id,source:{type:'mapLayer',mapLayerId:l.id},drawingInfo:Object.assign({showLabels:!!l.f.labelingInfo},l.f)}));
+  return 'https://hydro.nationalmap.gov/arcgis/rest/services/nhd/MapServer/export?bbox='+bb.map(v=>v.toFixed(1)).join(',')+'&bboxSR=3857&imageSR=3857&size='+w+','+h+'&dpi='+Math.round(dpi)+'&format=png32&transparent=true&dynamicLayers='+encodeURIComponent(JSON.stringify(dl))+'&f=image'}
+
+/* legend icons drawn with the same canvas code as the map symbols */
+const LICO={};
+function legIco(k){const key=k+(WYS?'W':MT1?'M':'C');if(LICO[key])return LICO[key];const d=Math.max(2,devicePixelRatio||1),S=24,cv=document.createElement('canvas');cv.width=cv.height=S*d;const c=cv.getContext('2d');c.scale(d,d);
+  const x=12,y=12;c.textAlign='center';c.lineJoin='round';
+  const tri=(fill,stroke,lw,h=6,w=5.5,b=4)=>{c.beginPath();c.moveTo(x,y-h);c.lineTo(x+w,y+b);c.lineTo(x-w,y+b);c.closePath();c.fillStyle=fill;c.fill();c.strokeStyle=stroke;c.lineWidth=lw;c.stroke()};
+  const flag=col=>{c.strokeStyle='#222';c.lineWidth=2;c.beginPath();c.moveTo(7,21);c.lineTo(7,3);c.stroke();c.fillStyle=col;c.beginPath();c.moveTo(7,3);c.lineTo(19,7);c.lineTo(7,11);c.closePath();c.fill()};
+  if(k=='th')tri('#1b2420','#fff',1.2);else if(k=='th2')tri('#fff','#1b2420',1.6);
+  else if(k=='cg'){c.beginPath();c.rect(x-4.5,y-4.5,9,9);c.fillStyle='#8a4b12';c.fill();c.strokeStyle='#fff';c.lineWidth=1.2;c.stroke()}
+  else if(k=='cg2')tri('#8a4b12','#fff',1.2,7,6,4);
+  else if(k=='cab'){c.beginPath();c.arc(x,y,9,0,7);c.fillStyle='#f2620f';c.fill();c.strokeStyle='#fff';c.lineWidth=2;c.stroke();c.fillStyle='#fff';c.font='700 11px Barlow, Arial, sans-serif';c.fillText('1',x,y+4)}
+  else if(k=='hos'){c.fillStyle='#c62828';c.fillRect(x-7,y-7,14,14);c.fillStyle='#fff';c.fillRect(x-1.6,y-5,3.2,10);c.fillRect(x-5,y-1.6,10,3.2)}
+  else if(k=='off'){c.fillStyle='#1f4d3a';c.fillRect(x-7,y-7,14,14);c.fillStyle='#fff';c.font='700 10px Barlow, Arial, sans-serif';c.fillText(WYS?'G':MT1?'F':'C',x,y+3.5)}
+  else if(k=='town'){c.fillStyle='#222';c.beginPath();c.arc(x,y,2.6,0,7);c.fill()}
+  else if(k=='snow'){c.beginPath();c.arc(x,y,7,0,7);c.fillStyle='#1e88e5';c.fill();c.strokeStyle='#fff';c.lineWidth=1.5;c.stroke();c.fillStyle='#fff';c.font='700 10px Barlow, Arial, sans-serif';c.fillText('S',x,y+3.5)}
+  else if(k=='wp')flag('#e53935');else if(k=='pwp')flag('#00897b');
+  else if(k=='log'){c.fillStyle='#6a1b9a';c.strokeStyle='#fff';c.lineWidth=2;c.beginPath();c.moveTo(x,y-8);c.lineTo(x+7,y);c.lineTo(x,y+8);c.lineTo(x-7,y);c.closePath();c.fill();c.stroke()}
+  else if(k=='gps'){c.fillStyle='rgba(30,136,229,.15)';c.beginPath();c.arc(x,y,11,0,7);c.fill();c.fillStyle='#1e88e5';c.strokeStyle='#fff';c.lineWidth=3;c.beginPath();c.arc(x,y,6,0,7);c.stroke();c.fill()}
+  return LICO[key]=`<img class="lico" src="${cv.toDataURL()}" width="${S}" height="${S}" alt="">`}
 
 init().catch(e=>{$('#rank').innerHTML='<li>Could not load the map data.</li>';console.error(e)});
 }
