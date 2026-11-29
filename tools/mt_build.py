@@ -448,7 +448,7 @@ def _dp(a,tol=3/111320,K=.69):
         k=int(d.argmax())
         if d[k]>tol:keep[i+1+k]=True;st+=[(i,i+1+k),(i+1+k,j)]
     return a[keep]
-def dedupe(lines,R=1e-4,RAD=2,MINRUN=5,TS=0.5):
+def dedupe(lines,R=1e-4,RAD=3,MINRUN=5,TS=0.5):
     """lines: [(c,info,pts,priority)] in draw order. Walk sources by priority (0 best); a lower-priority line keeps only
     stretches farther than ~RAD*R degrees (~15-20 m) from anything already kept. Done per TS-degree tile on a bool grid."""
     import math
@@ -460,6 +460,7 @@ def dedupe(lines,R=1e-4,RAD=2,MINRUN=5,TS=0.5):
             for ty in range(math.floor(mn[1]/TS),math.floor(mx[1]/TS)+1):tiles[(tx,ty)].append(idx)
     off=[(dy,dx) for dy in range(-RAD,RAD+1) for dx in range(-RAD,RAD+1) if dx*dx+dy*dy<=RAD*RAD+1]
     out=[];drop=keep=0
+    FL=[float(np.hypot(np.diff(np.asarray(l[2])[:,0])*78500,np.diff(np.asarray(l[2])[:,1])*111320).sum()) for l in lines]
     def samples(pts):
         a=np.array(pts);d=np.hypot(np.diff(a[:,0])*.69,np.diff(a[:,1]));L=d.sum()
         if L==0:return a[:1]
@@ -477,14 +478,17 @@ def dedupe(lines,R=1e-4,RAD=2,MINRUN=5,TS=0.5):
                 col=np.clip(col,0,M.shape[1]-1);row=np.clip(row,0,M.shape[0]-1)
                 cov=M[row,col] if pr>0 else np.zeros(len(S),bool)
                 if cov.all():drop+=1;continue
-                if not cov.any():runs=[(0,len(S))]
+                if not cov.any():
+                    if pr>=6 and FL[idx]<200:drop+=1;continue   # short stand-alone county/DNRC/4WD stubs (driveways)
+                    runs=[(0,len(S))]
                 else:
                     runs=[];st=None
                     for k,v in enumerate(cov):
                         if not v and st is None:st=k
                         if v and st is not None:runs.append((st,k));st=None
                     if st is not None:runs.append((st,len(S)))
-                    runs=[(a,b) for a,b in runs if b-a>=MINRUN]
+                    mr=MINRUN if pr<=1.5 else 15 if pr in (4,5,5.5) else 40   # leftovers of offset copies are slivers; keep only real gaps
+                    runs=[(a,b) for a,b in runs if b-a>=mr]
                 for a,b in runs:
                     seg=S[max(0,a-RAD-2):min(len(S),b+RAD+2)] if cov.any() else np.array(part.coords)
                     if pr>0 and cov.any():seg=np.array(_dp(seg))
@@ -521,9 +525,21 @@ def roads():
                 seen.add(k);yield f
     # bottom layer: other public roads and 4WD tracks (USGS National Transportation Dataset, from Census/USFS/BLM)
     # Montana DNRC statewide roads (State Library framework + Census + DNRC forest roads + USFS gap roads)
-    OSMF='/home/claude/data/osm/osm_mt.json';OSM=json.load(open(OSMF)) if os.path.exists(OSMF) else []
+    OSMA='/home/claude/data/osm/osm_mt_all.json';OSMF='/home/claude/data/osm/osm_mt.json'
+    OSMALL=json.load(open(OSMA)) if os.path.exists(OSMA) else None
+    OSM=[o[:3] for o in OSMALL if len(o)==3] if OSMALL is not None else (json.load(open(OSMF)) if os.path.exists(OSMF) else [])
+    def mlen(p):
+        a=np.asarray(p,dtype=np.float64)[:,:2];return float(np.hypot(np.diff(a[:,0])*78500,np.diff(a[:,1])*111320).sum()) if len(a)>1 else 0
+    OSMP=1.5 if OSMALL is not None else 8   # OSM is the geometry reference for highways, local roads and tracks
+    if OSMALL is not None:
+        ns=0
+        for o in OSMALL:
+            if len(o)==4:
+                if o[3]=='S' and mlen(o[2])<250:ns+=1;continue   # short service spurs are almost always driveways
+                lines.append((o[0],o[1],o[2],1.5))
+        print('osm short service dropped',ns)
     for c,info,p in OSM:
-        if c in (5,10):lines.append((c,info,p,8))
+        if c in (5,10):lines.append((c,info,p,OSMP))
     PRI=6
     src='dnrc' if glob.glob(TD+'dnrc_*') else 'tnmlocal'
     for f in tl(src):
