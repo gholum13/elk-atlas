@@ -615,7 +615,8 @@ function spotTxt(lo,la){const e=elevAt(lo,la),l=landAt(lo,la),t=nearestTH(lo,la)
 function fit(id){const g=isHunt()&&HM&&HM.units.includes(id)?{bb:HM.bb}:G[id],cv=$('#cv');const W=cv.clientWidth,H=cv.clientHeight;V.cx=(g.bb[0]+g.bb[2])/2;V.cy=(g.bb[1]+g.bb[3])/2;V.s=Math.min(W/((g.bb[2]-g.bb[0])*K*1.15),H/((g.bb[3]-g.bb[1])*1.15))}
 function inPoly(x,y,rings){let ins=false;for(const r of rings)for(let i=0,j=r.length-1;i<r.length;j=i++){const [xi,yi]=r[i],[xj,yj]=r[j];if(((yi>y)!=(yj>y))&&(x<(xj-xi)*(y-yi)/(yj-yi)+xi))ins=!ins}return ins}
 function ringPath(c,rings,X,Y){for(const r of rings){r.forEach((p,i)=>i?c.lineTo(X(p[0]),Y(p[1])):c.moveTo(X(p[0]),Y(p[1])));c.closePath()}}
-function drawUnit(){const cv=$('#cv');const dpr=window.devicePixelRatio||1;const W=cv.clientWidth,H=cv.clientHeight;if(!W)return;cv.width=W*dpr;cv.height=H*dpr;const c=cv.getContext('2d');c.setTransform(dpr,0,0,dpr,0,0);
+function drawUnit(){drawUnit0();snapTake()}
+function drawUnit0(){const cv=$('#cv');const dpr=window.devicePixelRatio||1;const W=cv.clientWidth,H=cv.clientHeight;if(!W)return;cv.width=W*dpr;cv.height=H*dpr;const c=cv.getContext('2d');c.setTransform(dpr,0,0,dpr,0,0);
   const X=l=>(l-V.cx)*K*V.s+W/2,Y=a=>(V.cy-a)*V.s+H/2,LX=x=>(x-W/2)/(K*V.s)+V.cx,LY=y=>V.cy-(y-H/2)/V.s;
   c.fillStyle='#efe8da';c.fillRect(0,0,W,H);
   const l0=LX(0),l1=LX(W),a1=LY(0),a0=LY(H),cs=RCS;
@@ -756,24 +757,27 @@ function bindUnit(){const cv=$('#cv');
   window.addEventListener('hashchange',()=>{setFull(false);if(MEAS)setMeas(false)});
   cv.addEventListener('pointerleave',()=>{$('#hud').style.display='none'});
   $('#uStar').onclick=()=>{stars=stars.includes(V.id)?stars.filter(x=>x!=V.id):[...stars,V.id];save();starBtn();drawState();writeMine();renderGroup()};
-  const zoom=(f,mx,my)=>{const W=cv.clientWidth,H=cv.clientHeight;mx??=W/2;my??=H/2;const lx=(mx-W/2)/(K*V.s)+V.cx,ly=V.cy-(my-H/2)/V.s;V.s=Math.max(20,Math.min(100000,V.s*f));V.cx=lx-(mx-W/2)/(K*V.s);V.cy=ly+(my-H/2)/V.s;drawUnit()};
+  const zoom=(f,mx,my,ms)=>{const W=cv.clientWidth,H=cv.clientHeight;mx??=W/2;my??=H/2;zoomAnim(f,mx,my,ms??240)};
   $('#zin').onclick=()=>zoom(1.5);rpInit();$('#zout').onclick=()=>zoom(1/1.5);$('#zfit').onclick=()=>{fit(V.id);drawUnit()};
-  cv.addEventListener('wheel',e=>{e.preventDefault();const r=cv.getBoundingClientRect();zoom(e.deltaY<0?1.25:0.8,e.clientX-r.left,e.clientY-r.top)},{passive:false});
+  cv.addEventListener('wheel',e=>{e.preventDefault();const r=cv.getBoundingClientRect();const d=e.deltaMode==1?e.deltaY*33:e.deltaY;zoom(Math.pow(2,-Math.max(-300,Math.min(300,d))/300),e.clientX-r.left,e.clientY-r.top,140)},{passive:false});
   const PTS2=new Map();let PINCH=null;
   const pinchMid=()=>{const [a,b]=[...PTS2.values()],r=cv.getBoundingClientRect();return {d:Math.hypot(a.x-b.x,a.y-b.y)||1,mx:(a.x+b.x)/2-r.left,my:(a.y+b.y)/2-r.top}};
-  cv.addEventListener('pointerdown',e=>{PTS2.set(e.pointerId,{x:e.clientX,y:e.clientY});try{cv.setPointerCapture(e.pointerId)}catch(x){}
+  cv.addEventListener('pointerdown',e=>{animStop();PTS2.set(e.pointerId,{x:e.clientX,y:e.clientY});try{cv.setPointerCapture(e.pointerId)}catch(x){}
     if(PTS2.size>=2){const m=pinchMid(),W=cv.clientWidth,H=cv.clientHeight;PINCH={d0:m.d,s0:V.s,lo:(m.mx-W/2)/(K*V.s)+V.cx,la:V.cy-(m.my-H/2)/V.s};drag=null;return}
-    drag={x:e.clientX,y:e.clientY,cx:V.cx,cy:V.cy,moved:false}});
+    drag={x:e.clientX,y:e.clientY,cx:V.cx,cy:V.cy,moved:false,tr:[[performance.now(),e.clientX,e.clientY]]}});
   cv.addEventListener('pointermove',e=>{if(!PTS2.has(e.pointerId))return;PTS2.set(e.pointerId,{x:e.clientX,y:e.clientY});if(!PINCH||PTS2.size<2)return;e.stopImmediatePropagation();
-    const m=pinchMid(),W=cv.clientWidth,H=cv.clientHeight;V.s=Math.max(20,Math.min(100000,PINCH.s0*m.d/PINCH.d0));V.cx=PINCH.lo-(m.mx-W/2)/(K*V.s);V.cy=PINCH.la+(m.my-H/2)/V.s;drawUnit()});
-  const pEnd=e=>{PTS2.delete(e.pointerId);if(PINCH&&PTS2.size<2){PINCH=null;drag=null;e.stopImmediatePropagation()}};
+    const m=pinchMid(),W=cv.clientWidth,H=cv.clientHeight;V.s=Math.max(20,Math.min(100000,PINCH.s0*m.d/PINCH.d0));V.cx=PINCH.lo-(m.mx-W/2)/(K*V.s);V.cy=PINCH.la+(m.my-H/2)/V.s;gest()});
+  const pEnd=e=>{PTS2.delete(e.pointerId);if(PINCH&&PTS2.size<2){PINCH=null;drag=null;e.stopImmediatePropagation();gestEnd()}};
   cv.addEventListener('pointerup',pEnd);cv.addEventListener('pointercancel',pEnd);
   cv.addEventListener('pointermove',e=>{if(!drag){const r=cv.getBoundingClientRect(),W=cv.clientWidth,H=cv.clientHeight,lo=(e.clientX-r.left-W/2)/(K*V.s)+V.cx,la=V.cy-(e.clientY-r.top-H/2)/V.s;const n=GLIST.find(g=>lo>=g.bb[0]&&lo<=g.bb[2]&&la>=g.bb[1]&&la<=g.bb[3]&&inPoly(lo,la,g.rings));const nb=!MEAS&&!PIN&&n&&n.id!=V.id;cv.style.cursor=MEAS||PIN?'crosshair':nb?'pointer':'grab';cv.title=nb?'Open GMU '+n.id:'';
-    if(e.pointerType=='mouse'){const el=elevAt(lo,la),hd=$('#hud');if(el!=null){hd.textContent=`${ftf(el).toLocaleString()} ft · ${la.toFixed(4)}, ${lo.toFixed(4)}${n?' · GMU '+n.id:''}`;hd.style.display=$('#meas').style.display=='block'?'none':'block'}else hd.style.display='none'}return}const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(Math.abs(dx)+Math.abs(dy)>3)drag.moved=true;V.cx=drag.cx-dx/(K*V.s);V.cy=drag.cy+dy/V.s;drawUnit()});
-  cv.addEventListener('pointerup',e=>{const r=cv.getBoundingClientRect();if(drag&&!drag.moved&&PIN){const W=cv.clientWidth,H=cv.clientHeight;const w={id:Date.now(),n:'Pin '+(WP.length+1),lo:(e.clientX-r.left-W/2)/(K*V.s)+V.cx,la:V.cy-(e.clientY-r.top-H/2)/V.s,u:V.id};if(!needEdit())return;WP.push(w);saveWP();drawUnit();legendFor();showWp(w.id,true);drag=null;return}
+    if(e.pointerType=='mouse'){const el=elevAt(lo,la),hd=$('#hud');if(el!=null){hd.textContent=`${ftf(el).toLocaleString()} ft · ${la.toFixed(4)}, ${lo.toFixed(4)}${n?' · GMU '+n.id:''}`;hd.style.display=$('#meas').style.display=='block'?'none':'block'}else hd.style.display='none'}return}const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(Math.abs(dx)+Math.abs(dy)>3)drag.moved=true;V.cx=drag.cx-dx/(K*V.s);V.cy=drag.cy+dy/V.s;const now=performance.now();drag.tr.push([now,e.clientX,e.clientY]);while(drag.tr.length>2&&now-drag.tr[0][0]>100)drag.tr.shift();gest()});
+  cv.addEventListener('pointerup',e=>{const r=cv.getBoundingClientRect();if(drag&&drag.moved){fling(drag,e);drag=null;return}
+    if(drag&&!drag.moved&&!PIN&&!DRAW&&!MEAS&&e.pointerType!='mouse'){const now=performance.now(),x=e.clientX-r.left,y=e.clientY-r.top;if(LASTTAP&&now-LASTTAP.t<320&&Math.hypot(LASTTAP.x-x,LASTTAP.y-y)<36){LASTTAP=null;$('#pick').style.display='none';SPOT=null;zoom(2,x,y);drag=null;return}LASTTAP={t:now,x,y}}
+    if(drag&&!drag.moved&&PIN){const W=cv.clientWidth,H=cv.clientHeight;const w={id:Date.now(),n:'Pin '+(WP.length+1),lo:(e.clientX-r.left-W/2)/(K*V.s)+V.cx,la:V.cy-(e.clientY-r.top-H/2)/V.s,u:V.id};if(!needEdit())return;WP.push(w);saveWP();drawUnit();legendFor();showWp(w.id,true);drag=null;return}
     if(drag&&!drag.moved&&DRAW){const W=cv.clientWidth,H=cv.clientHeight;DRAW.p.push([(e.clientX-r.left-W/2)/(K*V.s)+V.cx,V.cy-(e.clientY-r.top-H/2)/V.s]);drawBar();drawUnit();drag=null;return}
     if(drag&&!drag.moved&&MEAS){const W=cv.clientWidth,H=cv.clientHeight;MPTS.push([(e.clientX-r.left-W/2)/(K*V.s)+V.cx,V.cy-(e.clientY-r.top-H/2)/V.s]);updMeas();drawUnit();drag=null;return}
     if(drag&&!drag.moved){const x=e.clientX-r.left,y=e.clientY-r.top;let b=null,bd=196;for(const h of hits){const d=(h.x-x)**2+(h.y-y)**2;if(d<bd){bd=d;b=h}}if(!b&&LHITS.length){const W=cv.clientWidth,H=cv.clientHeight,X=l=>(l-V.cx)*K*V.s+W/2,Y=a=>(V.cy-a)*V.s+H/2;let bl=null,bd2=64;for(const ln of LHITS){for(let i=1;i<ln.p.length;i++){const ax=X(ln.p[i-1][0]),ay=Y(ln.p[i-1][1]),bx=X(ln.p[i][0]),by=Y(ln.p[i][1]),dx=bx-ax,dy=by-ay,L=dx*dx+dy*dy||1,t=Math.max(0,Math.min(1,((x-ax)*dx+(y-ay)*dy)/L)),d=(ax+t*dx-x)**2+(ay+t*dy-y)**2;if(d<bd2){bd2=d;bl=ln}}}if(bl)b={txt:roadTxt(bl),ln:bl}}const pk=$('#pick');if(b&&b.wp){showWp(b.wp);SPOT=null;drawUnit()}else if(b&&b.ln){SPOT=null;openProfile(b.ln)}else if(b){pk.textContent=b.txt;pk.style.display='block';SPOT=null;drawUnit()}else{pk.style.display='none';const W=cv.clientWidth,H=cv.clientHeight,lo=(x-W/2)/(K*V.s)+V.cx,la=V.cy-(y-H/2)/V.s;const n=GLIST.find(g=>lo>=g.bb[0]&&lo<=g.bb[2]&&la>=g.bb[1]&&la<=g.bb[3]&&inPoly(lo,la,g.rings));if(n&&n.id!=V.id&&!DRAW)location.hash='gmu-'+n.id;else if(n&&shapeTap(lo,la,x,y)){}else if(n){showSpot(lo,la);refineSpot(lo,la);$('#spLog').onclick=()=>logForm($('#spLogF'),lo,la);drawUnit()}else if(SPOT){SPOT=null;drawUnit()}}}drag=null});
+  cv.addEventListener('dblclick',e=>{e.preventDefault();const r=cv.getBoundingClientRect();$('#pick').style.display='none';SPOT=null;zoom(e.shiftKey?.5:2,e.clientX-r.left,e.clientY-r.top)});
   xInit();
   const ro=new ResizeObserver(()=>{if($('#unit').classList.contains('on'))drawUnit()});ro.observe(cv);
 }
@@ -2348,6 +2352,29 @@ function labelBlocks(c,X,Y,W,H){const B=[];c.font='600 12px Barlow';
 function wyDates(c){const d=(D.cdesc&&D.cdesc[c[0]])||'';const M={Jan:1,Feb:2,Mar:3,Apr:4,May:5,Jun:6,Jul:7,Aug:8,Sep:9,Oct:10,Nov:11,Dec:12};
   const re=c[4]=='A'?/archery (\w{3}) (\d{1,2}) – (\w{3}) (\d{1,2})/:/(?:^|[:,] )(?!archery)(\w{3}) (\d{1,2}) – (\w{3}) (\d{1,2})/;const m=d.match(re);if(!m||!M[m[1]]||!M[m[3]])return null;
   const f=(mo,dd,base)=>{const y=2027+(M[mo]<base?1:0);return `${y}-${String(M[mo]).padStart(2,'0')}-${String(+dd).padStart(2,'0')}`};const b=M[m[1]];return [f(m[1],m[2],b),f(m[3],m[4],b)]}
+
+/* smooth map motion: during gestures and animations the last full render is slid and scaled (cheap), and the map is
+   fully redrawn when motion pauses; flicks coast with momentum; zoom steps animate. */
+let SNAP=null,SNAPV=null,GT=0,LASTFULL=0,ANIM=0,LASTTAP=null;
+function snapTake(){const cv=$('#cv');if(!cv||!cv.width)return;if(!SNAP)SNAP=document.createElement('canvas');if(SNAP.width!=cv.width||SNAP.height!=cv.height){SNAP.width=cv.width;SNAP.height=cv.height}
+  const g=SNAP.getContext('2d');g.clearRect(0,0,SNAP.width,SNAP.height);g.drawImage(cv,0,0);SNAPV={cx:V.cx,cy:V.cy,s:V.s,W:cv.clientWidth,H:cv.clientHeight,id:V.id};LASTFULL=performance.now()}
+function fastDraw(){const cv=$('#cv'),W=cv.clientWidth,H=cv.clientHeight;if(!SNAPV||SNAPV.W!=W||SNAPV.H!=H||SNAPV.id!=V.id){drawUnit();return}
+  const dpr=cv.width/W,c=cv.getContext('2d'),f=V.s/SNAPV.s,ox=W/2-f*W/2+(SNAPV.cx-V.cx)*K*V.s,oy=H/2-f*H/2+(V.cy-SNAPV.cy)*V.s;
+  c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,cv.width,cv.height);c.imageSmoothingEnabled=true;c.drawImage(SNAP,ox*dpr,oy*dpr,W*f*dpr,H*f*dpr)}
+let GRAF=0;
+function gest(){if(GRAF)return;GRAF=requestAnimationFrame(()=>{GRAF=0;const SN=SNAPV,far=SN&&(Math.abs(Math.log(V.s/SN.s))>.9||Math.abs(V.cx-SN.cx)*K*V.s>SN.W*.6||Math.abs(V.cy-SN.cy)*V.s>SN.H*.6);
+  if(far||performance.now()-LASTFULL>450)drawUnit();else fastDraw()});clearTimeout(GT);GT=setTimeout(()=>{if(!ANIM)drawUnit()},140)}
+function gestEnd(){clearTimeout(GT);GT=setTimeout(()=>{if(!ANIM)drawUnit()},60)}
+function animStop(){if(ANIM){cancelAnimationFrame(ANIM);ANIM=0;gestEnd()}}
+function zoomAnim(f,mx,my,ms){animStop();const cv=$('#cv'),W=cv.clientWidth,H=cv.clientHeight,lx=(mx-W/2)/(K*V.s)+V.cx,ly=V.cy-(my-H/2)/V.s,s0=V.s,s1=Math.max(20,Math.min(100000,V.s*f)),t0=performance.now();
+  const set=s=>{V.s=s;V.cx=lx-(mx-W/2)/(K*V.s);V.cy=ly+(my-H/2)/V.s};
+  if(!ms||matchMedia('(prefers-reduced-motion: reduce)').matches){set(s1);drawUnit();return}
+  const step=now=>{const t=Math.min(1,(now-t0)/ms),e=1-Math.pow(1-t,3);set(s0*Math.pow(s1/s0,e));if(t<1){fastDraw();ANIM=requestAnimationFrame(step)}else{ANIM=0;drawUnit()}};ANIM=requestAnimationFrame(step)}
+function fling(drag,e){const tr=drag.tr;if(!tr||tr.length<2){gestEnd();return}const a=tr[0],b=tr[tr.length-1],dt=b[0]-a[0];
+  if(dt<=0||performance.now()-b[0]>80||matchMedia('(prefers-reduced-motion: reduce)').matches){gestEnd();return}
+  let vx=(b[1]-a[1])/dt,vy=(b[2]-a[2])/dt;if(Math.hypot(vx,vy)<.25){gestEnd();return}   // px per ms
+  let last=performance.now();const step=now=>{const d=Math.min(40,now-last);last=now;V.cx-=vx*d/(K*V.s);V.cy+=vy*d/V.s;const k=Math.pow(.994,d);vx*=k;vy*=k;
+    if(Math.hypot(vx,vy)>.03){gest();ANIM=requestAnimationFrame(step)}else{ANIM=0;drawUnit()}};ANIM=requestAnimationFrame(step)}
 
 init().catch(e=>{$('#rank').innerHTML='<li>Could not load the map data.</li>';console.error(e)});
 }
