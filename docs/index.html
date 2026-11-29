@@ -654,7 +654,7 @@ function drawUnit(){const cv=$('#cv');const dpr=window.devicePixelRatio||1;const
   for(const n of GLIST){if(n.bb[2]<l0||n.bb[0]>l1||n.bb[3]<a0||n.bb[1]>a1)continue;c.beginPath();ringPath(c,n.rings,X,Y);c.stroke();if(n.id!=g.id&&LYR.lab){c.fillStyle='#333';c.fillText(n.id,X(n.c[0]),Y(n.c[1]))}}
   c.lineWidth=3.5;c.strokeStyle='#f2620f';for(const u of HU){c.beginPath();ringPath(c,G[u].rings,X,Y);c.stroke()}if(HU.length>1){c.font='700 15px Barlow';c.textAlign='center';for(const u of HU){const q=G[u];if(q.c[0]<l0||q.c[0]>l1||q.c[1]<a0||q.c[1]>a1)continue;c.strokeStyle='rgba(255,255,255,.9)';c.lineWidth=4;c.strokeText('GMU '+u,X(q.c[0]),Y(q.c[1]));c.fillStyle='#b4400a';c.fillText('GMU '+u,X(q.c[0]),Y(q.c[1]))}c.lineWidth=3.5}
   hits=[];LHITS=[];{const mn=V.s>=RD_MINOR,pw=(l1-l0)*.6,ph=(a1-a0)*.6,pb=[l0-pw,a0-ph,l1+pw,a1+ph];if(LYR.rd&&cellsFor(pb,mn).some(f=>!RDCP[f]))ensureRoads(pb,mn).then(()=>{if($('#unit').classList.contains('on'))drawUnit()})}if(RD&&cellsFor([l0,a0,l1,a1]).some(f=>!RDCP[f]))ensureRoads([l0,a0,l1,a1]).then(()=>{if($('#unit').classList.contains('on'))drawUnit()});
-  if(LYR.rd&&RD){c.lineCap='round';c.lineJoin='round';const lod=rdLod(),vis=RD.filter(ln=>lod[ln.c]&&!(ln.bb[2]<l0||ln.bb[0]>l1||ln.bb[3]<a0||ln.bb[1]>a1)).sort((a,b)=>RDZ[a.c]-RDZ[b.c]);const fz=Math.min(2.6,Math.max(1,1+.5*Math.log2(V.s/5000)));
+  if(LYR.rd&&RD){c.lineCap='round';c.lineJoin='round';const lod=rdLod(),vis=rdView(l0,l1,a0,a1,lod);const fz=Math.min(2.6,Math.max(1,1+.5*Math.log2(V.s/5000)));
     for(const pass of [0,1])for(const ln of vis){const st=RST[ln.c],w=st[1]*(ln.c>=7&&ln.c<=9?fz:1);c.beginPath();ln.p.forEach((pt,i)=>i?c.lineTo(X(pt[0]),Y(pt[1])):c.moveTo(X(pt[0]),Y(pt[1])));
       if(!pass){c.setLineDash([]);c.strokeStyle=ln.c==7||ln.c==8?'rgba(150,80,10,.55)':'rgba(255,255,255,.7)';c.lineWidth=w+(ln.c==7||ln.c==8?1.6:1.4);c.stroke()}else{c.setLineDash(st[2]);c.strokeStyle=st[0];c.lineWidth=w;c.stroke();LHITS.push(ln)}}c.setLineDash([]);try{roadLabels(c,X,Y,vis,W,H)}catch(e){console.warn(e)}}
   if(LYR.mig&&EX){c.strokeStyle='#1565c0';c.lineWidth=2;c.setLineDash([10,5]);for(const ln of EX.mig){if(ln.bb[2]<l0||ln.bb[0]>l1||ln.bb[3]<a0||ln.bb[1]>a1)continue;c.beginPath();ln.p.forEach((pt,i)=>i?c.lineTo(X(pt[0]),Y(pt[1])):c.moveTo(X(pt[0]),Y(pt[1])));c.stroke()}c.setLineDash([])}
@@ -812,7 +812,7 @@ function fsLegInit(w){if(document.getElementById('fsLeg'))return;const d=documen
 function fsLegSync(){const c=document.getElementById('fsLegC'),k=document.getElementById('klegend');if(c&&k)c.innerHTML=k.innerHTML}
 function cellsFor(bb,minor){const out=[];for(let cx=Math.floor(bb[0]);cx<=Math.floor(bb[2]);cx++)for(let cy=Math.floor(bb[1]);cy<=Math.floor(bb[3]);cy++){for(const sx of minor?['','m']:['']){const f='roads/r'+(-cx)+'_'+cy+sx+'.json';if(AV[(window.SDIR||'')+f])out.push(f)}}return out}
 function ensureRoads(bb,minor){const cs=cellsFor(bb,minor);for(const f of cs)if(!RDCP[f])RDCP[f]=fetch(A(f)).then(r=>{if(!r.ok)throw new Error(f+' '+r.status);return r.json()}).then(r=>{const q=r.q||1e4,info=r.info;if(!RD)RD=[];
-    for(const l of r.ln.split('\n')){const t=l.split(' ');const h=t[0].split(',').map(Number);if(RDIDS.has(h[0]))continue;RDIDS.add(h[0]);let x=h[3],y=h[4];const p=[[GX0+x/q,GY0-y/q]];for(let k=1;k<t.length;k++){const j=t[k].indexOf(',');x+=+t[k].slice(0,j);y+=+t[k].slice(j+1);p.push([GX0+x/q,GY0-y/q])}RD.push({c:h[1],i:info[h[2]],p,bb:bbOf(p)})}}).catch(e=>{delete RDCP[f];console.warn(e)});
+    for(const l of r.ln.split('\n')){const t=l.split(' ');const h=t[0].split(',').map(Number);if(RDIDS.has(h[0]))continue;RDIDS.add(h[0]);let x=h[3],y=h[4];const p=[[GX0+x/q,GY0-y/q]];for(let k=1;k<t.length;k++){const j=t[k].indexOf(',');x+=+t[k].slice(0,j);y+=+t[k].slice(j+1);p.push([GX0+x/q,GY0-y/q])}const ln={c:h[1],i:info[h[2]],p,bb:bbOf(p)};RD.push(ln);rdIdx(ln)}}).catch(e=>{delete RDCP[f];console.warn(e)});
   return Promise.all(cs.map(f=>RDCP[f]))}
 function loadExtras(){if(EXP)return EXP;loadElev();loadCPWP();
   EXP=Promise.all([
@@ -2136,7 +2136,7 @@ function goTo(lo,la,label,zs){const u=GLIST.find(g=>lo>=g.bb[0]&&lo<=g.bb[2]&&la
   if(u.id==V.id&&$('#unit').classList.contains('on'))here();else{GOTO={lo,la,s,label};location.hash='gmu-'+u.id}}
 function goToPending(){if(!GOTO)return false;const g=GOTO;GOTO=null;V.cx=g.lo;V.cy=g.la;V.s=g.s;setTimeout(()=>{showSpot(g.lo,g.la);if(g.label)$('#pick').insertAdjacentHTML('afterbegin','<b>'+esc(g.label)+'</b><br>');drawUnit()},60);return true}
 function srchLocal(q){q=q.trim().toLowerCase();if(q.length<2)return [];const out=[];const add=(n,sub,lo,la,s)=>{const i=n.toLowerCase().indexOf(q);if(i<0)return;out.push({n,sub,lo,la,s:(i==0?0:1)+n.length/100+(s||0)})};
-  const um=q.match(/^(?:gmu|hd|unit|district)?\s*#?\s*(\d{1,3})$/);if(um&&G[+um[1]]){const g=G[+um[1]];out.push({n:UW+' '+um[1],sub:'Open this unit',unit:+um[1],s:-1})}
+  const um=q.match(/^(?:gmu|hd|unit|district)?\s*#?\s*(\d{1,3})$/);if(um&&G[+um[1]])out.push({n:UW+' '+um[1],sub:'Open this unit',unit:+um[1],s:-1});else if(um&&/^(gmu|hd|unit|district)/.test(q))out.push({n:'No '+UW+' '+um[1]+' in '+STATES[STK].name,sub:'Not an elk '+(MTS?'hunting district':'GMU')+' in this state’s data',s:-2,none:1})
   if(EX){for(const t of EX.towns||[])add(t[0],'Town',t[1],t[2]);for(const t of EX.th2||[])add(t[0],'Trailhead'+(t[1]?' · '+t[1]:''),t[2],t[3],.2);for(const t of EX.camp||[])add(t[0],t[1]||'Campground',t[2],t[3],.3)}
   for(const p of PTS)if(p&&p.n&&p.lng!=null)add(p.n,p.t=='T'?'Trailhead':p.t=='C'?'Campground':'Place',p.lng,p.lat,.25);
   for(const w of WP)add(w.n,'Your waypoint',w.lo,w.la,-.5);
@@ -2148,7 +2148,7 @@ function srchInit(){const btn=$('#srchBtn'),pan=$('#srch'),inp=$('#srchQ'),res=$
   btn.onclick=e=>{e.stopPropagation();const o=pan.hidden;if(o){pan.style.top=(btn.offsetTop+btn.offsetHeight+14)+'px';$('#lyr').hidden=true}pan.hidden=!o;btn.setAttribute('aria-expanded',o);if(o){inp.focus();inp.select()}};
   document.addEventListener('pointerdown',e=>{if(pan.hidden||pan.contains(e.target)||btn.contains(e.target))return;close()});
   const row=(r,i)=>`<button class="srR" data-i="${i}"><b>${esc(r.n)}</b><span class="note">${esc(r.sub||'')}</span></button>`;let R=[];
-  const show=(list,extra)=>{R=list;res.innerHTML=(list.length?list.map(row).join(''):'')+(extra||'');res.querySelectorAll('.srR').forEach(b=>b.onclick=()=>{const r=R[+b.dataset.i];close();if(r.unit){location.hash='gmu-'+r.unit;return}goTo(r.lo,r.la,r.n,r.z)})};
+  const show=(list,extra)=>{R=list;res.innerHTML=(list.length?list.map(row).join(''):'')+(extra||'');res.querySelectorAll('.srR').forEach(b=>b.onclick=()=>{const r=R[+b.dataset.i];if(r.none)return;close();if(r.unit){location.hash='gmu-'+r.unit;return}goTo(r.lo,r.la,r.n,r.z)})};
   const local=()=>{const q=inp.value;const c=parseCoord(q);if(c){show([{n:c[0].toFixed(5)+', '+c[1].toFixed(5),sub:'Go to these coordinates',lo:c[1],la:c[0],z:9000}]);return}
     const L=srchLocal(q);show(L,q.trim().length>=3?`<p class="note" style="margin:6px 2px">${navigator.onLine===false?'Offline: showing towns, trailheads, campgrounds, units, waypoints and loaded roads.':'Press <b>Search</b> on the keyboard (Enter) to also search peaks, lakes, creeks and other places online.'}</p>`:'<p class="note" style="margin:6px 2px">Try a town, trailhead, peak, unit number, or coordinates like 45.25, -111.75 or 12T VR 123 456.</p>')};
   inp.oninput=local;
@@ -2293,6 +2293,12 @@ function roadLabels(c,X,Y,vis,W,H){const boxes=[],hit=b=>boxes.some(q=>b[0]<q[2]
         const ca=Math.abs(Math.cos(ang)),sa=Math.abs(Math.sin(ang)),hw=(tw*ca+12*sa)/2,hh=(tw*sa+12*ca)/2,b=[x-hw,y-hh,x+hw,y+hh];if(hit(b))continue;boxes.push(b);last.push([x,y]);
         c.save();c.translate(x,y);c.rotate(ang);c.textAlign='center';c.lineWidth=3.2;c.strokeStyle='rgba(255,255,255,.92)';c.strokeText(k.nm,0,4);c.fillStyle=ln.c==9?'#4e3a28':'#5a1f1f';c.fillText(k.nm,0,4);c.restore()}}
     seen.set(k.nm,last)}}
+
+const RDG=new Map(),RGS=.25;let RDF=0;
+function rdIdx(ln){const x0=Math.floor(ln.bb[0]/RGS),x1=Math.floor(ln.bb[2]/RGS),y0=Math.floor(ln.bb[1]/RGS),y1=Math.floor(ln.bb[3]/RGS);for(let x=x0;x<=x1;x++)for(let y=y0;y<=y1;y++){const k=x*100000+y;let a=RDG.get(k);if(!a)RDG.set(k,a=[]);a.push(ln)}}
+function rdView(l0,l1,a0,a1,lod){const st=++RDF,B=RDZ.map(()=>[]),x0=Math.floor(l0/RGS),x1=Math.floor(l1/RGS),y0=Math.floor(a0/RGS),y1=Math.floor(a1/RGS);
+  for(let x=x0;x<=x1;x++)for(let y=y0;y<=y1;y++){const a=RDG.get(x*100000+y);if(!a)continue;for(const ln of a){if(ln._f===st)continue;ln._f=st;if(!lod[ln.c]||ln.bb[2]<l0||ln.bb[0]>l1||ln.bb[3]<a0||ln.bb[1]>a1)continue;B[RDZ[ln.c]].push(ln)}}
+  return B.flat()}
 
 init().catch(e=>{$('#rank').innerHTML='<li>Could not load the map data.</li>';console.error(e)});
 }
