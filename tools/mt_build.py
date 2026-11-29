@@ -433,6 +433,66 @@ def codes():
     print('codes',len(codes),collections.Counter(c[5]+c[4]+c[1] for c in codes),'hp',len(hp))
 
 
+
+# ---------------------------------------------------------------- de-duplicate overlapping sources
+def _dp(a,tol=3/111320,K=.69):
+    a=np.asarray(a);n=len(a)
+    if n<3:return a
+    keep=np.zeros(n,bool);keep[0]=keep[-1]=True;st=[(0,n-1)]
+    while st:
+        i,j=st.pop()
+        if j<=i+1:continue
+        P=a[i+1:j];A=a[i];B=a[j];dx,dy=(B[0]-A[0])*K,B[1]-A[1];L=np.hypot(dx,dy)
+        d=np.abs(dy*(P[:,0]-A[0])*K-dx*(P[:,1]-A[1]))/L if L>0 else np.hypot((P[:,0]-A[0])*K,P[:,1]-A[1])
+        k=int(d.argmax())
+        if d[k]>tol:keep[i+1+k]=True;st+=[(i,i+1+k),(i+1+k,j)]
+    return a[keep]
+def dedupe(lines,R=1e-4,RAD=2,MINRUN=5,TS=0.5):
+    """lines: [(c,info,pts,priority)] in draw order. Walk sources by priority (0 best); a lower-priority line keeps only
+    stretches farther than ~RAD*R degrees (~15-20 m) from anything already kept. Done per TS-degree tile on a bool grid."""
+    import math
+    from shapely.geometry import LineString,box
+    N=round(TS/R);tiles=collections.defaultdict(list)
+    for idx,(c,info,p,pr) in enumerate(lines):
+        mn=p.min(0);mx=p.max(0)
+        for tx in range(math.floor(mn[0]/TS),math.floor(mx[0]/TS)+1):
+            for ty in range(math.floor(mn[1]/TS),math.floor(mx[1]/TS)+1):tiles[(tx,ty)].append(idx)
+    off=[(dy,dx) for dy in range(-RAD,RAD+1) for dx in range(-RAD,RAD+1) if dx*dx+dy*dy<=RAD*RAD+1]
+    out=[];drop=keep=0
+    def samples(pts):
+        a=np.array(pts);d=np.hypot(np.diff(a[:,0])*.69,np.diff(a[:,1]));L=d.sum()
+        if L==0:return a[:1]
+        n=max(2,int(L/(R*0.7))+1);t=np.r_[0,np.cumsum(d)]/L;u=np.linspace(0,1,n)
+        return np.c_[np.interp(u,t,a[:,0]),np.interp(u,t,a[:,1])]
+    for (tx,ty),ids in tiles.items():
+        x0,y0=tx*TS,ty*TS;M=np.zeros((N+2*RAD+2,N+2*RAD+2),bool);rect=(x0,y0,x0+TS,y0+TS)
+        for idx in sorted(ids,key=lambda k:(lines[k][3],k)):
+            c,info,p,pr=lines[idx]
+            g=LineString(p).intersection(box(*rect))
+            parts=[g] if g.geom_type=='LineString' else [h for h in getattr(g,'geoms',[]) if h.geom_type=='LineString']
+            for part in parts:
+                if part.is_empty or len(part.coords)<2:continue
+                S=samples(list(part.coords));col=((S[:,0]-x0)/R).astype(int)+RAD;row=((S[:,1]-y0)/R).astype(int)+RAD
+                col=np.clip(col,0,M.shape[1]-1);row=np.clip(row,0,M.shape[0]-1)
+                cov=M[row,col] if pr>0 else np.zeros(len(S),bool)
+                if cov.all():drop+=1;continue
+                if not cov.any():runs=[(0,len(S))]
+                else:
+                    runs=[];st=None
+                    for k,v in enumerate(cov):
+                        if not v and st is None:st=k
+                        if v and st is not None:runs.append((st,k));st=None
+                    if st is not None:runs.append((st,len(S)))
+                    runs=[(a,b) for a,b in runs if b-a>=MINRUN]
+                for a,b in runs:
+                    seg=S[max(0,a-RAD-2):min(len(S),b+RAD+2)] if cov.any() else np.array(part.coords)
+                    if pr>0 and cov.any():seg=np.array(_dp(seg))
+                    out.append((idx,c,info,seg.astype(np.float32)));keep+=1
+                    r2=row[a:b];c2=col[a:b]
+                    for dy,dx in off:M[np.clip(r2+dy,0,M.shape[0]-1),np.clip(c2+dx,0,M.shape[1]-1)]=True
+    out.sort(key=lambda t:t[0]);print('dedupe kept',keep,'dropped',drop,flush=True)
+    return [(c,info,p.astype(np.float64)) for _,c,info,p in out]
+
 # ---------------------------------------------------------------- roads and trails -> 1-degree cells
 def roads():
     def openon(v,dates,md=(10,25)):
@@ -460,6 +520,10 @@ def roads():
                 seen.add(k);yield f
     # bottom layer: other public roads and 4WD tracks (USGS National Transportation Dataset, from Census/USFS/BLM)
     # Montana DNRC statewide roads (State Library framework + Census + DNRC forest roads + USFS gap roads)
+    OSMF='/home/claude/data/osm/osm_mt.json';OSM=json.load(open(OSMF)) if os.path.exists(OSMF) else []
+    for c,info,p in OSM:
+        if c in (5,10):lines.append((c,info,p,8))
+    PRI=6
     src='dnrc' if glob.glob(TD+'dnrc_*') else 'tnmlocal'
     for f in tl(src):
         a=f['properties']
@@ -469,23 +533,28 @@ def roads():
             nm=(a.get('RoadName') or '').strip().title() or 'Road'
             closed='Closed to Motorized' in sym or 'Closed to Motorized' in st
             sys_=(a.get('System') or '').strip().lower();note=('closed to motor vehicles' if closed else 'open status not published; check land ownership and the travel map')+(f'; {sys_}' if sys_ else '')
-            for p in paths(f['geometry']):lines.append((5 if closed else 10,f"{nm}||||{note}",p))
+            for p in paths(f['geometry']):lines.append((5 if closed else 10,f"{nm}||||{note}",p,PRI))
         else:
-            for p in paths(f['geometry']):lines.append((10,"Local road||||open status not published; check land ownership and the travel map",p))
+            for p in paths(f['geometry']):lines.append((10,"Local road||||open status not published; check land ownership and the travel map",p,PRI))
+    PRI=7
     for f in tl('tnm4wd'):
-        for p in paths(f['geometry']):lines.append((10,"4WD road||||open status not published; check land ownership and the travel map",p))
+        for p in paths(f['geometry']):lines.append((10,"4WD road||||open status not published; check land ownership and the travel map",p,PRI))
     # every National Forest road (USFS RoadBasic), drawn under the MVUM so MVUM rules win where they exist
+    PRI=4
     for name,cl in (('fsroad',10),('fsroadc',5)):
         for f in tl(name):
             a=f['properties'];rid=(a.get('id') or '').strip();nm=(a.get('name') or '').strip()
             lab=(f"FSR {rid}"+(f" {nm.title()}" if nm and nm.upper()!=rid.upper() else '')).strip()
             note='closed to motor vehicles' if cl==5 else 'Forest road; check this forest’s MVUM for vehicle rules'
-            for p in paths(f['geometry']):lines.append((cl,f"{lab}||||{note}",p))
+            for p in paths(f['geometry']):lines.append((cl,f"{lab}||||{note}",p,PRI))
     TPOS=len(lines)
+    PRI_MARK=[('dnrc_fs_end',len(lines))]
     for fn,c in (('tcty.geojson',9),('tsec.geojson',8),('tprim.geojson',7)):
+        PRI=3 if c==9 else 2
         for f in gj(fn):
             nm=(f['properties'].get('NAME') or '').strip() or ('County road' if c==9 else 'Highway')
-            for p in paths(f['geometry']):lines.append((c,f"{nm}||||",p))
+            for p in paths(f['geometry']):lines.append((c,f"{nm}||||",p,PRI))
+    PRI=0
     for L in ('1','2'):
         for f in gj(f'mvum{L}.geojson'):
             a=f['properties'];g=a.get
@@ -500,8 +569,8 @@ def roads():
             nm=(a.get('name') or '').strip();rid=(a.get('id') or '').strip()
             lab=(f"{'FSR' if L=='1' else 'Trail'} {rid}"+(f" {nm.title()}" if nm and nm.upper()!=rid.upper() else '')).strip()
             info=lab+'|'+(hld if L=='1' else '')+'|'+(sxd if sx or L=='2' else '')+'|'+(g('atv_datesopen') or '')+'|'
-            for p in paths(f['geometry']):lines.append((c,info,p))
-    cnt=collections.Counter()
+            for p in paths(f['geometry']):lines.append((c,info,p,PRI))
+    PRI=1;cnt=collections.Counter()
     for i in range(6):
         if not os.path.exists(D+f'gtlf{i}.geojson'):continue
         for f in gj(f'gtlf{i}.geojson'):
@@ -513,16 +582,17 @@ def roads():
             elif m=='MTC_ATV_SHARED':c=3
             elif m=='MTC_SHARED':c=4
             elif m in('NON_MOTO_SHARED','EQU_HIK_ONLY','HIK_ONLY','BIKE_HIK_ONLY'):c=6
+            elif i==0:c=1
             elif i in (4,5):c=6
             else:c=10
             nm=(a.get('ROUTE_PRMRY_NM') or '').strip()
             lab=('BLM '+(nm.title() if nm and nm.upper() not in('UNKNOWN','N/A') else 'route')).strip()
             note='seasonal limits; check the BLM travel map' if (a.get('PLAN_SEASON_RSTRCT_CODE') or '')=='YES' else ''
             cnt[c]+=1
-            for p in paths(f['geometry']):lines.append((c,f"{lab}||||{note}",p))
+            for p in paths(f['geometry']):lines.append((c,f"{lab}||||{note}",p,PRI))
     print('blm',cnt)
     yes=lambda v:str(v or '').strip().upper() in ('Y','YES','TRUE','1')
-    tlines=[]
+    tlines=[];PRI=5
     nt=collections.Counter()
     for f in tl('tnmtrail2'):
         a=f['properties']
@@ -531,7 +601,8 @@ def roads():
         nm=(a.get('name') or '').strip().title();no=(a.get('trailnumber') or '').strip();org=a.get('sourceoriginator') or ''
         note={6:'foot and horse (motor use per the agency travel map)'}.get(c,'')+('; '+org if org else '')
         nt[c]+=1
-        for p in paths(f['geometry']):tlines.append((c,f"Trail {no} {nm}".strip()+f"||||{note}",p))
+        for p in paths(f['geometry']):tlines.append((c,f"Trail {no} {nm}".strip()+f"||||{note}",p,PRI))
+    tlines+=[(c,info,p,5.5) for c,info,p in OSM if c not in (5,10)]
     lines[TPOS:TPOS]=tlines
     print('trails',nt)
     KK=math.cos(math.radians(46.7));TOL=3/111320
@@ -548,12 +619,15 @@ def roads():
     from shapely.geometry import shape as _sh,LineString as _LS
     from shapely.prepared import prep as _prep
     ST=_prep(_sh(gj('state.geojson')[0]['geometry']).buffer(.04))
+    for k in range(len(lines)):
+        c,info,p,pr=lines[k];a=np.asarray(p,dtype=np.float64)[:,:2]
+        a=a[(a[:,0]>=X0)&(a[:,0]<=X0+W)&(a[:,1]>=Y0-H)&(a[:,1]<=Y0)]
+        lines[k]=(c,info,a,pr) if len(a)>=2 and not (c==10 and not ST.intersects(_LS(a))) else None
+    lines=[l for l in lines if l is not None];import gc;gc.collect()
+    lines=dedupe(lines)
     tab={};enc=[]
     for c,info,p in lines:
-        p=[q for q in p if X0<=q[0]<=X0+W and Y0-H<=q[1]<=Y0]
-        if len(p)<2:continue
-        if c in (10,) and not ST.intersects(_LS(p)):continue
-        p=dp(p);i=tab.setdefault(info,len(tab))
+        p=_dp(np.asarray(p,dtype=np.float64)).tolist();i=tab.setdefault(info,len(tab))
         x0=round((p[0][0]-X0)*1e5);y0=round((Y0-p[0][1])*1e5);s=[f"{c},{i},{x0},{y0}"];px,py=x0,y0
         for x,y in p[1:]:
             X=round((x-X0)*1e5);Y=round((Y0-y)*1e5)
