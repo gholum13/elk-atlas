@@ -2187,7 +2187,7 @@ function expBal(items,ids,campOnly){const bal={};ids.forEach(k=>bal[k]=0);let to
   return {bal,tot}}
 function settle(bal){const cr=Object.entries(bal).filter(([,v])=>v>.005).map(([k,v])=>[k,v]).sort((a,b)=>b[1]-a[1]),db=Object.entries(bal).filter(([,v])=>v<-.005).map(([k,v])=>[k,-v]).sort((a,b)=>b[1]-a[1]);const tx=[];
   let i=0,j=0;while(i<db.length&&j<cr.length){const a=Math.min(db[i][1],cr[j][1]);tx.push([db[i][0],cr[j][0],a]);db[i][1]-=a;cr[j][1]-=a;if(db[i][1]<.005)i++;if(cr[j][1]<.005)j++}return tx}
-let XCALC='even';
+let XCALC='even',XDRAFT={};
 const money2=v=>'$'+(Math.round(v*100)/100).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2});
 function renderExpCamp(B){const ppl=people(),items=allIt(),mine=myId(),ids=ppl.map(p=>p[0]),T=treasId(),tr=isTreas();
   let mg=false;try{mg=canManage()}catch(e){}
@@ -2212,20 +2212,24 @@ function renderExpCamp(B){const ppl=people(),items=allIt(),mine=myId(),ids=ppl.m
    ${XCALC!='custom'?`<div class="note">Who shares it: ${chk('xS')}</div>`:''}
    <div class="hbtn" style="align-items:center"><span id="xPrev" class="note"></span><button class="btn pri" id="xAdd">${tr?'Add':'Suggest'}</button></div></div>
   ${tr&&grpOn()?`<div class="lcard"><b>Record a payment</b><div class="hbtn" style="margin:6px 0 0;align-items:flex-end"><label class="grp"><span>From</span>${selP('id','xPf','',ppl)}</label><label class="grp"><span>To</span>${selP('id','xPt',T||mine,ppl)}</label><label class="grp"><span>Amount, $</span><input id="xPa" type="number" min="0" step="0.01" style="${INP};width:110px"></label><button class="btn" id="xPay">Record</button></div></div>`:''}`;
+  /* keep what's been typed (name, payer, amounts, who shares) when the calculator changes or the list re-renders */
+  const keep=()=>{const v={...XDRAFT};B.querySelectorAll('.lcard input,.lcard select').forEach(x=>{if(x.id)v[x.id]=x.value;else if(x.classList.contains('xC'))v['xC:'+x.dataset.k]=x.value});v.__sh=[...B.querySelectorAll('.xS')].filter(x=>!x.checked).map(x=>x.value);XDRAFT=v};
+  for(const [k,v] of Object.entries(XDRAFT)){if(k=='__sh'){B.querySelectorAll('.xS').forEach(x=>{if(v.includes(x.value))x.checked=false});continue}const el=k.startsWith('xC:')?B.querySelector(`.xC[data-k="${CSS.escape(k.slice(3))}"]`):B.querySelector('#'+CSS.escape(k));if(el&&v!=null&&v!=='')el.value=v}
+  B.querySelectorAll('.lcard input,.lcard select').forEach(x=>{x.addEventListener('input',keep);x.addEventListener('change',keep)});
   const sharing=()=>[...B.querySelectorAll('.xS:checked')].map(x=>x.value);
   const calc=()=>{const n=sharing().length,v=id=>+(($(id)||{}).value)||0;if(XCALC=='custom'){const sh={};B.querySelectorAll('.xC').forEach(x=>{const a=+x.value||0;if(a>0)sh[x.dataset.k]=Math.round(a*100)/100});const t=Object.values(sh).reduce((a,b)=>a+b,0);return {amt:t,shares:sh}}
     const t=XCALC=='even'?v('#xT'):XCALC=='each'?v('#xE')*n:XCALC=='night'?v('#xR')*v('#xN'):XCALC=='fuel'?(v('#xMpg')?v('#xMi')/v('#xMpg')*v('#xGal'):0):0;return {amt:Math.round(t*100)/100,split:sharing()}};
   const prev=()=>{const c=calc(),n=c.shares?Object.keys(c.shares).length:c.split.length;$('#xPrev').textContent=c.amt?`${money2(c.amt)} total${n?' · '+(c.shares?n+' people':money2(c.amt/n)+' each'):''}`:''};
   B.querySelectorAll('.xcalc input,.xS').forEach(x=>x.oninput=x.onchange=prev);
-  B.querySelectorAll('#xK button').forEach(b=>b.onclick=()=>{XCALC=b.dataset.v;renderExpCamp(B)});
+  B.querySelectorAll('#xK button').forEach(b=>b.onclick=()=>{keep();XCALC=b.dataset.v;renderExpCamp(B)});prev();
   $('#xAdd').onclick=()=>{if(!needEdit())return;const d=$('#xD').value.trim(),c=calc();if(!d||!c.amt){$('#xPrev').textContent='Add what it was and an amount.';return}if(!c.shares&&!c.split.length){$('#xPrev').textContent='Pick who shares it.';return}
-    itAdd({kind:'exp',desc:d,amt:c.amt,paid:$('#xP').value,split:c.shares?[]:(c.split.length==ids.length?[]:c.split),...(c.shares?{shares:c.shares}:{}),calc:XCALC,st:tr?'ok':'sug'})};
+    XDRAFT={};itAdd({kind:'exp',desc:d,amt:c.amt,paid:$('#xP').value,split:c.shares?[]:(c.split.length==ids.length?[]:c.split),...(c.shares?{shares:c.shares}:{}),calc:XCALC,st:tr?'ok':'sug'})};
   const tsel=$('#xTr');if(tsel)tsel.onchange=async()=>{try{await FB.fs.setDoc(FB.fs.doc(FB.db,FB.base+'/meta/hunt'),{treasurer:tsel.value},{merge:true})}catch(e){alert('Couldn’t change the treasurer: '+(e.message||e))}};
   B.querySelectorAll('[data-xok]').forEach(b=>b.onclick=()=>itUpd(b.dataset.xok,{st:'ok',ok:myName()}));
   B.querySelectorAll('[data-xno]').forEach(b=>b.onclick=()=>{if(confirm(tr?'Turn down this suggested expense?':'Withdraw your suggestion?'))itDel(b.dataset.xno)});
   B.querySelectorAll('[data-xdel]').forEach(b=>b.onclick=()=>{if(confirm('Delete this entry?'))itDel(b.dataset.xdel)});
   B.querySelectorAll('[data-paid]').forEach(b=>b.onclick=()=>{const [a,c,v]=b.dataset.paid.split('|');itAdd({kind:'exp',pay:1,desc:'Payment',amt:+v,paid:a,split:[],shares:{[c]:+v},st:'ok'})});
-  const py=$('#xPay');if(py)py.onclick=()=>{const a=$('#xPf').value,c=$('#xPt').value,v=Math.round((+$('#xPa').value||0)*100)/100;if(!a||!c||a==c||!v)return;itAdd({kind:'exp',pay:1,desc:'Payment',amt:v,paid:a,split:[],shares:{[c]:v},st:'ok'})}}
+  const py=$('#xPay');if(py)py.onclick=()=>{const a=$('#xPf').value,c=$('#xPt').value,v=Math.round((+$('#xPa').value||0)*100)/100;if(!a||!c||a==c||!v)return;delete XDRAFT.xPa;delete XDRAFT.xPf;itAdd({kind:'exp',pay:1,desc:'Payment',amt:v,paid:a,split:[],shares:{[c]:v},st:'ok'})}}
 
 /* ---------- logistics dashboard: what's on you ---------- */
 function renderDash(){const B=$('#pDash');if(!B)return;const ppl=people(),items=allIt(),mine=myId(),ids=ppl.map(p=>p[0]);
