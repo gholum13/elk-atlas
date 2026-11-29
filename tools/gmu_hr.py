@@ -2,8 +2,9 @@
 Source: CPWAdminData FeatureServer/6 (download to gmu.geojson). Usage: python3 gmu_hr.py gmu.geojson out.txt TOL_M"""
 import json,sys,math,collections
 src,out,tol_m=sys.argv[1],sys.argv[2],float(sys.argv[3]) if len(sys.argv)>3 else 5
+GX0,GY0,LAT=(float(sys.argv[4]),float(sys.argv[5]),float(sys.argv[6])) if len(sys.argv)>6 else (-109.1,41.05,39)
 fs=json.load(open(src))['features']
-K=math.cos(math.radians(39));TOL=tol_m/111320
+K=math.cos(math.radians(LAT));TOL=tol_m/111320
 def rings(f):
     g=f['geometry'];return g['coordinates'] if g['type']=='Polygon' else [r for p in g['coordinates'] for r in p]
 R={}
@@ -63,7 +64,7 @@ for u in sorted(O):
     for r in O[u]:
         x=y=0;t=[]
         for p in r+[r[0]]:
-            X=round((p[0]+109.1)*Q);Y=round((41.05-p[1])*Q);t.append(f'{X-x},{Y-y}');x,y=X,Y;nv+=1
+            X=round((p[0]-GX0)*Q);Y=round((GY0-p[1])*Q);t.append(f'{X-x},{Y-y}');x,y=X,Y;nv+=1
         parts.append(' '.join(t))
     lines.append(f'{u}:'+'|'.join(parts))
 open(out,'w').write('\n'.join(lines));print('units',len(O),'verts',nv,'bytes',len('\n'.join(lines)))

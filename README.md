@@ -85,3 +85,16 @@ Anyone with the 8-letter group code can read and write that group, so share the 
 
 ## Data sources
 CPW draw recaps, harvest reports, population estimates, GMU boundaries, species activity mapping, managed properties and monthly wolf map; BLM Colorado surface management agency and GTLF routes; USFS motor vehicle use maps, trails, recreation sites and wilderness; USGS 3DEP elevation; NLCD 2021 land cover; NIFC fire perimeters; NRCS SNOTEL; Census TIGER roads; OSRM routing. Always confirm boundaries, access and regulations before hunting.
+
+
+## Montana (added November 2026)
+
+Montana data lives in `docs/states/mt/` and is built by `tools/mt_build.py` (stages: `land gmu elk elev veg terr msp roads pois fires snow codes ux`) from downloads made by `tools/mt_dl.py` and `tools/mt_sma.py` into `/home/claude/data/mt/`.
+
+- Districts: FWP hunting districts (deer/elk layer, 139 districts, 2026). Reservations and national parks are not in any district and show as closed.
+- Land: BLM national surface-management layer rasterized per agency at 0.002°; state trust land and wildlife refuges count as huntable in Montana (unlike Colorado); teal = FWP WMAs, Block Management and other access areas (exact polygons in `cpwacc.txt`).
+- Licenses: `GEN-<HD>` / `GENA-<HD>` = general elk license (rifle / archery) in a district, parsed from the 2026 regulations PDF; permits (`410-20`) and Elk B licenses (`410-00`) from the same tables.
+- Draw odds: combo curve by preference points from FWP's NR combination statistics (`hpG`); permits and B licenses by bonus points from FWP's detailed bonus-point reports 2023–2026 (summary totals where detail is missing). Permit odds on the map multiply in the combo odds.
+- Harvest: FWP harvest estimates by district and residency (odd years often have no hunter counts).
+- 2027 season dates and fees are estimates from 2026 until FWP publishes them.
+- Colorado draw odds by point level: `tools/co_points.py` (isotonic fit of CPW draw-recap rows).

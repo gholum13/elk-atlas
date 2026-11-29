@@ -8,6 +8,11 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent / 'docs'
 ASSETS = ['data.json', 'gmuhr.txt', 'cpwacc.txt', 'extra.json', 'veg.png', 'elkrange.png', 'own.png', 'wolf.png', 'elev2.png']
 ASSETS += sorted('roads/' + f for f in os.listdir(ROOT / 'roads') if f.endswith('.json'))
 ASSETS += sorted('terrain/' + f for f in os.listdir(ROOT / 'terrain') if f.endswith('.jpg'))
+for st in sorted(os.listdir(ROOT / 'states')) if (ROOT / 'states').exists() else []:
+    d = 'states/' + st + '/'
+    ASSETS += [d + f for f in ['data.json', 'gmuhr.txt', 'cpwacc.txt', 'extra.json', 'veg.png', 'elkrange.png', 'own.png', 'wolf.png', 'elev2.png'] if (ROOT / d / f).exists()]
+    ASSETS += sorted(d + 'roads/' + f for f in os.listdir(ROOT / d / 'roads') if f.endswith('.json'))
+    ASSETS += sorted(d + 'terrain/' + f for f in os.listdir(ROOT / d / 'terrain') if f.endswith('.jpg'))
 h = lambda p: hashlib.sha1((ROOT / p).read_bytes()).hexdigest()[:10]
 av = {a: h(a) for a in ASSETS}
 avs = {a: (ROOT / a).stat().st_size for a in ASSETS}

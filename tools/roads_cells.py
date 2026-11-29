@@ -2,13 +2,14 @@
 Each line keeps a global id so lines crossing cells are drawn once."""
 import json,math,os,collections,sys
 src,dst=sys.argv[1],sys.argv[2]
+GX0,GY0=(float(sys.argv[3]),float(sys.argv[4])) if len(sys.argv)>4 else (-109.1,41.05)
 d=json.load(open(src));Q=d['q'];info=d['info']
 out=collections.defaultdict(list);used=collections.defaultdict(set)
 for gid,l in enumerate(d['ln'].split('\n')):
     t=l.split(' ');c,i,x0,y0=map(int,t[0].split(','));x,y=x0,y0;xs=[x];ys=[y]
     for q in t[1:]:
         a,b=map(int,q.split(','));x+=a;y+=b;xs.append(x);ys.append(y)
-    lo0=-109.1+min(xs)/Q;lo1=-109.1+max(xs)/Q;la0=41.05-max(ys)/Q;la1=41.05-min(ys)/Q
+    lo0=GX0+min(xs)/Q;lo1=GX0+max(xs)/Q;la0=GY0-max(ys)/Q;la1=GY0-min(ys)/Q
     for cx in range(math.floor(lo0),math.floor(lo1)+1):
         for cy in range(math.floor(la0),math.floor(la1)+1):
             out[(cx,cy)].append((gid,c,i,l.split(' ',1)[1] if ' ' in l else '',x0,y0));used[(cx,cy)].add(i)
