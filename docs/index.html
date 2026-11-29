@@ -410,6 +410,14 @@ const GRIDS={CO:{x0:-109.1,y0:41.05,w:4.5,h:4.1,ocs:.001,rcs:.01,ecs:.0025,vcs:.
 function driveBins(){const C=['#1d5e3a','#4b9a5c','#8fc27f','#c9dfb1','#eef1e6'];if(!HMI)return [[13.8,15.4,16.9,18.5],C,['under 900 mi','900–1,000 mi','1,000–1,100 mi','1,100–1,200 mi','1,200 mi +']];
   const h=Object.values(HMI).map(v=>v[0]).sort((a,b)=>a-b);const b=[.2,.4,.6,.8].map(f=>{const v=h[Math.min(h.length-1,Math.floor(h.length*f))];return Math.round(v/(v<300?10:50))*(v<300?10:50)});const f=v=>v.toLocaleString()+' mi';
   return [b.map(v=>v/65),C,['under '+f(b[0]),f(b[0])+'–'+f(b[1]),f(b[1])+'–'+f(b[2]),f(b[2])+'–'+f(b[3]),f(b[3])+' +']]}
+/* repair the hunt list before anything reads it: one entry per hunt, ids unique (shared hunts use their code as id) */
+(function huntFix(){try{const raw=localStorage.getItem('elkHunts');if(!raw)return;const a=JSON.parse(raw);if(!Array.isArray(a))return;
+  const SK=['elkCab','elkStars','elkWpts','elkNotes','elkLocalItems','elkLodgeDates','elkHunt','elkMode','elkTrks','elkTrk','elkTrk0','elkRec','elkGroup','elkSunDate','elkPts'];
+  const act=localStorage.getItem('elkActive');let nact=act,ch=false;const out=[],sk=new Set(),si=new Set();
+  for(let h of a){if(!h||!h.id){ch=true;continue}const k=h.code||h.id;if(sk.has(k)){ch=true;continue}sk.add(k);let id=h.code||h.id;if(si.has(id))id=k+'-'+out.length;
+    if(id!==h.id){ch=true;for(const x of SK){const v=localStorage.getItem('elkH:'+h.id+':'+x);if(v!=null&&localStorage.getItem('elkH:'+id+':'+x)==null)localStorage.setItem('elkH:'+id+':'+x,v)}if(act===h.id&&nact===act)nact=id;h={...h,id}}
+    si.add(id);out.push(h)}
+  if(ch){localStorage.setItem('elkHunts',JSON.stringify(out));if(nact!==act)localStorage.setItem('elkActive',nact)}}catch(e){}})();
 const STK=(()=>{try{const id=localStorage.getItem('elkActive'),hs=JSON.parse(localStorage.getItem('elkHunts')||'[]'),h=hs.find(x=>x.id==id);return h&&GRIDS[h.state]?h.state:'CO'}catch(e){return 'CO'}})();
 const GD=GRIDS[STK],GX0=GD.x0,GY0=GD.y0,GX1=GD.x0+GD.w,GY1=GD.y0-GD.h,rnd=Math.round;
 const RCS=GD.rcs,RW=rnd(GD.w/RCS),RH=rnd(GD.h/RCS),WCS=GD.wcs,WLW=rnd(GD.w/WCS),WLH=rnd(GD.h/WCS),VCS=GD.vcs,VW=rnd(GD.w/VCS),VH=rnd(GD.h/VCS);
@@ -1878,10 +1886,10 @@ let ACCT=null;
 async function acctState(){try{const C=await fbCore();const u=C.au.currentUser;ACCT=u&&!u.isAnonymous?{uid:u.uid,email:u.email||'',name:u.displayName||''}:null}catch(e){ACCT=null}return ACCT}
 const huntKey=h=>h.code||h.id;
 let SYNCST=null;async function syncHunts(){if(!ACCT)return;try{const {fs,db}=await fbCore();const ref=fs.doc(db,'users/'+ACCT.uid);const d=await (fs.getDocFromServer?fs.getDocFromServer(ref).catch(()=>fs.getDoc(ref)):fs.getDoc(ref));const have=new Set(huntList().map(huntKey)),gone=goneList().filter(k=>!have.has(k)),raw=(d.exists()&&d.data().hunts)||[],remote=raw.filter(r=>!gone.includes(huntKey(r)));if(gone.length!=goneList().length)LS.set('elkHuntGone',JSON.stringify(gone));
-    const loc=huntList();let changed=false;for(const r of remote){if(!loc.some(h=>huntKey(h)==huntKey(r))){loc.push({...r,at:r.at||Date.now()});changed=true}}
+    const loc=huntList();let changed=false;for(const r of remote){if(!loc.some(h=>huntKey(h)==huntKey(r))){const id=r.code||r.id;if(loc.some(h=>h.id==id))continue;loc.push({...r,id,at:r.at||Date.now()});changed=true}}
     if(changed)LS.set('elkHunts',JSON.stringify(loc));
     const shared=loc.filter(h=>h.code&&!h.solo).map(({id,code,name,state,me,at,ih})=>({id,code,name,state,me,at:at||0,...(ih?{ih}:{})}));
-    const same=raw.length==remote.length&&JSON.stringify(shared.map(huntKey).sort())==JSON.stringify(remote.map(huntKey).sort());if(!same)await fs.setDoc(ref,{hunts:shared,at:Date.now(),email:ACCT.email},{merge:true});SYNCST={n:shared.length,at:Date.now()};try{acctBox()}catch(e){}
+    const same=raw.length==remote.length&&JSON.stringify(shared.map(huntKey).sort())==JSON.stringify(remote.map(huntKey).sort());if(!same)await fs.setDoc(ref,{hunts:shared,at:Date.now(),email:ACCT.email},{merge:true});SYNCST={n:shared.length,names:shared.map(h=>h.name),at:Date.now()};try{acctBox()}catch(e){}
     if(changed&&typeof renderHome=='function'&&document.body.classList.contains('homeV'))renderHome()}catch(e){console.warn('sync',e);SYNCST={err:(e&&(e.code||e.message))||String(e)};try{acctBox()}catch(x){}}}
 let SYNCT=null;function syncSoon(){clearTimeout(SYNCT);SYNCT=setTimeout(syncHunts,1200)}
 async function acctSignIn(msg,em){const say=t=>{if(msg)msg.textContent=t};say(em?(em.create?'Creating your account…':'Signing in…'):'Opening Google sign-in…');
@@ -1908,7 +1916,7 @@ async function acctSignOut(){try{const C=await fbCore();await C.auth.signOut(C.a
 {const _rh=renderHome;renderHome=function(){_rh.apply(this,arguments);try{acctBox()}catch(e){}}}
 function acctBox(){const b=document.getElementById('acctBox');if(!b)return;
   if(ACCT){const solo=huntList().filter(h=>h.solo&&!h.sandbox);
-    b.innerHTML=`<div class="lcard" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span style="flex:1;min-width:200px">Signed in as <b>${esc(ACCT.email||ACCT.name||'you')}</b>. ${SYNCST&&SYNCST.err?'<span style="color:#b0400b">'+(SYNCST.err=='permission-denied'?'Signed in, but the database rules don\u2019t allow account storage yet: the Firestore rules need the <code>users</code> section.':'Couldn\u2019t reach your account: '+esc(SYNCST.err))+'</span>':SYNCST?`${SYNCST.n} hunt${SYNCST.n==1?'':'s'} saved to your account; they appear on every device where you sign in.`:'Checking your account…'}</span><button class="btn" id="acSync">Sync now</button><button class="btn" id="acOut">Sign out</button>
+    b.innerHTML=`<div class="lcard" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span style="flex:1;min-width:200px">Signed in as <b>${esc(ACCT.email||ACCT.name||'you')}</b>. ${SYNCST&&SYNCST.err?'<span style="color:#b0400b">'+(SYNCST.err=='permission-denied'?'Signed in, but the database rules don\u2019t allow account storage yet: the Firestore rules need the <code>users</code> section.':'Couldn\u2019t reach your account: '+esc(SYNCST.err))+'</span>':SYNCST?`${SYNCST.n} hunt${SYNCST.n==1?'':'s'} saved to your account${SYNCST.names&&SYNCST.names.length?' ('+SYNCST.names.map(esc).join(', ')+')':''}${SYNCST.pend?' (updating…)':''}; they appear on every device where you sign in.`:'Checking your account…'}</span><button class="btn" id="acSync">Sync now</button><button class="btn" id="acOut">Sign out</button>
       ${solo.length?`<div style="width:100%" class="note"><b>${solo.length} personal plan${solo.length==1?'':'s'}</b> on this device (${solo.map(h=>esc(h.name)).join(', ')}) ${solo.length==1?'isn’t':'aren’t'} in your account yet. <button class="lbtn" id="acSolo">Add ${solo.length==1?'it':'them'} to my account</button></div>`:''}<p class="note" id="acMsg" style="margin:0;width:100%"></p></div>`;
     b.querySelector('#acOut').onclick=acctSignOut;b.querySelector('#acSync').onclick=()=>{SYNCST=null;acctBox();syncHunts()};
     const so=b.querySelector('#acSolo');if(so)so.onclick=async()=>{so.disabled=true;const m=b.querySelector('#acMsg');m.textContent='Adding…';const me=ACCT.name&&ACCT.name.split(' ')[0]||huntList().find(x=>x.me)?.me||'Me';for(const h of solo){await convertSolo(h.id,h.name.replace(/^My /,''),me,[],m,true)}await syncHunts();m.textContent='Done. They’re now in your account.';renderHome()}}
@@ -2023,7 +2031,7 @@ async function convertSolo(id,name,me,partners,msgEl,quiet){const h=huntList().f
     const a=huntList().filter(x=>x.id!=id);a.push({id:code,code,name,state:h.state||'CO',me,at:Date.now(),owner:true});saveHunts(a);if(quiet)return code;HOMEV='created:'+code;renderHome()}
   catch(e){if(msgEl)msgEl.textContent='Couldn’t share it'+(navigator.onLine?'':' (you’re offline; this needs a connection)')+': '+(e.message||e)}}
 /* remove at once on this device; leaving the shared hunt and updating the account list happen in the background (and are retried by sync) */
-async function homeRemove(id){const h=huntList().find(x=>x.id==id);if(!h)return;const k=huntKey(h);goneAdd(k);forgetHunt(id);RMID=null;renderHome();
+async function homeRemove(id){const h=huntList().find(x=>x.id==id);if(!h)return;const k=huntKey(h);goneAdd(k);forgetHunt(id);RMID=null;if(SYNCST&&!SYNCST.err){const sh=huntList().filter(x=>x.code&&!x.solo);SYNCST={n:sh.length,names:sh.map(x=>x.name),pend:1,at:Date.now()}}renderHome();
   if(h.code)fbCore().then(({fs,db,uid})=>fs.deleteDoc(fs.doc(db,'groups/'+h.code+'/members/'+uid))).catch(()=>{});syncSoon()}
 const goneList=()=>{try{return JSON.parse(LS.get('elkHuntGone')||'[]')}catch(e){return []}},goneAdd=k=>{const g=goneList();if(!g.includes(k)){g.push(k);LS.set('elkHuntGone',JSON.stringify(g.slice(-50)))}};
 function huntHeader(){const h=activeHunt();const st=STATES[(h&&h.state)||'CO'];const t=$('#ttlH');if(t)t.textContent=st.name+' elk unit atlas';const c=$('#huntChip');if(c){c.innerHTML=h?(h.sandbox?`👀 <b>Just looking</b> <span class="note">· hunts</span>`:`🏕 <b>${esc(h.name)}</b> <span class="note">· all hunts</span>`):'🏕 Hunts';}
