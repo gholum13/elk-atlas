@@ -1,17 +1,35 @@
 {
-  "name": "Colorado Elk Unit Atlas",
-  "short_name": "Elk Atlas",
-  "description": "Colorado elk units: draw odds, public land, roads, terrain, habitat and planning tools.",
+  "name": "Hunting Atlas",
+  "short_name": "Hunting Atlas",
+  "description": "Hunting maps and planning: units, draw odds, public land, roads, terrain and trip planning for your hunts and camps.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "handle_links": "preferred",
-  "launch_handler": {"client_mode": ["navigate-existing", "auto"]},
+  "launch_handler": {
+    "client_mode": [
+      "navigate-existing",
+      "auto"
+    ]
+  },
   "background_color": "#f7f3ec",
   "theme_color": "#1f4d3a",
   "icons": [
-    {"src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png"},
-    {"src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png"},
-    {"src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
   ]
 }
