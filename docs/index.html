@@ -412,6 +412,17 @@ const GRIDS={CO:{x0:-109.1,y0:41.05,w:4.5,h:4.1,ocs:.001,rcs:.01,ecs:.0025,vcs:.
 function driveBins(){const C=['#1d5e3a','#4b9a5c','#8fc27f','#c9dfb1','#eef1e6'];if(!HMI)return [[13.8,15.4,16.9,18.5],C,['under 900 mi','900–1,000 mi','1,000–1,100 mi','1,100–1,200 mi','1,200 mi +']];
   const h=Object.values(HMI).map(v=>v[0]).sort((a,b)=>a-b);const b=[.2,.4,.6,.8].map(f=>{const v=h[Math.min(h.length-1,Math.floor(h.length*f))];return Math.round(v/(v<300?10:50))*(v<300?10:50)});const f=v=>v.toLocaleString()+' mi';
   return [b.map(v=>v/65),C,['under '+f(b[0]),f(b[0])+'–'+f(b[1]),f(b[1])+'–'+f(b[2]),f(b[2])+'–'+f(b[3]),f(b[3])+' +']]}
+/* storage safety: (1) tell the person when the phone refuses to save (storage full) instead of failing silently;
+   (2) once this page has handed the active hunt to another (switching hunts, or another tab switched it), stop writing hunt keys so
+   late timers or GPS fixes can't write the old hunt's data into the new one; (3) ask the browser to keep this site's storage */
+(function(){const SKS=new Set(['elkCab','elkStars','elkWpts','elkNotes','elkLocalItems','elkLodgeDates','elkHunt','elkMode','elkTrks','elkTrk','elkTrk0','elkRec','elkGroup','elkSunDate','elkPts','elkAtlas']);
+  const P=Storage.prototype,set0=P.setItem,rm0=P.removeItem;let warned=0;window.__elkFrozen=false;
+  const blocked=k=>window.__elkFrozen&&(SKS.has(k)||k=='elkActive');
+  P.setItem=function(k,v){if(this===window.localStorage&&blocked(k))return;try{return set0.call(this,k,v)}catch(e){if(this===window.localStorage&&!warned++){const d=document.createElement('div');d.setAttribute('role','alert');d.style.cssText='position:fixed;left:8px;right:8px;top:8px;z-index:99999;background:#b0400b;color:#fff;padding:10px 12px;border-radius:10px;font:600 14px Barlow,sans-serif';d.textContent='This phone refused to save your latest change (storage is full). Export or save old tracks, then delete them to free space.';document.body&&document.body.appendChild(d);setTimeout(()=>d.remove(),12000)}throw e}};
+  P.removeItem=function(k){if(this===window.localStorage&&blocked(k))return;return rm0.call(this,k)};
+  const act0=(()=>{try{return localStorage.getItem('elkActive')}catch(e){return null}})();
+  window.addEventListener('storage',e=>{if(e.key=='elkActive'&&e.newValue!==act0&&!window.__elkFrozen){window.__elkFrozen=true;const d=document.createElement('div');d.style.cssText='position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center';d.innerHTML='<div style="background:#fff;color:#222;border-radius:12px;padding:16px;max-width:320px;font:500 15px Barlow,sans-serif">Another window switched to a different hunt. This window paused so it can’t overwrite that hunt’s data.<br><br><button style="font:600 15px Barlow,sans-serif;padding:8px 14px;border-radius:8px;border:0;background:#1f4d3a;color:#fff">Reload</button></div>';d.querySelector('button').onclick=()=>location.reload();document.body.appendChild(d)}});
+  try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persisted().then(p=>{if(!p)navigator.storage.persist().catch(()=>{})})}catch(e){}})();
 /* repair the hunt list before anything reads it: one entry per hunt, ids unique (shared hunts use their code as id) */
 (function huntFix(){try{const raw=localStorage.getItem('elkHunts');if(!raw)return;const a=JSON.parse(raw);if(!Array.isArray(a))return;
   const SK=['elkCab','elkStars','elkWpts','elkNotes','elkLocalItems','elkLodgeDates','elkHunt','elkMode','elkTrks','elkTrk','elkTrk0','elkRec','elkGroup','elkSunDate','elkPts'];
@@ -1216,7 +1227,10 @@ async function initGroup(){const cfg=window.FIREBASE_CONFIG;if(!cfg||!cfg.apiKey
     fs.onSnapshot(fs.doc(db,FB.base+'/meta/hunt'),d=>{HMETA=d.exists()?d.data():null;roClass();memFilter();renderHuntEdit();if(HMETA){const a=huntList(),x=a.find(q=>q.code==GRP.code);if(x&&(x.name!=HMETA.name)){x.name=HMETA.name;saveHunts(a);huntHeader()}}renderGroup()},()=>{});
     fs.onSnapshot(fs.doc(db,FB.base+'/meta/trip'),d=>{TRIP=d.exists()?d.data():{};renderGroup()},()=>{});
   }catch(e){console.warn(e);GRPST='err';GRPERR=String(e&&e.message||e);renderGroup()}}
-function mergeMine(){const m=MEMB[FBU];if(m){const u=[...new Set([...stars,...(m.stars||[]).map(Number)])];if(u.length!=stars.length){stars=u;save();starBtn();drawState()}LNOTES={...(m.notes||{}),...LNOTES};saveNotes()}writeMine()}
+function mergeMine(){const m=MEMB[FBU];if(m){const u=[...new Set([...stars,...(m.stars||[]).map(Number)])];if(u.length!=stars.length){stars=u;save();starBtn();drawState()}LNOTES={...(m.notes||{}),...LNOTES};saveNotes();
+    /* waypoints saved to the hunt from another device or an earlier install: add any this device doesn't have, so writing this device's list can't erase them */
+    const key=w=>(w.n||'')+'|'+(+w.lo).toFixed(5)+'|'+(+w.la).toFixed(5),have=new Set(WP.map(key));let add=0;for(const w of (m.wps||[])){if(w&&isFinite(w.lo)&&isFinite(w.la)&&!have.has(key(w))){WP.push({id:Date.now()+add,n:w.n||'Waypoint',lo:+w.lo,la:+w.la});have.add(key(w));add++}}
+    if(add){try{localStorage.setItem('elkWpts',JSON.stringify(WP))}catch(e){}}}writeMine()}
 function me(){return MEMB[FBU]||{}}
 function writeMine(extra){if(!FB||!FBU)return;clearTimeout(wTmr);wTmr=setTimeout(()=>{const {fs,db,base}=FB;
   fs.setDoc(fs.doc(db,base+'/members/'+FBU),{name:GRP.name,stars:stars.slice(),notes:LNOTES,wps:WP.map(w=>({n:w.n,lo:+w.lo.toFixed(5),la:+w.la.toFixed(5)})),at:Date.now(),...(extra||{})},{merge:true}).catch(e=>{GRPERR=e.message;console.warn(e)})},extra?0:700)}
@@ -1256,7 +1270,9 @@ function renderGroup(){try{roClass()}catch(e){}try{renderPlanX()}catch(e){consol
     b.querySelectorAll('[data-it]').forEach(cb=>cb.onchange=()=>{if(!needEdit()){cb.checked=!cb.checked;return}fs.updateDoc(fs.doc(db,base+'/items/'+cb.dataset.it),{done:cb.checked,by:GRP.name})});
     b.querySelectorAll('[data-del]').forEach(x=>x.onclick=()=>needEdit()&&fs.deleteDoc(fs.doc(db,base+'/items/'+x.dataset.del)));
     const add=()=>{if(!needEdit())return;const v=b.querySelector('#gItem').value.trim();if(!v)return;fs.addDoc(fs.collection(db,base+'/items'),{text:v,done:false,by:GRP.name,at:Date.now()});b.querySelector('#gItem').value=''};b.querySelector('#gAdd').onclick=add;b.querySelector('#gItem').onkeydown=e=>{if(e.key=='Enter')add()};
-    const tr=b.querySelector('#gTrip');tr.value=TRIP.notes||'';let tt=null;tr.oninput=()=>{clearTimeout(tt);tt=setTimeout(()=>{if(!needEdit())return;fs.setDoc(fs.doc(db,base+'/meta/trip'),{notes:tr.value,by:GRP.name,at:Date.now()},{merge:true});b.querySelector('#gTripMsg').textContent='Saved for the group.'},900)};
+    const tr=b.querySelector('#gTrip');if(document.activeElement!==tr){tr.value=TRIP.notes||'';tr.dataset.base=TRIP.notes||''}let tt=null;tr.oninput=()=>{clearTimeout(tt);tt=setTimeout(()=>{if(!needEdit())return;const msg=b.querySelector('#gTripMsg');
+      if((TRIP.notes||'')!==(tr.dataset.base||'')&&TRIP.by&&TRIP.by!==GRP.name){msg.textContent=`${TRIP.by} changed the notes while you were typing, so yours weren’t saved over theirs. Copy your text, tap outside the box to load theirs, then add yours.`;return}   // never overwrite a partner's newer notes
+      fs.setDoc(fs.doc(db,base+'/meta/trip'),{notes:tr.value,by:GRP.name,at:Date.now()},{merge:true}).then(()=>{tr.dataset.base=tr.value;msg.textContent='Saved for the group.'}).catch(e=>{msg.textContent='Couldn’t save the notes: '+(e.message||e)})},900)};tr.onblur=()=>{if((TRIP.notes||'')!==(tr.dataset.base||'')&&tr.value===(tr.dataset.base||'')){tr.value=TRIP.notes||'';tr.dataset.base=tr.value}};
     b.querySelector('#gLeave').onclick=async()=>{const h=activeHunt();if(!h||!confirm(`Leave “${h.name}”? Your stars, notes and waypoints are removed from the hunt; you can rejoin with the invite link.`))return;try{await FB.fs.deleteDoc(FB.fs.doc(FB.db,FB.base+'/members/'+FBU))}catch(e){}forgetHunt(h.id);location.hash='#home';location.reload()};
     const ge=b.querySelector('#gEdit');if(ge)ge.onclick=()=>{HEDIT=true;renderHuntEdit();$('#pHEdit').scrollIntoView({behavior:'smooth',block:'nearest'})};const iv=b.querySelector('#gInv');if(iv)iv.onclick=()=>{HEDIT=true;renderHuntEdit();const e=$('#pHEdit');if(e)e.scrollIntoView({behavior:'smooth'});setTimeout(()=>{const n=$('#pmP');if(n)n.focus()},300)}}}
 /* ---------- lodging + packing ---------- */
@@ -1858,7 +1874,7 @@ function openHunt(id,hash){const cur=activeId(),h=huntList().find(x=>x.id==id);i
   if(cur!=id){if(cur)for(const k of SCOPED)LS.set(`elkH:${cur}:${k}`,LS.get(k));for(const k of SCOPED)LS.set(k,LS.get(`elkH:${id}:${k}`));LS.set('elkActive',id)}
   LS.set('elkGroup',h.code?JSON.stringify({name:h.me||'Me',code:h.code}):null);
   const a=huntList();const x=a.find(q=>q.id==id);x.at=Date.now();saveHunts(a);
-  location.hash=hash||(LS.get('elkMode')=='hunt'?'#hunt':'#map-view');location.reload()}
+  window.__elkFrozen=true;history.replaceState(null,'',location.pathname+location.search+(hash||(LS.get('elkMode')=='hunt'?'#hunt':'#map-view')));location.reload()}
 function forgetHunt(id){saveHunts(huntList().filter(h=>h.id!=id));for(const k of SCOPED)LS.set(`elkH:${id}:${k}`,null);if(activeId()==id){for(const k of SCOPED)LS.set(k,null);LS.set('elkActive',null)}}
 let FBC=null;
 async function fbCore(){if(FBC)return FBC;const cfg=window.FIREBASE_CONFIG;if(!cfg||!cfg.apiKey)throw new Error('Sharing isn’t set up');const B=`https://www.gstatic.com/firebasejs/${FBV}/`;
@@ -2006,8 +2022,9 @@ function renderHome(){const B=$('#homeBody');const hs=huntList().filter(h=>!h.sa
     ${hs.length?hs.map(h=>`<div class="lcard hcard2" data-id="${esc(h.id)}"><div style="flex:1;min-width:0"><div class="hn">${esc(h.name)}${h.id==act?' <span class="pill">current</span>':''}</div><div class="note">${esc((STATES[h.state]||{}).name||h.state)} · ${h.solo?'just you, on this device':'you’re '+esc(h.me||'')}<span class="hm" data-m="${esc(h.code||'')}"></span></div></div>
       <div class="hbtn" style="margin:0"><button class="btn pri" data-open="${esc(h.id)}">Open</button><button class="btn" data-ed="${esc(h.id)}">Edit</button>${h.code?`<button class="btn" data-inv="${esc(h.id)}">+ Invite</button>`:`<button class="btn" data-ed="${esc(h.id)}">Share</button>`}<button class="lbtn" data-rm="${esc(h.id)}" title="${h.code?'Leave this hunt':'Delete this plan'}" aria-label="${h.code?'Leave this hunt':'Delete this plan'}">✕</button></div>${RMID==h.id?`<div class="rmc"><b>${h.code?`Leave “${esc(h.name)}”?`:`Delete “${esc(h.name)}”?`}</b><span class="note">${h.code?'It’s removed from this device and your stars, notes and waypoints leave the group plan. Everyone else keeps the hunt, and you can rejoin with the invite link.':'Its stars, notes, waypoints and plan on this device are deleted. This can’t be undone.'}</span><div class="hbtn" style="margin:0"><button class="btn danger" data-rmy="${esc(h.id)}">${h.code?'Leave hunt':'Delete'}</button><button class="btn" data-rmn="1">Cancel</button></div></div>`:''}</div>`).join(''):'<p class="note">No hunts yet. Start one and invite your partners, or join one with the invite link or code you were sent.</p>'}
     <p class="note" style="margin-top:14px">Hunts you’re invited to show up here once you open the invite link. Sign in above to have your hunts on every device.</p>
+    <div class="hbtn"><button class="btn" id="hBak" type="button">Back up this device’s hunt data</button><button class="btn" id="hRes" type="button">Restore from a backup</button><input type="file" id="hResF" accept=".json,application/json" hidden></div><p class="note" id="hBakMsg"></p>${trashGet().length?`<p class="note"><b>Recently removed on this device:</b> ${trashGet().map((x,i)=>`${esc(x.h.name)} <button class="lbtn" data-undel="${i}" type="button">Restore</button>`).join(' · ')}</p>`:''}
     <h3 style="margin-top:18px">Just looking around?</h3><div class="hbtn">${Object.entries(STATES).filter(([,v])=>v.ready).map(([k,v])=>`<button class="btn" data-browse="${k}">Explore ${v.name}</button>`).join('')}</div>`;
-  $('#hNew').onclick=()=>{HOMEV='new';renderHome()};$('#hJoin').onclick=()=>{HOMEV='join';renderHome()};
+  bakBind();B.querySelectorAll('[data-undel]').forEach(b=>b.onclick=()=>trashRestore(+b.dataset.undel));$('#hNew').onclick=()=>{HOMEV='new';renderHome()};$('#hJoin').onclick=()=>{HOMEV='join';renderHome()};
   B.querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>openHunt(b.dataset.open));
   B.querySelectorAll('[data-ed]').forEach(b=>b.onclick=()=>{RMID=null;HOMEV='edit:'+b.dataset.ed;renderHome();window.scrollTo(0,0)});
   B.querySelectorAll('[data-rmy]').forEach(b=>b.onclick=()=>homeRemove(b.dataset.rmy));B.querySelectorAll('[data-rmn]').forEach(b=>b.onclick=()=>{RMID=null;renderHome()});
@@ -2045,8 +2062,13 @@ async function convertSolo(id,name,me,partners,msgEl,quiet){const h=huntList().f
     const a=huntList().filter(x=>x.id!=id);a.push({id:code,code,name,state:h.state||'CO',me,at:Date.now(),owner:true});saveHunts(a);if(quiet)return code;HOMEV='created:'+code;renderHome()}
   catch(e){if(msgEl)msgEl.textContent='Couldn’t share it'+(navigator.onLine?'':' (you’re offline; this needs a connection)')+': '+(e.message||e)}}
 /* remove at once on this device; leaving the shared hunt and updating the account list happen in the background (and are retried by sync) */
-async function homeRemove(id){const h=huntList().find(x=>x.id==id);if(!h)return;const k=huntKey(h);goneAdd(k);forgetHunt(id);RMID=null;if(SYNCST&&!SYNCST.err){const sh=huntList().filter(x=>x.code&&!x.solo);SYNCST={n:sh.length,names:sh.map(x=>x.name),pend:1,at:Date.now()}}renderHome();
+async function homeRemove(id){const h=huntList().find(x=>x.id==id);if(!h)return;const k=huntKey(h);trashPut(h);goneAdd(k);forgetHunt(id);RMID=null;if(SYNCST&&!SYNCST.err){const sh=huntList().filter(x=>x.code&&!x.solo);SYNCST={n:sh.length,names:sh.map(x=>x.name),pend:1,at:Date.now()}}renderHome();
   if(h.code)fbCore().then(({fs,db,uid})=>fs.deleteDoc(fs.doc(db,'groups/'+h.code+'/members/'+uid))).catch(()=>{});syncSoon()}
+/* recently deleted hunts: this device's data for the last 5 removed hunts is kept so a mistaken delete can be undone */
+const trashGet=()=>{try{return JSON.parse(LS.get('elkTrash')||'[]')}catch(e){return []}};
+function trashPut(h){const act=activeId()==h.id,d={};for(const k of SCOPED){const v=act?LS.get(k):LS.get(`elkH:${h.id}:${k}`);if(v!=null)d[k]=v}const t=trashGet().filter(x=>x.h.id!=h.id);t.unshift({h,d,at:Date.now()});LS.set('elkTrash',JSON.stringify(t.slice(0,5)))}
+function trashRestore(i){const t=trashGet(),x=t[i];if(!x)return;const a=huntList();if(a.some(q=>huntKey(q)==huntKey(x.h))){t.splice(i,1);LS.set('elkTrash',JSON.stringify(t));renderHome();return}
+  for(const k in x.d)LS.set(`elkH:${x.h.id}:${k}`,x.d[k]);a.push({...x.h,at:Date.now()});const g=goneList().filter(k=>k!=huntKey(x.h));LS.set('elkHuntGone',JSON.stringify(g));saveHunts(a);t.splice(i,1);LS.set('elkTrash',JSON.stringify(t));renderHome()}
 const goneList=()=>{try{return JSON.parse(LS.get('elkHuntGone')||'[]')}catch(e){return []}},goneAdd=k=>{const g=goneList();if(!g.includes(k)){g.push(k);LS.set('elkHuntGone',JSON.stringify(g.slice(-50)))}};
 function huntHeader(){const h=activeHunt();const st=STATES[(h&&h.state)||'CO'];const t=$('#ttlH');if(t)t.textContent=st.name+' elk unit atlas';const c=$('#huntChip');if(c){c.innerHTML=h?(h.sandbox?`👀 <b>Just looking</b> <span class="note">· hunts</span>`:`🏕 <b>${esc(h.name)}</b> <span class="note">· all hunts</span>`):'🏕 Hunts';}
   let bn=document.getElementById('sbxBan');if(h&&h.sandbox){if(!bn){bn=document.createElement('div');bn.id='sbxBan';bn.className='sbxBan';const hd=document.querySelector('header');hd.parentNode.insertBefore(bn,hd.nextSibling)}
@@ -2055,7 +2077,8 @@ function huntHeader(){const h=activeHunt();const st=STATES[(h&&h.state)||'CO'];c
 let MRAW={},KICKED=false,HEDIT=false;
 function editFlag(){try{if(sessionStorage.getItem('elkEditHunt')&&GRPST=='ready'){sessionStorage.removeItem('elkEditHunt');HEDIT=true;renderHuntEdit();setTimeout(()=>{const e=$('#pHEdit');if(e)e.scrollIntoView({block:'center'})},300)}}catch(e){}}
 function memFilter(){const rm=new Set((HMETA&&HMETA.removed)||[]);MEMB={};for(const k in MRAW)if(!rm.has(k))MEMB[k]=MRAW[k];
-  if(FBU&&rm.has(FBU)&&!KICKED){KICKED=true;const h=activeHunt();alert(`You were removed from “${(h&&h.name)||'this hunt'}”. Ask the group for a new invite if that was a mistake.`);if(h)forgetHunt(h.id);location.hash='#home';location.reload()}}
+  if(FBU&&rm.has(FBU)&&!KICKED){KICKED=true;const h=activeHunt();alert(`You were removed from “${(h&&h.name)||'this hunt'}”. Your stars, notes, waypoints and tracks on this device are kept as a personal plan. Ask the group for a new invite if that was a mistake.`);
+    if(h){const a=huntList(),x=a.find(q=>q.id==h.id);if(x){delete x.code;x.solo=true;x.name=(x.name||'Hunt')+' (my copy)';saveHunts(a)}LS.set('elkGroup',null)}location.hash='#home';location.reload()}}   // keep the person's own data instead of deleting it
 
 /* ---------- roles and invites ---------- */
 const ROLES=[['viewer','Viewer'],['editor','Editor'],['coowner','Co-owner']],RN={owner:'Owner',coowner:'Co-owner',editor:'Editor',viewer:'Viewer'};
@@ -2735,6 +2758,19 @@ function mlWAnch(q){if(q._ma)return q._ma;const out=[];q._ma=out;const p=q.p,cl=
         const A=at(s0),B=at(s1),seg=[A[1]];for(let k=A[0];k<B[0];k++)seg.push(p[k]);seg.push(B[1]);
         out.push({type:'Feature',properties:{n:q.n,zi:bz,k:N},geometry:{type:'LineString',coordinates:seg}})}}}
   return out}
+
+/* ---------- backup / restore of everything this device stores for its hunts ---------- */
+function bakBind(){const b=$('#hBak'),r=$('#hRes'),f=$('#hResF'),m=$('#hBakMsg');if(!b)return;
+  b.onclick=()=>{const o={app:'elk-atlas',v:1,at:new Date().toISOString(),ls:{}};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(/^elk/.test(k)&&!/^elkHomeMi_|^elkInstall/.test(k))o.ls[k]=localStorage.getItem(k)}
+    const bl=new Blob([JSON.stringify(o)],{type:'application/json'}),u=URL.createObjectURL(bl),a=document.createElement('a');a.href=u;a.download='elk-atlas-backup-'+o.at.slice(0,10)+'.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);
+    m.textContent='Saved a backup file with '+huntList().length+' hunt'+(huntList().length==1?'':'s')+'. Keep it somewhere safe (Files, iCloud Drive, email it to yourself).'};
+  r.onclick=()=>f.click();
+  f.onchange=async()=>{const file=f.files[0];f.value='';if(!file)return;let o;try{o=JSON.parse(await file.text())}catch(e){m.textContent='That file isn’t an atlas backup.';return}
+    if(!o||o.app!='elk-atlas'||!o.ls){m.textContent='That file isn’t an atlas backup.';return}
+    let bh=[];try{bh=JSON.parse(o.ls.elkHunts||'[]')}catch(e){}const loc=huntList(),have=new Set(loc.map(huntKey)),SK=SCOPED,actB=o.ls.elkActive;let added=0,skip=0;
+    for(const h of bh){if(!h||!h.id)continue;if(have.has(huntKey(h))){skip++;continue}
+      for(const k of SK){const v=h.id==actB?o.ls[k]:o.ls['elkH:'+h.id+':'+k];if(v!=null)LS.set('elkH:'+h.id+':'+k,v)}loc.push(h);have.add(huntKey(h));added++}
+    saveHunts(loc);renderHome();$('#hBakMsg').textContent=`Restored ${added} hunt${added==1?'':'s'} from the backup${skip?`; ${skip} already on this device ${skip==1?'was':'were'} left as is`:''}.`};}
 
 init().catch(e=>{$('#rank').innerHTML='<li>Could not load the map data.</li>';console.error(e)});
 }
