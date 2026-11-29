@@ -177,3 +177,7 @@ Search (local towns/trailheads/campgrounds/units/waypoints/loaded roads; coordin
 ## Wyoming (Nov 2026)
 
 `docs/states/wy/`, built by `tools/wy_build.py` (same stages as Montana) from data fetched by `tools/wy_dl.py`, `tools/wy_tiles_dl.py` and `tools/mt_sma.py` (WY grid). Hunt areas, elk seasonal range, wolf trophy area and access areas (Walk-In and Hunter Management Areas listing elk, WHMAs, Public Access Areas) come from WGFD's ArcGIS Online services. Licenses: Region general (`GEN-<area>`, `GENA-` for archery) and limited quota (`<area>-<type>`), seasons parsed from the 2026 Chapter 7 table (`regs2026.txt`). Draw curves combine WGFD's nonresident demand reports: the preference-point draw (75%) plus the random draw (25%) for those not drawn on points, regular draw for 2023–2026 (`hp`), special draw kept in `hpS` and summarised in each license description. Harvest from the 2024 and 2025 WGFD elk harvest reports. In the app `WYS` marks Wyoming; it shares Montana's code paths (`MTS`) except the Montana combo/bonus-point logic (`MT1`).
+
+## MapLibre prototype (Montana, beta)
+
+`New map (beta)` on Montana unit maps swaps the canvas map for MapLibre GL (vendored in `docs/vendor/maplibre`, Noto Sans glyphs from protomaps/basemaps-assets in `docs/vendor/fonts`, OFL). It reuses the same data: road cells and NHD water cells become GeoJSON sources for the current view, BLM ownership tiles are recoloured through the `elksma://` protocol, and imagery/topo/relief are raster sources. Measure and Draw switch back to the classic map for now.
