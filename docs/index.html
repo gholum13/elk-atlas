@@ -1837,7 +1837,7 @@ async function fbCore(){if(FBC)return FBC;const cfg=window.FIREBASE_CONFIG;if(!c
   try{return await FBC}catch(e){FBC=null;throw e}}
 const inviteUrl=(code,who)=>location.origin+location.pathname+'?join='+code+(who?'&as='+encodeURIComponent(who):'');
 async function shareInvite(h,btn,who){let url=inviteUrl(h.code,who);if(who&&h.code){const e=Object.values(tokStore(h.code)).find(v=>v&&v.n==who);if(e)url+='&i='+e.t}const txt=`${who?'Hi '+who+', j':'J'}oin our hunt "${h.name}" in the elk hunt atlas: ${url}`;
-  if(navigator.share){try{await navigator.share({title:h.name,text:txt,url});return}catch(e){if(e&&e.name=='AbortError')return}}
+  if(navigator.share){try{await navigator.share({title:h.name,text:txt});return}catch(e){if(e&&e.name=='AbortError')return}}
   try{await navigator.clipboard.writeText(txt);if(btn){const o=btn.textContent;btn.textContent='✓ Invite copied';setTimeout(()=>btn.textContent=o,2200)}}catch(e){prompt('Copy this invite link:',url)}}
 let HOMEV='list',JOINC='',JOINAS='',JOINI='';
 function home(){show('home');acctState().then(()=>{acctBox();syncHunts()});document.body.classList.add('homeV');$('#ttlH').textContent='Elk hunt atlas';renderHome()}
@@ -1944,7 +1944,10 @@ function renderHome(){const B=$('#homeBody');const hs=huntList().filter(h=>!h.sa
     <div class="invl">${esc(inviteUrl(h.code))}</div><p class="note">Or they can choose “Join a hunt” and type the code <b>${esc(h.code)}</b>. Anyone with the link can join, so only send it to your party.</p>
     <div class="hbtn"><button class="btn" id="hcS">${navigator.share?'Send invite':'Copy invite'}</button><button class="btn pri" id="hcO">Open the hunt</button></div></div>`;
     $('#hcS').onclick=e=>shareInvite(h,e.target);$('#hcO').onclick=()=>openHunt(h.id,'#map-view');return}
-  if(HOMEV=='join'){B.innerHTML=`<div class="lcard hform"><h2>Join a hunt</h2>
+  if(HOMEV=='join'){const inApp=isStandalone(),link=JOINC?inviteUrl(JOINC,JOINAS)+(JOINI?'&i='+JOINI:''):'';
+    B.innerHTML=`${!inApp&&JOINC?`<div class="lcard" id="jhApp" style="border-color:#1f4d3a"><b>Have Elk Atlas on your Home Screen?</b><p class="note" style="margin:4px 0 8px">Invite links open in the browser, which is signed in separately from the Home Screen app, so a hunt you join here may not show up there. To join in the app: tap <b>Copy invite</b>, open Elk Atlas from your Home Screen, choose <b>Join a hunt</b>, then tap <b>Paste invite</b>.</p><div class="hbtn" style="margin:0"><button class="btn pri" id="jhCopy">Copy invite</button><button class="btn" id="jhHere">Join here instead</button></div></div>`:''}
+    <div id="acctBox"></div>
+    <div class="lcard hform" id="jhCard"${!inApp&&JOINC?' hidden':''}><h2>Join a hunt</h2>${inApp||!JOINC?'<div class="hbtn" style="margin:0 0 6px"><button class="btn" id="jhPaste" type="button">Paste invite</button></div>':''}
     <label>Hunt code<input id="jhC" maxlength="12" value="${esc(JOINC)}" placeholder="from your invite" style="${INP};text-transform:uppercase"></label>
     <div id="jhInfo" class="note"></div>
     <label>Your name<input id="jhM" maxlength="30" value="${esc(JOINAS||huntList().find(h=>h.me)?.me||'')}" style="${INP}"></label>
@@ -1956,7 +1959,13 @@ function renderHome(){const B=$('#homeBody');const hs=huntList().filter(h=>!h.sa
         $('#jhInfo').innerHTML=`<b>${esc(meta.name)}</b> · ${esc((STATES[meta.state]||{}).name||meta.state)}${names.length?' · '+names.map(esc).join(', '):''}${open.length?`<br>Which one are you? ${open.map(n=>`<button class="lbtn" data-n="${esc(n)}">${esc(n)}</button>`).join(' ')}`:''}`;
         $('#jhInfo').querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>{$('#jhM').value=b.dataset.n})}catch(e){$('#jhInfo').textContent='Couldn’t look up the hunt'+(navigator.onLine?'':' (offline)')+'.'}};
     $('#jhC').onchange=look;$('#jhC').oninput=()=>{if($('#jhC').value.trim().length>=8)look()};if(JOINC)look();
-    $('#jhX').onclick=()=>{HOMEV='list';JOINC='';renderHome()};
+    $('#jhX').onclick=()=>{HOMEV='list';JOINC='';renderHome()};acctBox();
+    if($('#jhCopy'))$('#jhCopy').onclick=async e=>{try{await navigator.clipboard.writeText(link);e.target.textContent='✓ Copied. Now open the app'}catch(x){prompt('Copy this invite link, then open the app:',link)}};
+    if($('#jhHere'))$('#jhHere').onclick=()=>{$('#jhApp').hidden=true;$('#jhCard').hidden=false};
+    if($('#jhPaste'))$('#jhPaste').onclick=async()=>{let t='';try{t=await navigator.clipboard.readText()}catch(x){t=prompt('Paste the invite link or code:')||''}
+      const m=t.match(/[?&]join=([A-Za-z0-9]+)/),q=m?new URLSearchParams(t.slice(t.indexOf('?')).split(/\s/)[0]):null,code=(m?m[1]:t.trim()).toUpperCase().replace(/[^A-Z0-9]/g,'');
+      if(code.length<6){$('#jhInfo').textContent='That doesn’t look like an invite. Copy the whole invite message and try again.';return}
+      JOINC=code;if(q){JOINAS=q.get('as')||JOINAS;JOINI=(q.get('i')||'').replace(/[^0-9a-f]/g,'')}$('#jhC').value=code;if(JOINAS)$('#jhM').value=JOINAS;look()};
     $('#jhGo').onclick=async()=>{const c=$('#jhC').value.trim().toUpperCase(),me=$('#jhM').value.trim();if(!c||!me){$('#jhMsg').textContent='Add the code and your name.';return}
       if(huntList().some(h=>h.code==c)){openHunt(c);return}if(!meta){await look();if(!meta){$('#jhMsg').textContent='That code wasn’t found.';return}}
       try{const {fs,db,uid}=await fbCore();let ih=null;if(JOINI&&c==JOINC){ih=await sha(JOINI);await fs.setDoc(fs.doc(db,'groups/'+c+'/claims/'+uid),{t:JOINI,at:Date.now()})}await fs.setDoc(fs.doc(db,'groups/'+c+'/members/'+uid),{name:me,at:Date.now(),...(ih?{ih}:{})},{merge:true});if((meta.removed||[]).includes(uid))try{await fs.setDoc(fs.doc(db,'groups/'+c+'/meta/hunt'),{removed:meta.removed.filter(x=>x!=uid)},{merge:true})}catch(e){}const a=huntList();a.push({id:c,code:c,name:meta.name,state:meta.state||'CO',me,at:Date.now(),...(ih?{ih}:{})});saveHunts(a);openHunt(c,'#map-view')}

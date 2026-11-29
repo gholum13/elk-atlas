@@ -5,6 +5,8 @@
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
+  "handle_links": "preferred",
+  "launch_handler": {"client_mode": ["navigate-existing", "auto"]},
   "background_color": "#f7f3ec",
   "theme_color": "#1f4d3a",
   "icons": [
