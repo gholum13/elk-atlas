@@ -447,6 +447,29 @@ def roads():
         if not g:return []
         return [g['coordinates']] if g['type']=='LineString' else g['coordinates'] if g['type']=='MultiLineString' else []
     lines=[]
+    import glob
+    TD=D+'tiles/'
+    def tl(name):
+        seen=set()
+        for fn in sorted(glob.glob(TD+name+'_*.geojson')):
+            for f in json.load(open(fn))['features']:
+                g=f.get('geometry')
+                if not g:continue
+                k=(f.get('id'),json.dumps(g['coordinates'][0])[:60])
+                if k in seen:continue
+                seen.add(k);yield f
+    # bottom layer: other public roads and 4WD tracks (USGS National Transportation Dataset, from Census/USFS/BLM)
+    for name,lab in (('tnmlocal','Local road'),('tnm4wd','4WD road')):
+        for f in tl(name):
+            for p in paths(f['geometry']):lines.append((10,f"{lab}||||open status not published; check land ownership and the travel map",p))
+    # every National Forest road (USFS RoadBasic), drawn under the MVUM so MVUM rules win where they exist
+    for name,cl in (('fsroad',10),('fsroadc',5)):
+        for f in tl(name):
+            a=f['properties'];rid=(a.get('id') or '').strip();nm=(a.get('name') or '').strip()
+            lab=(f"FSR {rid}"+(f" {nm.title()}" if nm and nm.upper()!=rid.upper() else '')).strip()
+            note='closed to motor vehicles' if cl==5 else 'Forest road; check this forest’s MVUM for vehicle rules'
+            for p in paths(f['geometry']):lines.append((cl,f"{lab}||||{note}",p))
+    TPOS=len(lines)
     for fn,c in (('tcty.geojson',9),('tsec.geojson',8),('tprim.geojson',7)):
         for f in gj(fn):
             nm=(f['properties'].get('NAME') or '').strip() or ('County road' if c==9 else 'Highway')
@@ -487,11 +510,19 @@ def roads():
             cnt[c]+=1
             for p in paths(f['geometry']):lines.append((c,f"{lab}||||{note}",p))
     print('blm',cnt)
-    for f in gj('fstrails.geojson'):
+    yes=lambda v:str(v or '').strip().upper() in ('Y','YES','TRUE','1')
+    tlines=[]
+    nt=collections.Counter()
+    for f in tl('tnmtrail2'):
         a=f['properties']
-        if a.get('terra_motorized')=='Y':continue
-        nm=(a.get('trail_name') or '').strip().title();no=(a.get('trail_no') or '').strip()
-        for p in paths(f['geometry']):lines.append((6,f"Trail {no} {nm}".strip()+"||||foot and horse",p))
+        if a.get('trailtype')!='Terra Trail':continue
+        c=2 if yes(a.get('ohvover50inches')) else 3 if yes(a.get('ohvisorunder50inches')) else 4 if yes(a.get('motorcycle')) else 6
+        nm=(a.get('name') or '').strip().title();no=(a.get('trailnumber') or '').strip();org=a.get('sourceoriginator') or ''
+        note={6:'foot and horse (motor use per the agency travel map)'}.get(c,'')+('; '+org if org else '')
+        nt[c]+=1
+        for p in paths(f['geometry']):tlines.append((c,f"Trail {no} {nm}".strip()+f"||||{note}",p))
+    lines[TPOS:TPOS]=tlines
+    print('trails',nt)
     KK=math.cos(math.radians(46.7));TOL=3/111320
     def dp(pts):
         if len(pts)<3:return pts
@@ -503,10 +534,14 @@ def roads():
                 if d>best:best,bi=d,k
             if best>TOL:keep[bi]=True;st+=[(i,bi),(bi,j)]
         return [p for p,k in zip(pts,keep) if k]
+    from shapely.geometry import shape as _sh,LineString as _LS
+    from shapely.prepared import prep as _prep
+    ST=_prep(_sh(gj('state.geojson')[0]['geometry']).buffer(.04))
     tab={};enc=[]
     for c,info,p in lines:
         p=[q for q in p if X0<=q[0]<=X0+W and Y0-H<=q[1]<=Y0]
         if len(p)<2:continue
+        if c in (10,) and not ST.intersects(_LS(p)):continue
         p=dp(p);i=tab.setdefault(info,len(tab))
         x0=round((p[0][0]-X0)*1e5);y0=round((Y0-p[0][1])*1e5);s=[f"{c},{i},{x0},{y0}"];px,py=x0,y0
         for x,y in p[1:]:
@@ -547,7 +582,14 @@ def pois():
         if not g or p.get('CLASS') not in('Sign-in Box','Parking Area','Parking Sign-in Box','Map Box'):continue
         cc=g['coordinates'];lo,la=(cc[0] if g['type']=='MultiPoint' else cc)[:2]
         th.append([f"{p.get('BMANAME','BMA')} BMA {p.get('BMANUM','')} {p['CLASS'].lower()}".strip(),'Block Management',round(lo,6),round(la,6)])
-    towns=[[c.title(),round(lo,4),round(la,4)] for c,(lo,la) in T.items()]
+    towns=[]
+    for fn in ('places.json','cdp.json'):   # Census TIGERweb places + CDPs (internal points); the city CSV was kilometres off
+        if os.path.exists(D+fn):
+            for x in json.load(open(D+fn))['features']:
+                q=x['attributes'];towns.append([re.sub(r' (town|city|CDP|village)$','',q['NAME']),round(float(q['INTPTLON']),4),round(float(q['INTPTLAT']),4)])
+    for k,(lo,la) in list(T.items()):
+        if not any(t[0].lower()==k for t in towns):towns.append([k.title(),round(lo,4),round(la,4)])
+    for t in towns:T[t[0].lower()]=(t[1],t[2])
     OFF=[('FWP Headquarters','406-444-2535','1420 E Sixth Ave, Helena','helena'),('Region 1 (Kalispell)','406-752-5501','490 N Meridian Rd, Kalispell','kalispell'),('Libby Area Office','406-293-4161','385 Fish Hatchery Rd, Libby','libby'),
       ('Thompson Falls Area Office','406-382-3031','5427 MT-200, Thompson Falls','thompson falls'),('Region 2 (Missoula)','406-542-5500','3201 Spurgin Rd, Missoula','missoula'),('Region 3 (Bozeman)','406-577-7900','1400 S 19th Ave, Bozeman','bozeman'),
       ('Butte Area Office','406-494-1953','1820 Meadowlark Ln, Butte','butte'),('Region 4 (Great Falls)','406-454-5840','4600 Giant Springs Rd, Great Falls','great falls'),('Lewistown Area Office','406-538-4658','190 Terminal Dr, Lewistown','lewistown'),
@@ -640,7 +682,7 @@ def ux():
         t=l.split(' ');cl,i,x,y=map(int,t[0].split(','));p=[(X0+x/Q,Y0-y/Q)]
         for q in t[1:]:
             dx,dy=map(int,q.split(','));x+=dx;y+=dy;p.append((X0+x/Q,Y0-y/Q))
-        if cl not in(5,6) and len(p)>1:lines.append(({'type':'LineString','coordinates':p},1))
+        if cl not in(5,6,10) and len(p)>1:lines.append(({'type':'LineString','coordinates':p},1))
         if cl in(1,2):segs.append(p)
     acc=raster(lines,CS,all_touched=True)
     for ln in d['pts'].split('\n'):
