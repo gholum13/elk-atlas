@@ -652,22 +652,23 @@ function drawUnit0(){const cv=$('#cv');const dpr=window.devicePixelRatio||1;cons
   if(LYR.elk>=0&&ELKB){c.imageSmoothingEnabled=true;c.drawImage(elkCv(LYR.elk),X(GX0),Y(GY0),X(GX1)-X(GX0),Y(GY1)-Y(GY0))}
   if(LYR.fire&&EX)for(const f of EX.fires){if(f.y<LYR.fyr||f.bb[2]<l0||f.bb[0]>l1||f.bb[3]<a0||f.bb[1]>a1)continue;const age=2026-f.y,col=age<=5?'#d9480f':age<=10?'#e8890c':'#9c5a2c';c.beginPath();ringPath(c,f.rings,X,Y);c.globalAlpha=.22;c.fillStyle=col;c.fill('evenodd');c.globalAlpha=.95;c.strokeStyle=col;c.lineWidth=1.6;c.stroke();c.globalAlpha=1}
   if(LYR.band&&EL)c.drawImage(bandCv(),X(GX0),Y(GY0),X(GX0+ELW*ELCS)-X(GX0),Y(GY0-ELH*ELCS)-Y(GY0));
-  if(LYR.walk){const o=document.createElement('canvas');o.width=W*dpr;o.height=H*dpr;const q=o.getContext('2d');q.setTransform(dpr,0,0,dpr,0,0);q.fillStyle='#b01868';
+  if(LYR.walk){const o=document.createElement('canvas');o.width=(W+2*MX)*dpr;o.height=(H+2*MY)*dpr;const q=o.getContext('2d');q.setTransform(dpr,0,0,dpr,MX*dpr,MY*dpr);q.fillStyle='#b01868';
     if(OWN)drawTiles(q,ownTiles('pub'),X,Y);else{const pub=i=>isPubV(RAS[i])||CPW[i];for(let y=iy0;y<=iy1;y++){let x=ix0;while(x<=ix1){if(pub(y*RW+x)){let e=x;while(e+1<=ix1&&pub(y*RW+e+1))e++;q.fillRect(...cell(x,e,y));x=e+1}else x++}}}
     q.globalCompositeOperation='destination-out';q.fillStyle='#000';const r=LYR.wmi/69.09,rp=r*V.s,ml=r/K;
     for(const p of PTS){if(p.lng<l0-ml||p.lng>l1+ml||p.lat<a0-r||p.lat>a1+r)continue;q.beginPath();q.arc(X(p.lng),Y(p.lat),rp,0,7);q.fill()}
     if(EX)for(const p of EX.th2){if(p[2]<l0-ml||p[2]>l1+ml||p[3]<a0-r||p[3]>a1+r)continue;q.beginPath();q.arc(X(p[2]),Y(p[3]),rp,0,7);q.fill()}
     if(RD){q.strokeStyle='#000';q.lineWidth=2*rp;q.lineCap='round';q.lineJoin='round';for(const ln of RD){if(ln.c==5||ln.c==6||ln.bb[2]<l0-ml||ln.bb[0]>l1+ml||ln.bb[3]<a0-r||ln.bb[1]>a1+r)continue;q.beginPath();ln.p.forEach((pt,i)=>i?q.lineTo(X(pt[0]),Y(pt[1])):q.moveTo(X(pt[0]),Y(pt[1])));q.stroke()}}
     const w=document.createElement('canvas');w.width=o.width;w.height=o.height;const wg=w.getContext('2d');wg.fillStyle='#fff';wg.fillRect(0,0,w.width,w.height);wg.globalCompositeOperation='destination-out';wg.drawImage(o,0,0);
-    c.globalAlpha=.72;c.drawImage(w,0,0,W,H);c.globalAlpha=1}
+    c.globalAlpha=.72;c.drawImage(w,-MX,-MY,W+2*MX,H+2*MY);c.globalAlpha=1}
   const g=G[V.id];
   const HU=huntUnitsFor(g.id);c.save();c.beginPath();c.rect(0,0,W,H);for(const u of HU)ringPath(c,G[u].rings,X,Y);c.fillStyle='rgba(255,255,255,.55)';c.fill('evenodd');c.restore();
   c.lineWidth=1;c.strokeStyle='#5b5b5b';c.font='600 13px Barlow';c.textAlign='center';
   for(const n of GLIST){if(n.bb[2]<l0||n.bb[0]>l1||n.bb[3]<a0||n.bb[1]>a1)continue;c.beginPath();ringPath(c,n.rings,X,Y);c.stroke();if(n.id!=g.id&&LYR.lab){c.fillStyle='#333';c.fillText(n.id,X(n.c[0]),Y(n.c[1]))}}
   c.lineWidth=3.5;c.strokeStyle='#f2620f';for(const u of HU){c.beginPath();ringPath(c,G[u].rings,X,Y);c.stroke()}if(HU.length>1){c.font='700 15px Barlow';c.textAlign='center';for(const u of HU){const q=G[u];if(q.c[0]<l0||q.c[0]>l1||q.c[1]<a0||q.c[1]>a1)continue;c.strokeStyle='rgba(255,255,255,.9)';c.lineWidth=4;c.strokeText('GMU '+u,X(q.c[0]),Y(q.c[1]));c.fillStyle='#b4400a';c.fillText('GMU '+u,X(q.c[0]),Y(q.c[1]))}c.lineWidth=3.5}
   hits=[];LHITS=[];{const mn=V.s>=RD_MINOR,pw=(l1-l0)*.6,ph=(a1-a0)*.6,pb=[l0-pw,a0-ph,l1+pw,a1+ph];if(LYR.rd&&cellsFor(pb,mn).some(f=>!RDCP[f]))ensureRoads(pb,mn).then(()=>{if($('#unit').classList.contains('on'))drawUnit()})}if(RD&&cellsFor([l0,a0,l1,a1]).some(f=>!RDCP[f]))ensureRoads([l0,a0,l1,a1]).then(()=>{if($('#unit').classList.contains('on'))drawUnit()});
-  if(LYR.rd&&RD){c.lineCap='round';c.lineJoin='round';const lod=rdLod(),vis=rdView(l0,l1,a0,a1,lod);const fz=Math.min(2.6,Math.max(1,1+.5*Math.log2(V.s/5000)));
-    for(const pass of [0,1])for(const ln of vis){const st=RST[ln.c],w=st[1]*(ln.c>=7&&ln.c<=9?fz:1);c.beginPath();ln.p.forEach((pt,i)=>i?c.lineTo(X(pt[0]),Y(pt[1])):c.moveTo(X(pt[0]),Y(pt[1])));
+  if(LYR.rd&&RD){c.lineCap='round';c.lineJoin='round';const lod=rdLod(),vis=rdView(l0,l1,a0,a1,lod);const fz=Math.min(2.6,Math.max(.65,1+.5*Math.log2(V.s/5000))),tol=V.s<RD_MINOR?2.2:.6;
+    const rp=ln=>{const p=ln.p,n=p.length;let qx=X(p[0][0]),qy=Y(p[0][1]);c.moveTo(qx,qy);for(let i=1;i<n;i++){const x=X(p[i][0]),y=Y(p[i][1]);if(i==n-1||(x-qx)*(x-qx)+(y-qy)*(y-qy)>tol){c.lineTo(x,y);qx=x;qy=y}}};
+    for(const pass of [0,1])for(const ln of vis){const st=RST[ln.c],w=st[1]*(ln.c>=7&&ln.c<=9?fz:1);c.beginPath();rp(ln);
       if(!pass){c.setLineDash([]);c.strokeStyle=ln.c==7||ln.c==8?'rgba(150,80,10,.55)':'rgba(255,255,255,.7)';c.lineWidth=w+(ln.c==7||ln.c==8?1.6:1.4);c.stroke()}else{c.setLineDash(st[2]);c.strokeStyle=st[0];c.lineWidth=w;c.stroke();LHITS.push(ln)}}c.setLineDash([]);try{roadLabels(c,X,Y,vis,W,H)}catch(e){console.warn(e)}}
   if(LYR.mig&&EX){c.strokeStyle='#1565c0';c.lineWidth=2;c.setLineDash([10,5]);for(const ln of EX.mig){if(ln.bb[2]<l0||ln.bb[0]>l1||ln.bb[3]<a0||ln.bb[1]>a1)continue;c.beginPath();ln.p.forEach((pt,i)=>i?c.lineTo(X(pt[0]),Y(pt[1])):c.moveTo(X(pt[0]),Y(pt[1])));c.stroke()}c.setLineDash([])}
   if(LYR.snow&&EX)for(const s of EX.snow){if(s.lng<l0||s.lng>l1||s.lat<a0||s.lat>a1)continue;const x=X(s.lng),y=Y(s.lat);c.beginPath();c.arc(x,y,7,0,7);c.fillStyle='#1e88e5';c.fill();c.strokeStyle='#fff';c.lineWidth=1.5;c.stroke();c.fillStyle='#fff';c.font='700 10px Barlow';c.textAlign='center';c.fillText('S',x,y+3.5);hits.push({x,y,txt:snowTxt(s)})}
@@ -803,7 +804,7 @@ function ownTiles(kind){const key=kind+(kind=='land'?'|'+LYR.ll:'');if(OWNT[key]
       else if(kind=='ll'){if(ll){d[o]=200;d[o+1]=40;d[o+2]=30;d[o+3]=150}}}
     g.putImageData(im,0,0);tiles.push({c,x:tx,y:ty,w,h})}
   return OWNT[key]=tiles}
-function drawTiles(c,tiles,X,Y){c.imageSmoothingEnabled=false;for(const t of tiles){const x0=X(GX0+t.x*OCS),y0=Y(GY0-t.y*OCS),x1=X(GX0+(t.x+t.w)*OCS),y1=Y(GY0-(t.y+t.h)*OCS);if(x1<0||y1<0||x0>c.canvas.width||y0>c.canvas.height)continue;c.drawImage(t.c,x0,y0,x1-x0,y1-y0)}c.imageSmoothingEnabled=true}
+function drawTiles(c,tiles,X,Y){c.imageSmoothingEnabled=false;for(const t of tiles){const x0=X(GX0+t.x*OCS),y0=Y(GY0-t.y*OCS),x1=X(GX0+(t.x+t.w)*OCS),y1=Y(GY0-(t.y+t.h)*OCS);if(x1<-MRG[0]||y1<-MRG[1]||x0>c.canvas.width||y0>c.canvas.height)continue;c.drawImage(t.c,x0,y0,x1-x0,y1-y0)}c.imageSmoothingEnabled=true}
 function wolfCv(){if(WOLFCV)return WOLFCV;const c=document.createElement('canvas');c.width=WLW;c.height=WLH;const g=c.getContext('2d'),im=g.createImageData(WLW,WLH),d=im.data;for(let i=0;i<WOLF.length;i++)if(WOLF[i]>127){d[i*4]=126;d[i*4+1]=87;d[i*4+2]=194;d[i*4+3]=110}g.putImageData(im,0,0);return WOLFCV=c}
 function wolfAt(lo,la){if(!WOLF)return false;const x=Math.floor((lo-GX0)/WCS),y=Math.floor((GY0-la)/WCS);return x>=0&&y>=0&&x<WLW&&y<WLH&&WOLF[y*WLW+x]>127}
 const RST=[['#4a4a4a',1.26,[],'Road, highway-legal vehicles only'],['#c0392b',1.54,[],'Road open to side-by-sides'],['#c0392b',1.54,[7,4],'Trail open to side-by-sides (over 50 in)'],['#7b3fa0',1.4,[6,4],'Trail for ATVs (50 in or less)'],['#7b3fa0',1.12,[2,4],'Motorcycle-only trail'],['#9a9a9a',1.12,[1,4],'Closed to motor vehicles in late Oct'],['#6d4c41',1.05,[3,3],'Hiking/horse trail (no motors)'],['#d9782b',2.52,[],'Interstate or major highway'],['#e9a948',1.96,[],'Highway or main road'],['#8a6b4f',1.33,[],'County or local road'],['#7d7d7d',0.91,[5,3],'Other road or 4WD track (vehicle rules not published)']];
@@ -1076,7 +1077,7 @@ function smaRecolor(im,z,x,y){const cv=document.createElement('canvas');cv.width
 let SMOV=false;function smaTile(z,x,y,load){const k=z+'/'+y+'/'+x+'|'+LYR.ll+'|'+SMOV;let c=SMAC.get(k);if(c)return c;const im=tImg(z>=15?'smx':'sma',z,x,y,load);if(!im||!OWN)return null;c=smaRecolor(im,z,x,y);if(!c)return null;SMAC.set(k,c);if(SMAC.size>260)SMAC.delete(SMAC.keys().next().value);return c}
 const REL_S=2600;
 function drawRelief(c,X,Y,l0,l1,a0,a1){let z=Math.round(Math.log2(360*K*V.s/256)+.3);z=Math.max(9,Math.min(17,z));
-  while(z>9&&(tX(l1,z)-tX(l0,z)+1)*(tY(a0,z)-tY(a1,z)+1)>30)z--;
+  while(z>9&&(tX(l1,z)-tX(l0,z)+1)*(tY(a0,z)-tY(a1,z)+1)>66)z--;
   const x0=tX(l0,z),x1=tX(l1,z),y0=tY(a1,z),y1=tY(a0,z);const sig=[z,x0,y0,x1,y1].join();let ld=false;if(sig==RELSIG&&Date.now()-RELT>=400)ld=true;else{if(sig!=RELSIG){RELSIG=sig;RELT=Date.now()}clearTimeout(RELTM);RELTM=setTimeout(()=>{if($('#unit').classList.contains('on'))drawUnit()},450)}const C0=c;const oc=RELCV||(RELCV=document.createElement('canvas'));if(oc.width!=C0.canvas.width||oc.height!=C0.canvas.height){oc.width=C0.canvas.width;oc.height=C0.canvas.height}c=oc.getContext('2d');c.setTransform(C0.getTransform());c.fillStyle='#fff';c.save();c.setTransform(1,0,0,1,0,0);c.fillRect(0,0,oc.width,oc.height);c.restore();c.imageSmoothingEnabled=true;
   for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){const px=X(tLon(x,z)),py=Y(tLat(y,z)),pw=X(tLon(x+1,z))-px,ph=Y(tLat(y+1,z))-py;
     let im=z>=14?tImg('hs',z,x,y,ld):null;if(im){c.drawImage(im,px,py,pw+.5,ph+.5);continue}
@@ -1084,8 +1085,8 @@ function drawRelief(c,X,Y,l0,l1,a0,a1){let z=Math.round(Math.log2(360*K*V.s/256)
   C0.save();C0.setTransform(1,0,0,1,0,0);C0.globalCompositeOperation='multiply';C0.drawImage(oc,0,0);C0.restore()}
 let RELCV=null,RELSIG='',RELT=0,RELTM=0;
 function drawSMA(c,X,Y,l0,l1,a0,a1){let z=Math.round(Math.log2(360*K*V.s/256))+(devicePixelRatio>1.5?1:0);z=Math.max(9,Math.min(navigator.onLine===false?14:17,z));
-  while(z>9&&(tX(l1,z)-tX(l0,z)+1)*(tY(a0,z)-tY(a1,z)+1)>80)z--;
-  const x0=tX(l0,z),x1=tX(l1,z),y0=tY(a1,z),y1=tY(a0,z);c.imageSmoothingEnabled=z<14;const sg=[z,x0,y0,x1,y1].join();let ld=true;if(z>=15){if(sg==SMSIG&&Date.now()-SMT>=350)ld=true;else{ld=false;if(sg!=SMSIG){SMSIG=sg;SMT=Date.now()}clearTimeout(SMTM);SMTM=setTimeout(()=>{if($('#unit').classList.contains('on'))drawUnit()},400)}}
+  while(z>9&&(tX(l1,z)-tX(l0,z)+1)*(tY(a0,z)-tY(a1,z)+1)>170)z--;
+  const x0=tX(l0,z),x1=tX(l1,z),y0=tY(a1,z),y1=tY(a0,z);c.imageSmoothingEnabled=true;const sg=[z,x0,y0,x1,y1].join();let ld=true;if(z>=15){if(sg==SMSIG&&Date.now()-SMT>=350)ld=true;else{ld=false;if(sg!=SMSIG){SMSIG=sg;SMT=Date.now()}clearTimeout(SMTM);SMTM=setTimeout(()=>{if($('#unit').classList.contains('on'))drawUnit()},400)}}
   for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){const px=X(tLon(x,z)),py=Y(tLat(y,z)),pw=X(tLon(x+1,z))-px,ph=Y(tLat(y+1,z))-py;const t=smaTile(z,x,y,ld);
     if(t){c.drawImage(t,px,py,pw+.5,ph+.5);continue}
     for(let dd=1;dd<=4;dd++){const zz=z-dd,xx=x>>dd,yy=y>>dd,p=smaTile(zz,xx,yy,zz==14&&z>14);if(p){const f=2**dd,sx=(x-xx*f)*256/f,sy=(y-yy*f)*256/f;c.drawImage(p,sx,sy,256/f,256/f,px,py,pw+.5,ph+.5);break}}}
@@ -1094,7 +1095,7 @@ const tX=(lo,z)=>Math.floor((lo+180)/360*2**z),tY=(la,z)=>{const r=la*Math.PI/18
 const tLon=(x,z)=>x/2**z*360-180,tLat=(y,z)=>{const n=Math.PI-2*Math.PI*y/2**z;return 180/Math.PI*Math.atan(Math.sinh(n))};
 function tImg(kind,z,x,y,load){const u=TURL[kind]?TURL[kind](z,x,y):TSRC[kind]+z+'/'+y+'/'+x;let im=TIMGS.get(u);if(!im&&load){im=new Image();if(kind=='sma'||kind=='smx'||kind=='nlcd')im.crossOrigin='anonymous';im.onload=()=>{im._t=performance.now();if(!tReq)tReq=requestAnimationFrame(()=>{tReq=0;if($('#unit').classList.contains('on'))drawUnit()})};im.src=u;TIMGS.set(u,im);if(TIMGS.size>600){const k=TIMGS.keys().next().value;TIMGS.delete(k)}}return im&&im.complete&&im.naturalWidth?im:null}
 function drawBaseTiles(c,kind,X,Y,l0,l1,a0,a1){let z=Math.round(Math.log2(360*K*V.s/256))+(devicePixelRatio>1.5&&kind!='hydro'?1:0);z=Math.max(7,Math.min(TMAX[kind],z));
-  while(z>7&&(tX(l1,z)-tX(l0,z)+1)*(tY(a0,z)-tY(a1,z)+1)>120)z--;
+  while(z>7&&(tX(l1,z)-tX(l0,z)+1)*(tY(a0,z)-tY(a1,z)+1)>240)z--;
   const x0=tX(l0,z),x1=tX(l1,z),y0=tY(a1,z),y1=tY(a0,z),now=performance.now(),A0=c.globalAlpha;c.imageSmoothingEnabled=true;
   const parent=(x,y,px,py,pw,ph)=>{for(let d=1;d<=3;d++){const zz=z-d,xx=x>>d,yy=y>>d,p=tImg(kind,zz,xx,yy,navigator.onLine===false);if(p){const f=2**d,sx=(x-xx*f)*256/f,sy=(y-yy*f)*256/f;c.drawImage(p,sx,sy,256/f,256/f,px,py,pw+.5,ph+.5);return true}}return false};
   for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){const px=X(tLon(x,z)),py=Y(tLat(y,z)),pw=X(tLon(x+1,z))-px,ph=Y(tLat(y+1,z))-py;let im=tImg(kind,z,x,y,true);
@@ -1679,8 +1680,8 @@ let OUTL={sig:'',cv:null,t:0,tm:0,v:null,dirty:false};
 function outlStale(c){if(!OUTL.cv||!OUTL.v)return;const o=OUTL.v,dpr=c.getTransform().a||1,W=c.canvas.width/dpr,H=c.canvas.height/dpr;const f=V.s/o.s;
   const lon0=(0-o.W/2)/(K*o.s)+o.cx,lat0=o.cy-(0-o.H/2)/o.s;const x=((lon0-V.cx)*K*V.s+W/2)*dpr,y=((V.cy-lat0)*V.s+H/2)*dpr;
   c.save();c.setTransform(1,0,0,1,0,0);c.imageSmoothingEnabled=f<1;c.drawImage(OUTL.cv,x,y,OUTL.cv.width*f,OUTL.cv.height*f);c.restore()}
-function drawOutlines(c,X,Y,l0,l1,a0,a1){if(!OWN)return;const dpr=c.getTransform().a||1,Wd=c.canvas.width,Hd=c.canvas.height;
-  let z=Math.round(Math.log2(360*K*V.s/256))+(dpr>1.5?1:0);z=Math.max(9,Math.min(navigator.onLine===false?14:17,z));while(z>9&&(tX(l1,z)-tX(l0,z)+1)*(tY(a0,z)-tY(a1,z)+1)>80)z--;
+function drawOutlines(c,X,Y,l0,l1,a0,a1){if(!OWN)return;const TF=c.getTransform(),dpr=TF.a||1,TE=TF.e,TFf=TF.f,Wd=c.canvas.width,Hd=c.canvas.height;
+  let z=Math.round(Math.log2(360*K*V.s/256))+(dpr>1.5?1:0);z=Math.max(9,Math.min(navigator.onLine===false?14:17,z));while(z>9&&(tX(l1,z)-tX(l0,z)+1)*(tY(a0,z)-tY(a1,z)+1)>170)z--;
   const sig=[z,V.cx.toFixed(7),V.cy.toFixed(7),V.s.toFixed(3),Wd,Hd].join();
   if(OUTL.sig==sig&&OUTL.cv&&!OUTL.dirty){c.save();c.setTransform(1,0,0,1,0,0);c.drawImage(OUTL.cv,0,0);c.restore();return}
   const now=Date.now();if(OUTL.pend!=sig){OUTL.pend=sig;OUTL.t=now}
@@ -1688,7 +1689,7 @@ function drawOutlines(c,X,Y,l0,l1,a0,a1){if(!OWN)return;const dpr=c.getTransform
   OUTL.dirty=false;const x0=tX(l0,z),x1=tX(l1,z),y0=tY(a1,z),y1=tY(a0,z),gb=new Uint8Array(Wd*Hd);let pending=false;
   for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){let g=smaGroup(z,x,y,true),f=1,sx=0,sy=0;
     if(!g){pending=true;for(let dd=1;dd<=4&&!g;dd++){const zz=z-dd,xx=x>>dd,yy=y>>dd;g=smaGroup(zz,xx,yy,zz==14&&z>14);if(g){f=2**dd;sx=(x-xx*f)*256/f;sy=(y-yy*f)*256/f}}}
-    if(!g)continue;const px=X(tLon(x,z))*dpr,py=Y(tLat(y,z))*dpr,pw=(X(tLon(x+1,z))-X(tLon(x,z)))*dpr,ph=(Y(tLat(y+1,z))-Y(tLat(y,z)))*dpr;
+    if(!g)continue;const px=X(tLon(x,z))*dpr+TE,py=Y(tLat(y,z))*dpr+TFf,pw=(X(tLon(x+1,z))-X(tLon(x,z)))*dpr,ph=(Y(tLat(y+1,z))-Y(tLat(y,z)))*dpr;
     const ix0=Math.max(0,Math.floor(px)),ix1=Math.min(Wd,Math.ceil(px+pw)),iy0=Math.max(0,Math.floor(py)),iy1=Math.min(Hd,Math.ceil(py+ph));const sc=256/f;
     const lim=f>1?Math.floor(sx+sc)-1:255,limy=f>1?Math.floor(sy+sc)-1:255,lo0=Math.ceil(sx),loy=Math.ceil(sy);for(let iy=iy0;iy<iy1;iy++){const ty=Math.max(loy,Math.min(limy,Math.floor(sy+(iy+.5-py)/ph*sc)));const row=ty*256;for(let ix=ix0;ix<ix1;ix++){gb[iy*Wd+ix]=g[row+Math.max(lo0,Math.min(lim,Math.floor(sx+(ix+.5-px)/pw*sc)))]}}}
   for(let iy=0;iy<Hd;iy++)for(let ix=0;ix<Wd;ix++){const i=iy*Wd+ix;if(gb[i])continue;if(ix>0&&gb[i-1])gb[i]=gb[i-1];else if(iy>0&&gb[i-Wd])gb[i]=gb[i-Wd]}
@@ -1760,7 +1761,7 @@ function nlcdArr(im){const cv=document.createElement('canvas');cv.width=cv.heigh
 function nlcdTile(z,x,y,load){const k=z+'/'+y+'/'+x;let a=NLC.get(k);if(a)return a;const im=tImg('nlcd',z,x,y,load);if(!im)return null;a=nlcdArr(im);if(!a)return null;NLC.set(k,a);if(NLC.size>300)NLC.delete(NLC.keys().next().value);return a}
 function nlcdCv(z,x,y,load){const k=z+'/'+y+'/'+x;let c=NLCC.get(k);if(c)return c;const a=nlcdTile(z,x,y,load);if(!a)return null;c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d'),im=g.createImageData(256,256),d=im.data;const P=VEGN.map(v=>v[1]?hex3(v[1]):[0,0,0]);
   for(let i=0;i<65536;i++){const v=a[i];if(!v)continue;const q=P[v],o=i*4;d[o]=q[0];d[o+1]=q[1];d[o+2]=q[2];d[o+3]=255}g.putImageData(im,0,0);NLCC.set(k,c);if(NLCC.size>200)NLCC.delete(NLCC.keys().next().value);return c}
-function drawNLCD(c,X,Y,l0,l1,a0,a1){let z=Math.round(Math.log2(360*K*V.s/256));z=Math.max(9,Math.min(13,z));while(z>9&&(tX(l1,z)-tX(l0,z)+1)*(tY(a0,z)-tY(a1,z)+1)>60)z--;
+function drawNLCD(c,X,Y,l0,l1,a0,a1){let z=Math.round(Math.log2(360*K*V.s/256));z=Math.max(9,Math.min(13,z));while(z>9&&(tX(l1,z)-tX(l0,z)+1)*(tY(a0,z)-tY(a1,z)+1)>130)z--;
   const x0=tX(l0,z),x1=tX(l1,z),y0=tY(a1,z),y1=tY(a0,z);c.save();c.globalAlpha=.78;c.imageSmoothingEnabled=false;
   for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){const px=X(tLon(x,z)),py=Y(tLat(y,z)),pw=X(tLon(x+1,z))-px,ph=Y(tLat(y+1,z))-py;const t=nlcdCv(z,x,y,true);
     if(t){c.drawImage(t,px,py,pw+.5,ph+.5);continue}
@@ -2394,7 +2395,7 @@ function expLayer(key,c,X,Y,l0,l1,a0,a1,W,H,dpr,urlFn,alpha){const L=EXL[key]||(
       const m=Math.max(w,h);if(m>4000){const f=4000/m;w=Math.round(w*f);h=Math.round(h*f);d*=f}
       const u=urlFn([xm0,ym0,xm1,ym1],w,h,d),im=new Image();im.crossOrigin='anonymous';const st=STK,s=V.s;
       im.onload=()=>{if(st!==STK)return;EXL[key]={img:im,bb,s,st,tmr:0,t:performance.now()};if($('#unit').classList.contains('on')&&!ANIM)drawUnit()};im.onerror=()=>{L.err=1};im.src=u},250)}
-  if(!L.img||L.st!=STK||Math.abs(Math.log(L.s/V.s))>1.6)return false;
+  if(!L.img||L.st!=STK||Math.abs(Math.log(L.s/V.s))>.45)return false;
   const b=L.bb,age=performance.now()-(L.t||0);c.save();c.globalAlpha=alpha*(age<220?Math.max(.05,age/220):1);if(age<220)fadeMore();c.imageSmoothingEnabled=true;
   c.drawImage(L.img,X(b[0]),Y(b[3]),X(b[2])-X(b[0]),Y(b[1])-Y(b[3]));c.restore();return true}
 function hydroUrl(bb,w,h,dpi){const fill={type:'esriSFS',style:'esriSFSSolid',color:[168,207,240,230],outline:{type:'esriSLS',style:'esriSLSSolid',color:[74,143,208,255],width:.6}};
