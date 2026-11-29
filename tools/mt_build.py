@@ -209,12 +209,12 @@ def terr():
                 if a.shape==(H,W): return a
             except Exception: pass
         raise RuntimeError('fail')
-    stops=[(2000,(222,206,166)),(4000,(214,196,150)),(6000,(201,186,130)),(6500,(176,178,112)),(8000,(140,168,96)),(9500,(86,132,78)),(11000,(52,98,62)),(11500,(150,140,120)),(13000,(205,200,195)),(14500,(250,250,250))]
+    stops=[(2000,(222,206,166)),(4000,(214,196,150)),(5500,(201,186,130)),(6000,(176,178,112)),(7000,(140,168,96)),(8000,(86,132,78)),(9500,(52,98,62)),(10000,(128,118,96)),(11500,(150,138,116)),(12800,(168,156,136))]
     def tint(ft):
         e=[s[0] for s in stops];return np.stack([np.interp(ft,e,[s[1][k] for s in stops]) for k in range(3)],-1)
     def one(u):
         pf=f'/home/claude/data/mt/tp/{u}.json'
-        if os.path.exists(pf): return json.load(open(pf))
+        if os.path.exists(pf) and not os.environ.get('FORCE'): return json.load(open(pf))
         try: return _one(u)
         except Exception as e: print('FAIL',u,e,flush=True); return [u,None,None]
     def _one(u):

@@ -5,7 +5,7 @@ from skimage import measure
 from matplotlib.path import Path
 from concurrent.futures import ThreadPoolExecutor
 B="https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer/exportImage"
-d=json.load(open('app/data.json'))
+d=json.load(open('elk-atlas/docs/data.json'))
 G={}
 for ln in d['gmu'].split('\n'):
     u,v=ln.split(':');rings=[]
@@ -26,12 +26,12 @@ def get(bb,W,H):
             if a.shape==(H,W): return a
         except Exception: pass
     raise RuntimeError('fail')
-stops=[(4000,(214,196,150)),(6000,(201,186,130)),(6500,(176,178,112)),(8000,(140,168,96)),(9500,(86,132,78)),(11000,(52,98,62)),(11500,(150,140,120)),(13000,(205,200,195)),(14500,(250,250,250))]
+stops=[(4000,(214,196,150)),(6000,(201,186,130)),(6500,(176,178,112)),(8000,(140,168,96)),(9500,(86,132,78)),(11000,(52,98,62)),(11500,(128,118,96)),(13000,(150,138,116)),(14500,(168,156,136))]
 def tint(ft):
     e=[s[0] for s in stops];return np.stack([np.interp(ft,e,[s[1][k] for s in stops]) for k in range(3)],-1)
 def one(u):
     pf=f'data/tp/{u}.json'
-    if os.path.exists(pf): return json.load(open(pf))
+    if os.path.exists(pf) and not os.environ.get('FORCE'): return json.load(open(pf))
     try: return _one(u)
     except Exception as e: print('FAIL',u,e,flush=True); return [u,None,None]
 def _one(u):
@@ -56,7 +56,7 @@ def _one(u):
         for cn in measure.find_contours(fs,lev):
             if len(cn)<8: continue
             dr.line([(p[1],p[0]) for p in cn[::2]],fill=(55,45,34) if idx else (110,98,82),width=1)
-    im.save(f'app/terrain/t{u}.jpg',quality=74,optimize=True,progressive=True)
+    im.save(f'elk-atlas/docs/terrain/t{u}.jpg',quality=74,optimize=True,progressive=True)
     # stats inside unit
     yy,xx=np.mgrid[0:H,0:W];lon=bb[0]+(xx+.5)/W*(bb[2]-bb[0]);la=bb[3]-(yy+.5)/H*(bb[3]-bb[1])
     ins=np.zeros((H,W),bool);P=np.c_[lon.ravel(),la.ravel()]
@@ -71,4 +71,4 @@ with ThreadPoolExecutor(6) as ex:
         if bb: meta[u]=bb;stats[u]=st
         if i%20==0: print(i,u,st,flush=True)
 json.dump({'terr':meta,'terrStats':stats},open('data/terr2.json','w'))
-tot=sum(os.path.getsize('app/terrain/'+f) for f in os.listdir('app/terrain'));print('done',len(meta),tot)
+tot=sum(os.path.getsize('elk-atlas/docs/terrain/'+f) for f in os.listdir('elk-atlas/docs/terrain'));print('done',len(meta),tot)
