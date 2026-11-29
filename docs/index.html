@@ -227,6 +227,7 @@ body.roView .roBan{display:block}
           <label><input type="checkbox" data-k="cpw">CPW access areas</label>
           <label><input type="checkbox" data-k="wind">Wind and scent arrow on my location</label>
           <label><input type="checkbox" data-k="ownl">Ownership colours on Imagery and Topo</label>
+          <label><input type="checkbox" data-k="parc">Property lines and owner names (online, zoomed in)</label>
           <label><input type="checkbox" data-k="lab">Neighbouring unit numbers</label>
           
           <label><input type="checkbox" data-k="svc">Towns, hospitals, CPW offices</label>
@@ -531,7 +532,7 @@ function bindState(){const svg=$('#map'),tip=$('#tip');
 /* ---------- unit sheet ---------- */
 let V={cx:0,cy:0,s:1,id:null},drag=null,hits=[],mode='land',TIMG=null;
 let EL=null,PRIVCV=null,BANDCV=null,BANDKEY='',MEAS=false,MPTS=[],SPOT=null;const ELCS=GD.ecs,ELW=rnd(GD.w/ELCS),ELH=rnd(GD.h/ELCS);
-const LYR={wind:1,ownl:1,th:1,cg:1,cab:1,cpw:1,lab:1,priv:1,band:0,bmin:8500,bmax:11000,walk:0,wmi:1,svc:1,rd:1,elk:-1,mig:0,fire:0,fyr:2010,snow:0,ll:0,wolf:0,wp:1};
+const LYR={parc:1,wind:1,ownl:1,th:1,cg:1,cab:1,cpw:1,lab:1,priv:1,band:0,bmin:8500,bmax:11000,walk:0,wmi:1,svc:1,rd:1,elk:-1,mig:0,fire:0,fyr:2010,snow:0,ll:0,wolf:0,wp:1};
 try{Object.assign(LYR,JSON.parse(localStorage.getItem('elkLayers')||'{}'))}catch(e){}
 const saveLY=()=>{try{localStorage.setItem('elkLayers',JSON.stringify(LYR))}catch(e){}};
 function elevAt(lo,la){if(!EL)return null;const fx=(lo-GX0)/ELCS-.5,fy=(GY0-la)/ELCS-.5;if(fx<0||fy<0||fx>ELW-1||fy>ELH-1)return null;const x=Math.floor(fx),y=Math.floor(fy),tx=fx-x,ty=fy-y,x1=Math.min(x+1,ELW-1),y1=Math.min(y+1,ELH-1);return 10*((EL[y*ELW+x]*(1-tx)+EL[y*ELW+x1]*tx)*(1-ty)+(EL[y1*ELW+x]*(1-tx)+EL[y1*ELW+x1]*tx)*ty)}
@@ -562,6 +563,33 @@ function measGpx(){return `<?xml version="1.0" encoding="UTF-8"?>\n<gpx version=
 function grpAtSync(lo,la){for(const z of [17,16,15,14,13,12]){const fx=(lo+180)/360*2**z,r=la*Math.PI/180,fy=(1-Math.log(Math.tan(r)+1/Math.cos(r))/Math.PI)/2*2**z,x=Math.floor(fx),y=Math.floor(fy);const g=SMG.get(z+'/'+y+'/'+x);if(g)return g[Math.min(255,Math.floor((fy-y)*256))*256+Math.min(255,Math.floor((fx-x)*256))]}return null}
 function landLbl(lo,la,l){const cp=cpwAt(lo,la);if(cp)return `${cp.open?'<b>CPW public access</b>':'CPW property'}: ${cp.u?`<a href="${esc(cp.u)}" target="_blank" rel="noopener">${esc(cp.n)}</a>`:esc(cp.n)} (${esc(CPWTN[cp.t]||cp.t)}${cp.open?'; check the property’s rules and dates':'; hunting may not be allowed'})`;const g=grpAtSync(lo,la);const rl=l?(l.cpw?'CPW access':LAND[l.v][0]):'';const rpub=l&&(l.cpw||isPubV(l.v));
   if(g==2)return 'Private';if(g==3)return rpub?'State or other public land (check access)':rl||'State or other land';if(g==1)return rpub?rl:'Public land';return rl?rl+' <span class="note">(coarse; zoom in for exact lines)</span>':''}
+const PARC={MT:{u:'https://gisservice.mt.gov/arcgis/rest/services/msdi_cadastral_map_v1/MapServer',ly:1,src:'Montana State Library cadastral'},CO:{u:'https://gis.colorado.gov/Public/rest/services/Address_and_Parcel/Colorado_Public_Parcels/MapServer',ly:0,src:'Colorado OIT public parcels (county assessors)'}};
+const PARC_S=3500;let PIMG=null,PTMR=0;const PCACHE=new Map(),PREC=new Map();
+function parcOn(){return !!(LYR.parc&&PARC[STK]&&navigator.onLine!==false)}
+function parcFetch(l0,l1,a0,a1,dpr){const P=PARC[STK],pl=(l1-l0)*.3,pa=(a1-a0)*.3,bb=[l0-pl,a0-pa,l1+pl,a1+pa];let q=Math.min(dpr||1,2);let w=(bb[2]-bb[0])*V.s*q,h=(bb[3]-bb[1])*V.s*q;const m=Math.max(w,h);if(m>4000){q*=4000/m;w*=4000/m;h*=4000/m}
+  const u=`${P.u}/export?bbox=${bb.map(v=>v.toFixed(6)).join(',')}&bboxSR=4326&imageSR=4326&size=${Math.round(w)},${Math.round(h)}&dpi=96&format=png32&transparent=true&layers=show:${P.ly}&f=image`;
+  const im=new Image();im.crossOrigin='anonymous';const st=STK,s=V.s;im.onload=()=>{if(st!==STK)return;PIMG={bb,s,im,rc:{}};if($('#unit').classList.contains('on'))drawUnit()};im.onerror=()=>{};im.src=u}
+function drawParcels(c,X,Y,l0,l1,a0,a1,W,H,dpr,mode){const ok=PIMG&&Math.abs(Math.log(PIMG.s/V.s))<.25&&l0>=PIMG.bb[0]&&l1<=PIMG.bb[2]&&a0>=PIMG.bb[1]&&a1<=PIMG.bb[3];
+  if(!ok){clearTimeout(PTMR);PTMR=setTimeout(()=>parcFetch(l0,l1,a0,a1,dpr),350)}
+  if(!PIMG||Math.abs(Math.log(PIMG.s/V.s))>1.5)return;
+  const col=mode=='img'?'#fff3b0':'#4a3a2a',k=col;let cv=PIMG.rc[k];
+  if(!cv){const im=PIMG.im;cv=document.createElement('canvas');cv.width=im.naturalWidth;cv.height=im.naturalHeight;const g=cv.getContext('2d');g.drawImage(im,0,0);g.globalCompositeOperation='source-in';g.fillStyle=col;g.fillRect(0,0,cv.width,cv.height);PIMG.rc[k]=cv}
+  const b=PIMG.bb;c.save();c.globalAlpha=mode=='img'?.85:.7;c.imageSmoothingEnabled=true;c.drawImage(cv,X(b[0]),Y(b[3]),X(b[2])-X(b[0]),Y(b[1])-Y(b[3]));c.restore()}
+async function parcelAt(lo,la){const P=PARC[STK];if(!P)return null;const key=STK+lo.toFixed(5)+','+la.toFixed(5);if(PCACHE.has(key))return PCACHE.get(key);
+  const d=.0005,u=`${P.u}/identify?geometry=${lo},${la}&geometryType=esriGeometryPoint&sr=4326&layers=all${STK=='MT'?':0,1':':'+P.ly}&tolerance=0&mapExtent=${lo-d},${la-d},${lo+d},${la+d}&imageDisplay=100,100,96&returnGeometry=false&f=json`;
+  const ctl=new AbortController(),t=setTimeout(()=>ctl.abort(),9000);let r;try{r=await (await fetch(u,{signal:ctl.signal})).json()}finally{clearTimeout(t)}
+  const nv=v=>v==null||v===''||v==='Null'?'':String(v).trim();const out={p:null,e:[]};
+  for(const x of r.results||[]){const a=x.attributes||{};
+    if(STK=='MT'&&x.layerId==0)out.e.push(nv(a.EaseHolder));
+    else if(STK=='MT'&&x.layerId==1&&!out.p)out.p={o:nv(a.OwnerName),c:[nv(a.OwnerCity),nv(a.OwnerState)].filter(Boolean).join(', '),ac:+a.GISAcres||+a.TotalAcres||0,ty:nv(a.PropType),lg:nv(a.LegalDescriptionShort),co:nv(a.CountyName),url:''};
+    else if(STK=='CO'&&!out.p)out.p={o:[nv(a.owner),nv(a.owner2)].filter(Boolean).join(' & '),c:[nv(a.ownAddCty),nv(a.ownAddStt)].filter(Boolean).join(', '),ac:+a.landAcres||(+a.landSqft?a.landSqft/43560:0),ty:nv(a.landUseDsc),lg:nv(a.legalDesc).slice(0,140),co:nv(a.countyName),url:/^https:\/\//.test(a.URL||'')?a.URL:''}}
+  PCACHE.set(key,out);if(PCACHE.size>300)PCACHE.delete(PCACHE.keys().next().value);return out}
+function parcHtml(o){if(!o||!o.p&&!o.e.length)return '<span class="note">No parcel record here. Federal land often has none'+(STK=='CO'?'; and Colorado’s public parcel layer covers only 44 of 64 counties (not Delta, Montrose, Jackson, Chaffee, Fremont, Mineral, Conejos, Alamosa, Costilla, Las Animas or several plains counties), so check the county assessor':'')+'.</span>';let h='';const p=o.p;
+  if(p)h+=`<b>Owner:</b> ${esc(p.o||'not listed')}${p.c?' <span class="note">('+esc(p.c)+')</span>':''}<br>${p.ac?p.ac.toLocaleString(undefined,{maximumFractionDigits:p.ac<10?1:0})+' ac · ':''}${esc(p.ty||'')}${p.co?' · '+esc(p.co)+' County':''}${p.lg?'<br><span class="note">'+esc(p.lg)+'</span>':''}${p.url?' · <a href="'+esc(p.url)+'" target="_blank" rel="noopener">Assessor record</a>':''}`;
+  for(const e of o.e.filter(Boolean))h+=`<br><b>Conservation easement</b> (${esc(e)}): still private land; an easement doesn’t give hunting access unless it says so.`;
+  return h+`<br><span class="note">County tax records via ${esc(PARC[STK].src)}; can lag sales. Get permission before entering private land.</span>`}
+function showParcel(lo,la){const el=$('#spOwn');if(!el)return;if(!parcOn()){el.innerHTML='';return}el.innerHTML='<span class="note">Looking up landowner…</span>';
+  parcelAt(lo,la).then(o=>{if(SPOT&&SPOT[0]==lo&&SPOT[1]==la&&$('#spOwn'))$('#spOwn').innerHTML=parcHtml(o)}).catch(()=>{if($('#spOwn'))$('#spOwn').innerHTML='<span class="note">Landowner lookup unavailable right now.</span>'})}
 function spotTxt(lo,la){const e=elevAt(lo,la),l=landAt(lo,la),t=nearestTH(lo,la),vg=vegAtFine(lo,la),eb=elkAt(lo,la),rd=nearRoad(lo,la),fi=fireAt(lo,la);
   return `<b>${la.toFixed(5)}, ${lo.toFixed(5)}</b> · USNG ${toUSNG(la,lo,4)}${e!=null?' · '+ftf(e).toLocaleString()+' ft':''}${l?' · '+landLbl(lo,la,l)+(l.ll?' (landlocked: no mapped access)':''):''}${vg?' · '+VEGN[vg][0]:''}${eb.length?'<br>Elk: '+eb.join(', '):''}${fi?'<br>Inside the '+esc(fi.n)+' burn ('+fi.y+')':''}${WCUR&&WCUR.d&&miBetween(lo,la,WCUR.lo,WCUR.la)<15&&windNow(WCUR.d)?'<br>'+windTxt(lo,la,WCUR.d):''}${wolfAt(lo,la)?'<br>Watershed with collared-wolf activity Oct 27 – Nov 24, 2026':''}${t?'<br>'+t[1].toFixed(1)+' mi to '+esc(t[0])+' trailhead':''}${rd?' · '+rd[1].toFixed(1)+' mi to '+esc(rd[0])+' ('+RST[rd[2]][3]+')':''}`}
 function fit(id){const g=isHunt()&&HM&&HM.units.includes(id)?{bb:HM.bb}:G[id],cv=$('#cv');const W=cv.clientWidth,H=cv.clientHeight;V.cx=(g.bb[0]+g.bb[2])/2;V.cy=(g.bb[1]+g.bb[3])/2;V.s=Math.min(W/((g.bb[2]-g.bb[0])*K*1.15),H/((g.bb[3]-g.bb[1])*1.15))}
@@ -583,6 +611,7 @@ function drawUnit(){const cv=$('#cv');const dpr=window.devicePixelRatio||1;const
   else if(!terr&&mode!='veg'&&mode!='img'&&mode!='topo')for(let y=iy0;y<=iy1;y++){let x=ix0;while(x<=ix1){const v=RAS[y*RW+x];let e=x;while(e+1<=ix1&&RAS[y*RW+e+1]==v)e++;if(v){c.fillStyle=LAND[v][1];c.fillRect(...cell(x,e,y))}x=e+1}}
   const gx0=X(GX0),gy0=Y(GY0),gw=X(GX1)-gx0,gh=Y(GY1)-gy0;c.imageSmoothingEnabled=true;
   
+  if(parcOn()&&V.s>=PARC_S)drawParcels(c,X,Y,l0,l1,a0,a1,W,H,dpr,mode);
   if(mode!='land'&&LYR.ll&&OWN)drawTiles(c,ownTiles('ll'),X,Y);
   // CPW access hatch
   const pat=document.createElement('canvas');pat.width=pat.height=8;const pg=pat.getContext('2d');pg.fillStyle='rgba(31,140,140,.35)';pg.fillRect(0,0,8,8);pg.strokeStyle='#0f6b6b';pg.lineWidth=1.6;pg.beginPath();pg.moveTo(0,8);pg.lineTo(8,0);pg.stroke();
@@ -1666,7 +1695,7 @@ function headDraw(c,X,Y,part){if(!GPS||HEAD==null||Date.now()-HEADT>4000)return;
   else{c.translate(x,y);c.rotate(r);c.beginPath();c.moveTo(21,0);c.lineTo(11,-7);c.lineTo(11,7);c.closePath();c.fillStyle='#1e88e5';c.strokeStyle='#fff';c.lineWidth=2.5;c.stroke();c.fill()}c.restore()}
 function pickClose(){const pk=$('#pick');pk.style.display='none';SPOT=null;SHOT=null;PACK=null;try{drawUnit()}catch(e){}}
 (function(){const pk=document.getElementById('pick');if(!pk)return;const add=()=>{if(!pk.querySelector('.pkX')){const b=document.createElement('button');b.className='pkX';b.type='button';b.setAttribute('aria-label','Close');b.title='Close';b.textContent='✕';b.onclick=e=>{e.stopPropagation();pickClose()};pk.appendChild(b)}};new MutationObserver(add).observe(pk,{childList:true});add()})();
-function showSpot(lo,la){const pk=$('#pick');SPOT=[lo,la];pk.innerHTML=spotTxt(lo,la)+`<br><button class="lbtn" id="spPack" style="margin-top:6px">Pack-out from here</button> <button class="lbtn" id="spLog" style="margin-top:6px">Log here</button> <button class="lbtn" id="spShot" style="margin-top:6px">Shot check from me</button><div id="spLogF"></div>`;pk.style.display='block';$('#spPack').onclick=()=>packOut(lo,la,'this spot');$('#spShot').onclick=()=>shotCheck(lo,la);}
+function showSpot(lo,la){const pk=$('#pick');SPOT=[lo,la];pk.innerHTML=spotTxt(lo,la)+`<div id="spOwn" style="margin-top:4px"></div><button class="lbtn" id="spPack" style="margin-top:6px">Pack-out from here</button> <button class="lbtn" id="spLog" style="margin-top:6px">Log here</button> <button class="lbtn" id="spShot" style="margin-top:6px">Shot check from me</button><div id="spLogF"></div>`;pk.style.display='block';$('#spPack').onclick=()=>packOut(lo,la,'this spot');$('#spShot').onclick=()=>shotCheck(lo,la);showParcel(lo,la)}
 async function refineSpot(lo,la){if(grpAtSync(lo,la)!=null)return;for(const z of [17,14]){try{await smaGroupAsync(z,tX(lo,z),tY(la,z));break}catch(e){}}if(SPOT&&SPOT[0]==lo&&SPOT[1]==la&&grpAtSync(lo,la)!=null)showSpot(lo,la)}
 /* ---------- precise land cover (NLCD 2021, 30 m) ---------- */
 const NLCDC=[[[70,107,159],1],[[209,222,248],3],[[222,197,197],2],[[217,146,130],2],[[235,0,0],2],[[171,0,0],2],[[179,172,159],3],[[104,171,95],4],[[28,95,44],5],[[181,197,143],6],[[204,184,121],7],[[223,223,194],8],[[220,217,57],9],[[171,108,40],9],[[184,217,235],10],[[108,159,184],10]];

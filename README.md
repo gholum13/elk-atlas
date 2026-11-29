@@ -161,3 +161,7 @@ service cloud.firestore {
 }
 ```
 Texts and emails are not sent by a server: the app opens the phone's Messages or Mail app with the personal link written in. Sending automatically would need a paid service (for example Twilio or the Firebase Trigger Email extension on the Blaze plan).
+
+## Property lines and landowners
+
+When online and zoomed in, Colorado and Montana hunts draw county parcel lines (Colorado OIT public parcel composite, 44 of 64 counties; Montana State Library cadastral, statewide). Tapping the map looks up the owner, acres, land use and legal description, and Montana conservation easements. Both services send CORS headers for gholum13.github.io. Turn it off under Layers.
