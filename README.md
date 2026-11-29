@@ -187,3 +187,13 @@ The beta button is hidden (it reloaded pages on phones). To bring it back for te
 ## Minnesota (beta)
 
 A small test state for the field tools: the 11 MN DNR deer permit areas that touch Itasca County (`docs/states/mn/`, built by `tools/mn_dl.py`, `tools/mn_tiles_dl.py` and `tools/mn_build.py` with the same pipeline as Wyoming). Roads are OpenStreetMap-first (Geofabrik Minnesota extract) like Montana and Wyoming. Land ownership comes from USGS PAD-US 4.1 (BLM's surface management layer has no state or county land in Minnesota); county tax-forfeited land is shown with state land. There are no elk seasons, so codes are one placeholder `GEN-<DPA>` per area (100% "draw") and the season dates shown in hunt mode are the Wyoming fallback; it's for trying track recording, the compass heading, waypoints and the maps.
+
+## Camps
+
+A camp is a shared hunt that's permanent: land a group owns or a spot it hunts every year. It's stored like a hunt (`groups/{code}`) with `meta/hunt.camp = true`, `units` (the focus units) and `y0` (first hunting year). Opening a camp goes straight to the detailed map of its units (the statewide map and compare are hidden), with a camp bar holding the season dropdown and unit links.
+
+- The hunting year runs March to February (`HYR`). The chosen season (`CYEAR`) is kept per camp in `elkCampYr:<id>`; changing it reloads.
+- Waypoints, saved tracks and drawings are permanent. A waypoint can be marked "only for this season" (`yr`).
+- Plan items, the to-do list and hunt-log entries carry `yr`. Trip dates and notes for a camp live in `meta/trip` under `y<year>`, so the existing rules (editors can update `meta/trip`) still apply.
+- Past seasons are read-only. The owner or a co-owner can unlock one on their device for the session.
+- The camp's units can be changed under Edit on the home page (owner or co-owner).
