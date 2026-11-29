@@ -101,7 +101,7 @@ Montana data lives in `docs/states/mt/` and is built by `tools/mt_build.py` (sta
 
 ## Permissions (owner / co-owner / editor / viewer)
 
-`meta/hunt` holds `owner` (uid), `roles` {uid: role}, `invites` {sha256(token): {name, role}} and `defaultRole`. A personal invite link carries `&i=<token>`; on joining, the app writes `claims/{uid}` {t: token} (readable only by that person) and `members/{uid}.ih` (the hash, for display). Signing in with Google (home page) makes the same person on every device: `users/{uid}.hunts` holds the hunt list, and a device that signs in into an existing account moves its memberships, invite claims and ownership to that account. Hunts made before permissions have no owner; the first person to tap "Make me the owner" becomes it. Enforced by these Firestore rules (paste into Firebase console → Firestore → Rules):
+`meta/hunt` holds `owner` (uid), `roles` {uid: role}, `invites` {sha256(token): {name, role}} and `defaultRole`. A personal invite link carries `&i=<token>`; on joining, the app writes `claims/{uid}` {t: token} (readable only by that person) and `members/{uid}.ih` (the hash, for display). Signing in with Google or with an email and password (home page; enable both providers under Authentication → Sign-in method) makes the same person on every device: `users/{uid}.hunts` holds the hunt list, and a device that signs in into an existing account moves its memberships, invite claims and ownership to that account. Hunts made before permissions have no owner; the first person to tap "Make me the owner" becomes it. Enforced by these Firestore rules (paste into Firebase console → Firestore → Rules):
 
 ```
 rules_version = '2';

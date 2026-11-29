@@ -1813,12 +1813,14 @@ let SYNCST=null;async function syncHunts(){if(!ACCT)return;try{const {fs,db}=awa
     const same=JSON.stringify(shared.map(huntKey).sort())==JSON.stringify(remote.map(huntKey).sort());if(!same)await fs.setDoc(ref,{hunts:shared,at:Date.now(),email:ACCT.email},{merge:true});SYNCST={n:shared.length,at:Date.now()};try{acctBox()}catch(e){}
     if(changed&&typeof renderHome=='function'&&document.body.classList.contains('homeV'))renderHome()}catch(e){console.warn('sync',e);SYNCST={err:(e&&(e.code||e.message))||String(e)};try{acctBox()}catch(x){}}}
 let SYNCT=null;function syncSoon(){clearTimeout(SYNCT);SYNCT=setTimeout(syncHunts,1200)}
-async function acctSignIn(msg){const say=t=>{if(msg)msg.textContent=t};say('Opening Google sign-in…');
-  try{const C=await fbCore();const {auth,au,fs,db}=C;const prov=new auth.GoogleAuthProvider();prov.setCustomParameters({prompt:'select_account'});const u0=au.currentUser;
-    try{await auth.linkWithPopup(u0,prov)}   // first device: this anonymous user becomes the account (same uid, nothing moves)
+async function acctSignIn(msg,em){const say=t=>{if(msg)msg.textContent=t};say(em?(em.create?'Creating your account…':'Signing in…'):'Opening Google sign-in…');
+  try{const C=await fbCore();const {auth,au,fs,db}=C;const u0=au.currentUser;let ecred=null;
+    try{if(em){ecred=auth.EmailAuthProvider.credential(em.email,em.pw);if(!em.create){const e=new Error('existing');e.code='auth/email-already-in-use';throw e}await auth.linkWithCredential(u0,ecred)}
+      else{const prov=new auth.GoogleAuthProvider();prov.setCustomParameters({prompt:'select_account'});await auth.linkWithPopup(u0,prov)}}   // first device: this anonymous user becomes the account (same uid, nothing moves)
     catch(e){if(e.code!='auth/credential-already-in-use'&&e.code!='auth/email-already-in-use')throw e;
+      if(em&&em.create){const x=new Error('exists');x.code='acct/exists';throw x}
       // another device already made this account: move this device's hunts over to it
-      const cred=auth.GoogleAuthProvider.credentialFromError(e);if(!cred)throw e;const old=u0.uid;say('Moving this device’s hunts to your account…');
+      const cred=ecred||auth.GoogleAuthProvider.credentialFromError(e);if(!cred)throw e;const old=u0.uid;say('Moving this device’s hunts to your account…');
       const a2=C.app.initializeApp(C.cfg,'acct'+Date.now());const au2=auth.getAuth(a2);const r2=await auth.signInWithCredential(au2,cred);const uid=r2.user.uid;
       const carry=[];for(const h of huntList().filter(h=>h.code&&!h.solo)){const g='groups/'+h.code;const x={h};
         try{const m=await fs.getDoc(fs.doc(db,g+'/members/'+old));if(m.exists())x.mem=m.data()}catch(err){}
@@ -1830,7 +1832,7 @@ async function acctSignIn(msg){const say=t=>{if(msg)msg.textContent=t};say('Open
       await auth.signInWithCredential(au,cred);
       for(const x of carry){const g='groups/'+x.h.code;try{if(x.claim)await fs.setDoc(fs.doc(db,g+'/claims/'+uid),x.claim);if(x.mem)await fs.setDoc(fs.doc(db,g+'/members/'+uid),x.mem,{merge:true});else await fs.setDoc(fs.doc(db,g+'/members/'+uid),{name:x.h.me||'Me',at:Date.now()},{merge:true})}catch(err){console.warn('carry',err)}}}
     await acctState();await syncHunts();say('Signed in. Your hunts now follow you to any device where you sign in.');setTimeout(()=>location.reload(),900)}
-  catch(e){say(e&&e.code=='auth/popup-blocked'?'Your browser blocked the sign-in window; allow pop-ups for this site and try again.':e&&e.code=='auth/operation-not-allowed'?'Google sign-in isn’t switched on in Firebase yet (Authentication → Sign-in method → Google).':e&&e.code=='auth/unauthorized-domain'?'This site isn’t on Firebase’s authorized domains yet (Authentication → Settings → Authorized domains).':e&&e.code=='auth/popup-closed-by-user'?'Sign-in was closed before it finished.':'Couldn’t sign in: '+(e&&(e.code||e.message)||e))}}
+  catch(e){say(e&&e.code=='auth/popup-blocked'?'Your browser blocked the sign-in window; allow pop-ups for this site and try again.':e&&e.code=='auth/operation-not-allowed'?(em?'Email sign-in isn’t switched on in Firebase yet (Authentication → Sign-in method → Email/Password).':'Google sign-in isn’t switched on in Firebase yet (Authentication → Sign-in method → Google).'):e&&e.code=='auth/unauthorized-domain'?'This site isn’t on Firebase’s authorized domains yet (Authentication → Settings → Authorized domains).':e&&e.code=='auth/popup-closed-by-user'?'Sign-in was closed before it finished.':e&&e.code=='acct/exists'?'There’s already an account with that email. Choose “Sign in” instead.':e&&(e.code=='auth/invalid-credential'||e.code=='auth/wrong-password'||e.code=='auth/user-not-found'||e.code=='auth/invalid-login-credentials')?'Email or password doesn’t match. Check them, or use “Forgot password”.':e&&e.code=='auth/weak-password'?'Use a password of at least 6 characters.':e&&e.code=='auth/invalid-email'?'That email address doesn’t look right.':e&&e.code=='auth/too-many-requests'?'Too many tries. Wait a few minutes, or reset your password.':e&&e.code=='auth/network-request-failed'?'No connection. Try again when you’re online.':'Couldn’t sign in: '+(e&&(e.code||e.message)||e))}}
 async function acctSignOut(){try{const C=await fbCore();await C.auth.signOut(C.au)}catch(e){}ACCT=null;location.reload()}
 {const _rh=renderHome;renderHome=function(){_rh.apply(this,arguments);try{acctBox()}catch(e){}}}
 function acctBox(){const b=document.getElementById('acctBox');if(!b)return;
@@ -1839,7 +1841,24 @@ function acctBox(){const b=document.getElementById('acctBox');if(!b)return;
       ${solo.length?`<div style="width:100%" class="note"><b>${solo.length} personal plan${solo.length==1?'':'s'}</b> on this device (${solo.map(h=>esc(h.name)).join(', ')}) ${solo.length==1?'isn’t':'aren’t'} in your account yet. <button class="lbtn" id="acSolo">Add ${solo.length==1?'it':'them'} to my account</button></div>`:''}<p class="note" id="acMsg" style="margin:0;width:100%"></p></div>`;
     b.querySelector('#acOut').onclick=acctSignOut;b.querySelector('#acSync').onclick=()=>{SYNCST=null;acctBox();syncHunts()};
     const so=b.querySelector('#acSolo');if(so)so.onclick=async()=>{so.disabled=true;const m=b.querySelector('#acMsg');m.textContent='Adding…';const me=ACCT.name&&ACCT.name.split(' ')[0]||huntList().find(x=>x.me)?.me||'Me';for(const h of solo){await convertSolo(h.id,h.name.replace(/^My /,''),me,[],m,true)}await syncHunts();m.textContent='Done. They’re now in your account.';renderHome()}}
-  else{b.innerHTML=`<div class="lcard" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span style="flex:1;min-width:200px"><b>Use your hunts on all your devices.</b> Sign in on your phone and your computer with the same Google account.</span><button class="btn pri" id="acIn">Sign in with Google</button><p class="note" id="acMsg" style="margin:0;width:100%"></p></div>`;b.querySelector('#acIn').onclick=()=>acctSignIn(b.querySelector('#acMsg'))}}
+  else{b.innerHTML=`<div class="lcard" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span style="flex:1;min-width:200px"><b>Use your hunts on all your devices.</b> Sign in on your phone and your computer with the same Google account, or with an email and password.</span><button class="btn pri" id="acIn">Sign in with Google</button><button class="btn" id="acEm">Use email instead</button>
+      <form id="acEF" hidden style="width:100%;display:flex;flex-direction:column;gap:6px;max-width:360px" onsubmit="return false">
+        <div class="hbtn" style="margin:0"><button type="button" class="btn pri" data-m="in">Sign in</button><button type="button" class="btn" data-m="new">Create account</button></div>
+        <input id="acE" type="email" autocomplete="username" placeholder="Email" style="${INP}">
+        <input id="acP" type="password" autocomplete="current-password" placeholder="Password (6+ characters)" style="${INP}">
+        <input id="acP2" type="password" autocomplete="new-password" placeholder="Password again" style="${INP}" hidden>
+        <div class="hbtn" style="margin:0"><button class="btn pri" id="acGo" type="submit">Sign in</button><button class="lbtn" id="acFg" type="button">Forgot password</button></div>
+      </form><p class="note" id="acMsg" style="margin:0;width:100%"></p></div>`;
+    const msg=b.querySelector('#acMsg');b.querySelector('#acIn').onclick=()=>acctSignIn(msg);
+    const F=b.querySelector('#acEF');let md='in';const setM=m=>{md=m;F.querySelectorAll('[data-m]').forEach(x=>x.classList.toggle('pri',x.dataset.m==m));b.querySelector('#acP2').hidden=m!='new';b.querySelector('#acP').autocomplete=m=='new'?'new-password':'current-password';b.querySelector('#acGo').textContent=m=='new'?'Create account':'Sign in';b.querySelector('#acFg').hidden=m=='new';msg.textContent=''};
+    F.querySelectorAll('[data-m]').forEach(x=>x.onclick=()=>setM(x.dataset.m));
+    b.querySelector('#acEm').onclick=()=>{F.hidden=!F.hidden;F.style.display=F.hidden?'none':'flex';if(!F.hidden)b.querySelector('#acE').focus()};F.style.display='none';
+    b.querySelector('#acGo').onclick=()=>{const email=b.querySelector('#acE').value.trim(),pw=b.querySelector('#acP').value;
+      if(!email||!pw){msg.textContent='Enter your email and a password.';return}
+      if(md=='new'&&pw!==b.querySelector('#acP2').value){msg.textContent='The two passwords don’t match.';return}
+      acctSignIn(msg,{email,pw,create:md=='new'})};
+    b.querySelector('#acFg').onclick=async()=>{const email=b.querySelector('#acE').value.trim();if(!email){msg.textContent='Type your email above first.';return}
+      try{const C=await fbCore();await C.auth.sendPasswordResetEmail(C.au,email);msg.textContent='If there’s an account for '+email+', a reset link is on its way. Check spam too.'}catch(e){msg.textContent=e&&e.code=='auth/invalid-email'?'That email address doesn’t look right.':'Couldn’t send the reset email: '+(e&&(e.code||e.message)||e)}}}}
 function stOpts(sel){return Object.entries(STATES).sort((a,b)=>(b[1].ready?1:0)-(a[1].ready?1:0)||a[1].name.localeCompare(b[1].name)).map(([k,v])=>`<option value="${k}"${v.ready?'':' disabled'}${k==sel?' selected':''}>${v.name}${v.ready?'':' (coming later)'}</option>`).join('')}
 function renderHome(){const B=$('#homeBody');const hs=huntList().filter(h=>!h.sandbox).sort((a,b)=>(b.at||0)-(a.at||0));const act=activeId();
   if(HOMEV=='new'){B.innerHTML=`<div class="lcard hform"><h2>New hunt</h2>
