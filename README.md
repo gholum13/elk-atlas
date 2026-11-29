@@ -200,4 +200,6 @@ A camp is a shared hunt that's permanent: land a group owns or a spot it hunts e
 - Waypoints, saved tracks and drawings are permanent. A waypoint can be marked "only for this season" (`yr`).
 - Plan items, the to-do list and hunt-log entries carry `yr`. Trip dates and notes for a camp live in `meta/trip` under `y<year>`, so the existing rules (editors can update `meta/trip`) still apply.
 - Past seasons are read-only. The owner or a co-owner can unlock one on their device for the session.
-- The camp's units can be changed under Edit on the home page (owner or co-owner).
+- The camp's units can be changed under Edit on the home page (owner or co-owner). The owner or a co-owner can set a base camp point (`meta/hunt.base`); the camp's map opens centred on it.
+- Camp Logistics: a dashboard at the top (owed by me, my packing, what's coming up), dates for the state and species, meals, packing, expenses, licenses and the hunt log. Where to stay, Getting there and Cost per hunter are hidden in camps.
+- Camp expenses go through a treasurer (`meta/hunt.treasurer`, default the owner): the treasurer's expenses count right away and others' are suggestions (`st:'sug'`) until approved. Calculators: split a total, same for each, per night, fuel, set amounts; payments are recorded as `pay` entries. The approval step is enforced by the app, not by the Firestore rules.
