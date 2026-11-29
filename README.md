@@ -203,3 +203,9 @@ A camp is a shared hunt that's permanent: land a group owns or a spot it hunts e
 - The camp's units can be changed under Edit on the home page (owner or co-owner). The owner or a co-owner can set a base camp point (`meta/hunt.base`); the camp's map opens centred on it.
 - Camp Logistics: a dashboard at the top (owed by me, my packing, what's coming up), dates for the state and species, meals, packing, expenses, licenses and the hunt log. Where to stay, Getting there and Cost per hunter are hidden in camps.
 - Camp expenses go through a treasurer (`meta/hunt.treasurer`, default the owner): the treasurer's expenses count right away and others' are suggestions (`st:'sug'`) until approved. Calculators: split a total, same for each, per night, fuel, set amounts; payments are recorded as `pay` entries. The approval step is enforced by the app, not by the Firestore rules.
+
+## Pin types, your own trails and blocked roads
+
+- Waypoints carry an optional type (`ic`: stand, blind, cam, rub, tracks, bed, food, water, camp, park, gate, kill, hazard; flag when unset), chosen from the pin's popup and drawn as an emoji marker.
+- Draw → Trail makes a saved trail (item `kind:'trail'`, permanent across camp seasons). Tapped points snap to a nearby road/trail vertex (18 px) or segment (12 px); route-finding adds unblocked trails to its graph and joins their ends to the network within 30 m.
+- Trails can be renamed, removed or marked blocked. App roads and trails can be marked blocked from their profile box (item `kind:'rblk'` with the road line id). Blocked lines are drawn with red dashes and left out of route-finding.
