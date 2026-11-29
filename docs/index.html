@@ -2275,7 +2275,7 @@ function homeAuto(){if(HOME&&!HMI&&navigator.onLine!==false){const k='elkHomeTry
 
 /* road drawing order and labels */
 const RDZ=[4,4,3,3,3,1,2,9,8,5,0];   // draw minor first, highways last
-function roadLabels(c,X,Y,vis,W,H){const boxes=[],hit=b=>boxes.some(q=>b[0]<q[2]&&b[2]>q[0]&&b[1]<q[3]&&b[3]>q[1]),seen=new Map();
+function roadLabels(c,X,Y,vis,W,H){const boxes=labelBlocks(c,X,Y,W,H),hit=b=>boxes.some(q=>b[0]<q[2]&&b[2]>q[0]&&b[1]<q[3]&&b[3]>q[1]),seen=new Map();
   const want=ln=>{if(ln.c==7||ln.c==8)return V.s>=1100;if(ln.c==9)return V.s>=9000;if(ln.c<=4)return V.s>=14000;return false};
   const cand=[];for(const ln of vis){if(!want(ln))continue;let nm=(ln.i||'').split('|')[0].trim();if(!nm||/^(Local road|Road|Highway|County road|Service road|Track|Trail|Footpath|4WD road)$/i.test(nm))continue;
     const ref=(ln.c==7||ln.c==8)?(nm.match(/^((?:I|US|MT|CO|SH|SR|State Highway|Highway)\s*-?\s*\d+[A-Z]?)/i)||[])[1]:null;if(ref)nm=ref.replace(/^(State Highway|Highway|SH|SR)\s*/i,STK=='MT'?'MT ':'CO ').replace(/\s*-\s*/,' ');else nm=nm.replace(/\s*\(.*\)$/,'');
@@ -2304,6 +2304,14 @@ function rdView(l0,l1,a0,a1,lod){const st=++RDF,B=RDZ.map(()=>[]),x0=Math.floor(
 function kmlShapes(){const kc=h=>{h=(h||'#e53935').replace('#','');return 'ff'+h.slice(4,6)+h.slice(2,4)+h.slice(0,2)};
   return allIt().filter(s=>s.kind=='shape'||s.kind=='trk').map(s=>{const p=shpPts(s);if(p.length<2)return '';const co=(s.g=='area'?p.concat([p[0]]):p).map(q=>q[0].toFixed(5)+','+q[1].toFixed(5)).join(' ');
     return `<Placemark><name>${xml(s.n||'')}</name><Style><LineStyle><color>${kc(s.kind=='trk'?'#00838f':s.col)}</color><width>3</width></LineStyle><PolyStyle><color>40${kc(s.col).slice(2)}</color></PolyStyle></Style>${s.g=='area'?`<Polygon><outerBoundaryIs><LinearRing><coordinates>${co}</coordinates></LinearRing></outerBoundaryIs></Polygon>`:`<LineString><coordinates>${co}</coordinates></LineString>`}</Placemark>`}).join('\n')}
+
+function labelBlocks(c,X,Y,W,H){const B=[];c.font='600 12px Barlow';
+  if(EX&&LYR.svc)for(const t of EX.towns||[]){const x=X(t[1]),y=Y(t[2]);if(x<-50||x>W+50||y<-20||y>H+20)continue;const tw=c.measureText(t[0]).width;B.push([x-tw/2-4,y-20,x+tw/2+4,y+6])}
+  for(const p of PTS){if(!p||p.lng==null)continue;const x=X(p.lng),y=Y(p.lat);if(x<-20||x>W+20||y<-20||y>H+20)continue;B.push([x-9,y-9,x+9,y+9])}
+  if(EX)for(const t of EX.th2||[]){const x=X(t[2]),y=Y(t[3]);if(x<-20||x>W+20||y<-20||y>H+20)continue;B.push([x-8,y-8,x+8,y+8])}
+  for(const w of WP){const x=X(w.lo),y=Y(w.la);if(x<-20||x>W+20||y<-30||y>H+20)continue;B.push([x-4,y-24,x+60,y+2])}
+  if(EX&&LYR.svc)for(const h of [...(EX.hos||[]),...(EX.off||[])]){const x=X(h[3]),y=Y(h[4]);if(x<-20||x>W+20||y<-20||y>H+20)continue;B.push([x-10,y-10,x+10,y+10])}
+  return B}
 
 init().catch(e=>{$('#rank').innerHTML='<li>Could not load the map data.</li>';console.error(e)});
 }
