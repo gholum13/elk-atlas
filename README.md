@@ -233,8 +233,12 @@ Hunts and camps are listed as cards: tap the name to open it, the state outline 
 
 ## Hunt and camp pages (map first)
 
-Inside a hunt or camp the header is compact: the logo (tap it for the home screen), the name, species and state, and the state outline. A bottom tab bar switches sections. Hunts: Map, Trip plan, Compare, Board, More (the hunt log is in More). Camps: Map, Logistics, Log, Board, More. Board is a full page of messages for everyone in the hunt or camp, with a new-message count on its tab. More holds the rest: statewide or whole-state map, Planning/On the hunt, Tables, the agency link, the display setting and Share. The header sticks to the top as you scroll. `#log` opens the plan with the hunt log open; `#board` opens the board.
+Inside a hunt or camp the header is compact: the logo (tap it for the home screen), the name, species and state, and the state outline. A bottom tab bar switches sections. Hunts: Map, Trip plan, Compare, Board, More (the hunt log is in More). Camps: Map, Logistics, Money, Board, More (the hunt log is in More for both). Board is a full page of messages for everyone in the hunt or camp, with a new-message count on its tab. More holds the rest: statewide or whole-state map, Planning/On the hunt, Tables, the agency link, the display setting and Share. The header sticks to the top as you scroll. `#log` opens the plan with the hunt log open; `#board` opens the board.
 
 ## Settings
 
 The gear beside the home title (or More → Settings inside a hunt or camp) opens Settings: display (Auto, Light, Dark, plus Dim and Red low-light modes), the home town for drive distances, offline map saving, new-activity bubbles on or off, when calendar reminders go off (1 day, 3 days or 1 week before), back up and restore, Add to Home Screen help and Share. "Share this app" is also in the footer of every page.
+
+## Camp money
+
+The Money tab is the camp's accounts for the chosen season: what you owe (or are owed) at the top, and for the treasurer how much the camp fund still has to collect. Season dues: the treasurer sets an amount per person and a due date once; with "Repeat every season" on, each new season gets its dues automatically. Everyone sees who has paid; members tap "I've paid" and the treasurer confirms, or the treasurer marks people paid. Below: items waiting for approval, who pays whom to settle up, the expense list, a folded "Add an expense" panel, "Record a payment", a CSV download and the treasurer setting.

@@ -287,7 +287,7 @@ header{padding-top:calc(18px + 10px)}body.tabV header{padding-top:20px}
 .acSub{font-size:12.5px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.acBar .syn{color:light-dark(#7d5f36,#c9a67a);font-weight:600;font-size:12.5px}.acBar .syn.bad{color:#d43a2f}
 .acBar .btn{flex:none;min-height:40px}.acBar .acIc{width:40px;padding:0;justify-content:center;font-size:18px}
 
-body.campV .msHuntOnly{display:none!important}
+
 .bdWrap{max-width:720px;min-height:calc(100dvh - 150px - env(safe-area-inset-top) - env(safe-area-inset-bottom));display:flex;flex-direction:column}.bdWrap #cBoard{flex:1;display:flex;flex-direction:column;justify-content:flex-end}body.boardV footer,body.boardV .appFoot{display:none}
 .bdL{max-height:none!important;overflow:visible!important;padding:4px 0 8px;gap:8px}
 .mday{align-self:center;font:600 12px Barlow,sans-serif;color:var(--mute);background:var(--chip);border-radius:10px;padding:2px 10px;margin:8px 0 2px}
@@ -345,6 +345,18 @@ body.homeV .setBtn{width:40px;height:40px}
 .btn .ic,.lbtn .ic{margin-right:1px}
 .pinIc button .ic{width:22px;height:22px;vertical-align:middle}
 #pick .pinIc button{background:#fff;color:#222;border-color:#0002}#pick .pinIc button[aria-pressed=true]{background:#f1ece4;border-color:#c2510f}
+
+body.campV #plan [data-k=exp],body.campV #plan [data-k=cost]{display:none!important}
+.mWrap{max-width:720px}
+.mHero{display:flex;gap:12px;flex-wrap:wrap;margin:4px 0 12px}.mHero>div{flex:1 1 200px;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px 16px;display:flex;flex-direction:column;gap:2px}
+.mLbl{font:700 11.5px Barlow,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:var(--mute)}
+.mBig{font:700 40px/1.05 "Barlow Condensed",sans-serif}.mBig.neg{color:var(--forest)}.mFund b{font:700 28px/1.1 "Barlow Condensed",sans-serif}
+.mDues{padding:12px 14px}.mHead{display:flex;justify-content:space-between;align-items:center;gap:8px}.mHead b{font:700 18px "Barlow Condensed",sans-serif}
+.mMe{display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:flex-start;background:var(--chip);border-radius:10px;padding:8px 10px;margin-bottom:6px}.mMe.ok{color:light-dark(#2e6b3f,#8fd19e)}
+.mTr{margin-top:14px;padding-top:10px;border-top:1px solid var(--line)}.mTr .hbtn{margin:0 0 4px!important}.mMe .btn{margin-left:auto}
+.mOk{font:700 12.5px Barlow,sans-serif;color:light-dark(#2e6b3f,#8fd19e)}
+details.mAdd>summary,#mExp details.lcard>summary{cursor:pointer;list-style:none;min-height:30px;display:flex;align-items:center}#mExp details.lcard>summary::-webkit-details-marker{display:none}
+#mExp details.lcard>summary::after{content:"▾";margin-left:auto;color:var(--mute)}#mExp details[open].lcard>summary::after{content:"▴"}
 </style>
 </head>
 <body>
@@ -483,6 +495,8 @@ body.homeV .setBtn{width:40px;height:40px}
     </div>
   </div>
 </section>
+<section id="money" class="view"><div class="plan mWrap"><div class="uhead"><h2>Money</h2><span class="note" id="mSub"></span></div><div class="roBan">You’re a viewer in this camp: you can see the money, but only editors can add to it.</div>
+  <div id="mTop"></div><div id="mDues"></div><div id="mExp"></div></div></section>
 <section id="board" class="view"><div class="plan bdWrap"><div class="uhead"><h2 id="bdTitle">Board</h2><span class="note" id="bdSub"></span></div><div id="cBoard"></div></div></section>
 <section id="plan" class="view"><div class="plan">
   <div class="uhead"><h2 id="pTitle">Trip plan</h2><span class="note" id="pSub"></span></div><div class="roBan">You’re a viewer in this hunt: you can see everything, but only editors can add pins or plan items. Ask the owner or a co-owner to change your permission.</div>
@@ -1715,7 +1729,7 @@ function renderMeals(){const B=$('#pMeals');if(!B)return;const ppl=people(),item
   B.querySelectorAll('[data-gdel]').forEach(x=>x.onclick=()=>itDel(x.dataset.gdel));
   const ga=()=>{const t=$('#gT').value.trim();if(!t)return;itAdd({kind:'groc',text:t,qty:$('#gQ').value.trim(),who:$('#gW').value,got:false});$('#gT').value='';$('#gQ').value=''};$('#gA').onclick=ga;$('#gT').onkeydown=e=>{if(e.key=='Enter')ga()}}
 /* expenses */
-function renderExp(){const B=$('#pExp');if(!B)return;if(CAMP){renderExpCamp(B);return}const ppl=people(),items=allIt(),mine=myId();const ids=ppl.map(p=>p[0]);
+function renderExp(){const B=$('#pExp');if(CAMP){const M=$('#mExp');if(M&&$('#money').classList.contains('on')){try{renderMoneyTop()}catch(e){console.warn(e)}renderExpCamp(M)}return}if(!B)return;const ppl=people(),items=allIt(),mine=myId();const ids=ppl.map(p=>p[0]);
   const ex=items.filter(i=>i.kind=='exp').sort((a,b)=>(b.at||0)-(a.at||0));const bal={};ids.forEach(k=>bal[k]=0);let tot=0;
   for(const e of ex){const sp=(e.split&&e.split.length?e.split:ids);if(!sp.length||!e.amt)continue;tot+=e.amt;bal[e.paid]=(bal[e.paid]||0)+e.amt;for(const k of sp)bal[k]=(bal[k]||0)-e.amt/sp.length}
   const cr=Object.entries(bal).filter(([,v])=>v>.005).map(([k,v])=>[k,v]).sort((a,b)=>b[1]-a[1]),db=Object.entries(bal).filter(([,v])=>v<-.005).map(([k,v])=>[k,-v]).sort((a,b)=>b[1]-a[1]);const tx=[];
@@ -2365,13 +2379,13 @@ function mnLic(){if(!MNS)return;const kv=$('#pKv'),tp=$('#pTips');if(kv)kv.inner
 /* ---------- camp expenses: a treasurer (default the owner) enters and approves expenses; others suggest ---------- */
 const treasId=()=>grpOn()?((HMETA&&(HMETA.treasurer||HMETA.owner))||null):myId();
 const isTreas=()=>!grpOn()||treasId()==FBU||(!treasId()&&(()=>{try{return canManage()}catch(e){return false}})());
-function expShares(e,ids){if(e.shares&&Object.keys(e.shares).length)return e.shares;const sp=e.split&&e.split.length?e.split:ids;const o={};if(!sp.length)return o;const each=(e.amt||0)/sp.length;for(const k of sp)o[k]=each;return o}
+function expShares(e,ids){if(e.shares&&Object.keys(e.shares).length)return e.shares;if(e.dues&&e.per&&!(e.split&&e.split.length)){const o={};for(const k of ids)o[k]=e.per;return o}const sp=e.split&&e.split.length?e.split:ids;const o={};if(!sp.length)return o;const each=(e.amt||0)/sp.length;for(const k of sp)o[k]=each;return o}
 function expBal(items,ids,campOnly){const bal={};ids.forEach(k=>bal[k]=0);let tot=0;
-  for(const e of items){if(e.kind!='exp'||!e.amt)continue;if(campOnly&&e.st=='sug')continue;if(!e.pay)tot+=e.amt;bal[e.paid]=(bal[e.paid]||0)+e.amt;for(const [k,v] of Object.entries(expShares(e,ids)))bal[k]=(bal[k]||0)-v}
+  for(const e of items){if(e.kind!='exp'||!e.amt)continue;if(campOnly&&e.st=='sug')continue;const sh=expShares(e,ids),am=e.dues&&e.per&&!e.pay?Object.values(sh).reduce((a,b)=>a+b,0):e.amt;if(!e.pay)tot+=am;bal[e.paid]=(bal[e.paid]||0)+am;for(const [k,v] of Object.entries(sh))bal[k]=(bal[k]||0)-v}
   return {bal,tot}}
 function settle(bal){const cr=Object.entries(bal).filter(([,v])=>v>.005).map(([k,v])=>[k,v]).sort((a,b)=>b[1]-a[1]),db=Object.entries(bal).filter(([,v])=>v<-.005).map(([k,v])=>[k,-v]).sort((a,b)=>b[1]-a[1]);const tx=[];
   let i=0,j=0;while(i<db.length&&j<cr.length){const a=Math.min(db[i][1],cr[j][1]);tx.push([db[i][0],cr[j][0],a]);db[i][1]-=a;cr[j][1]-=a;if(db[i][1]<.005)i++;if(cr[j][1]<.005)j++}return tx}
-let XCALC='even',XDRAFT={},XAM='total',XSP='even';const XWHO=new Set(['*']);
+let MADD=false,XCALC='even',XDRAFT={},XAM='total',XSP='even';const XWHO=new Set(['*']);
 const money2=v=>'$'+(Math.round(v*100)/100).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2});
 function renderExpCamp(B){const ppl=people(),items=allIt(),mine=myId(),ids=ppl.map(p=>p[0]),T=treasId(),tr=isTreas();
   let mg=false;try{mg=canManage()}catch(e){}
@@ -2381,21 +2395,21 @@ function renderExpCamp(B){const ppl=people(),items=allIt(),mine=myId(),ids=ppl.m
   const owing=()=>XWHO.has('*')||!XWHO.size?ids.slice():ids.filter(k=>XWHO.has(k));
   const amtF=XAM=='each'?`<label>Fee per person, $<input id="xE" type="number" min="0" step="0.01" inputmode="decimal" style="${INP}"></label>`
     :XSP=='even'?`<label>Total, $<input id="xT" type="number" min="0" step="0.01" inputmode="decimal" style="${INP}"></label>`:'';
-  B.innerHTML=`<div class="hbtn" style="align-items:center;margin:0 0 8px"><span>Treasurer: <b>${T?nm(T):'not set'}</b></span>${mg&&grpOn()?`<label class="note" style="display:inline-flex;gap:6px;align-items:center">Change ${sel('xTr')}</label>`:''}</div>
-  <p class="note" style="margin:0 0 8px">${tr?'You’re the treasurer: expenses you add count right away, and you approve or turn down ones others suggest.':'Expenses you add go to the treasurer as suggestions; they count once approved.'}</p>
-  ${ok.length?`<div class="kv"><div><b>${money(tot)}</b><span>Camp expenses, ${CYEAR}</span></div>${Object.entries(bal).map(([k,v])=>`<div><b style="color:${v<-.5?'var(--blaze)':'inherit'}">${v>=0?'+':'−'}${money(Math.abs(v))}</b><span>${k=='_camp'?(v>=0?'Camp fund is owed (the treasurer collects)':'Camp fund owes'):k==mine?(v>=0?'You are owed':'You owe'):esc(pplName(ppl,k))+(v>=0?' is owed':' owes')}</span></div>`).join('')}</div>
-  <h4 style="margin:12px 0 4px">To settle up</h4>${tx.length?tx.map(([a,b,v])=>`<div class="prow"><span style="flex:1">${a==mine?'<b>You</b> pay':'<b>'+nm(a)+'</b> pays'} <b>${b==mine?'you':nm(b)}</b> ${money2(v)}</span>${tr?`<button class="lbtn" data-paid="${esc(a)}|${esc(b)}|${v.toFixed(2)}">Mark paid</button>`:''}</div>`).join(''):'<p class="note">Everyone is square.</p>'}`:'<p class="note">No camp expenses for this season yet.</p>'}
-  ${sug.length?`<h4 style="margin:12px 0 4px">${tr?'Suggested, waiting for you':'Waiting for the treasurer'}</h4>${sug.map(e=>`<div class="prow"><span class="pill sug">suggested</span><span style="flex:1;min-width:160px">${esc(e.desc)} <span class="note">· by ${esc(e.by||'someone')} · paid by ${nm(e.paid)} · ${Object.keys(expShares(e,ids)).length} sharing</span></span><b>${money2(e.amt)}</b>${tr?`<button class="lbtn" data-xok="${esc(e.id)}">Approve</button><button class="lbtn" data-xno="${esc(e.id)}">Turn down</button>`:e.uid==FBU||!grpOn()?`<button class="lbtn" data-xno="${esc(e.id)}" aria-label="Withdraw">Withdraw</button>`:''}</div>`).join('')}`:''}
-  ${ok.length?`<h4 style="margin:12px 0 4px">Expenses and payments</h4>${ok.map(e=>{const sh=expShares(e,ids),ks=Object.keys(sh);return `<div class="prow"><span style="flex:1;min-width:160px">${e.pay?icn('pay')+' ':''}${esc(e.desc)} <span class="note">· ${e.pay?nm(e.paid)+' paid '+nm(ks[0]):(e.paid=='_camp'?'camp fee':'paid by '+nm(e.paid))+' · '+(e.shares&&Object.keys(e.shares).length?ks.map(k=>nm(k)+' '+money2(sh[k])).join(', '):(e.per?money2(e.per)+' each from ':'owed by ')+(ks.length<ids.length?ks.map(nm).join(', '):'everyone'))} · ${new Date(e.at).toLocaleDateString()}</span></span><b>${money2(e.amt)}</b>${tr?`<button class="lbtn" data-xdel="${esc(e.id)}" aria-label="Delete">✕</button>`:''}</div>`}).join('')}`:''}
-  <div class="lcard" style="margin-top:12px"><b>${tr?'Add an expense':'Suggest an expense'}</b>
+  B.innerHTML=`  ${ok.length?`<h4 style="margin:12px 0 4px">To settle up</h4>${tx.length?tx.map(([a,b,v])=>`<div class="prow"><span style="flex:1">${a==mine?'<b>You</b> pay':'<b>'+nm(a)+'</b> pays'} <b>${b==mine?'you':nm(b)}</b> ${money2(v)}</span>${tr?`<button class="lbtn" data-paid="${esc(a)}|${esc(b)}|${v.toFixed(2)}">Mark paid</button>`:''}</div>`).join(''):'<p class="note">Everyone is square.</p>'}`:'<p class="note">No camp expenses for this season yet.</p>'}
+  ${sug.length?`<h4 id="mApprove" style="margin:12px 0 4px">${tr?'Waiting for your approval':'Waiting for the treasurer'}</h4>${sug.map(e=>`<div class="prow"><span class="pill sug">suggested</span><span style="flex:1;min-width:160px">${esc(e.desc)} <span class="note">· by ${esc(e.by||'someone')} · paid by ${nm(e.paid)} · ${Object.keys(expShares(e,ids)).length} sharing</span></span><b>${money2(e.amt)}</b>${tr?`<button class="lbtn" data-xok="${esc(e.id)}">Approve</button><button class="lbtn" data-xno="${esc(e.id)}">Turn down</button>`:e.uid==FBU||!grpOn()?`<button class="lbtn" data-xno="${esc(e.id)}" aria-label="Withdraw">Withdraw</button>`:''}</div>`).join('')}`:''}
+  ${ok.length?`<h4 style="margin:12px 0 4px">Expenses and payments</h4>${ok.map(e=>{const sh=expShares(e,ids),ks=Object.keys(sh);return `<div class="prow"><span style="flex:1;min-width:160px">${e.pay?icn('pay')+' ':''}${esc(e.desc)} <span class="note">· ${e.pay?nm(e.paid)+' paid '+nm(ks[0]):(e.paid=='_camp'?'camp fee':'paid by '+nm(e.paid))+' · '+(e.shares&&Object.keys(e.shares).length?ks.map(k=>nm(k)+' '+money2(sh[k])).join(', '):(e.per?money2(e.per)+' each from ':'owed by ')+(ks.length<ids.length?ks.map(nm).join(', '):'everyone'))} · ${new Date(e.at).toLocaleDateString()}</span></span><b>${money2(e.dues&&e.per&&!e.pay?Object.values(sh).reduce((a,b)=>a+b,0):e.amt)}</b>${tr?`<button class="lbtn" data-xdel="${esc(e.id)}" aria-label="Delete">✕</button>`:''}</div>`}).join('')}`:''}
+  <details class="lcard mAdd" style="margin-top:12px"${Object.keys(XDRAFT).some(k=>XDRAFT[k]&&k!='xP'&&k!='__sh')||MADD?' open':''}><summary><b>${icn('pay')} ${tr?'Add an expense':'Suggest an expense'}</b></summary>
    <div class="hbtn" style="margin:6px 0;align-items:flex-end"><label class="grp" style="flex:2;min-width:160px"><span>What</span><input id="xD" maxlength="60" placeholder="e.g. Groceries, propane, cabin" style="${INP}"></label><label class="grp"><span>Paid by</span>${selP('id','xP',XDRAFT.xP||'_camp',ppl,[['_camp','No one (a camp fee)']])}</label></div>
    <div class="grp" style="margin:4px 0"><span>Who owes it</span><div id="xW"></div></div>
    <div class="grp" style="margin:6px 0 0"><span>The amount is</span><div class="seg" id="xAm">${[['each','A fee per person'],['total','A total']].map(([v,t])=>`<button type="button" data-v="${v}" aria-pressed="${XAM==v}">${t}</button>`).join('')}</div></div>
    ${XAM=='total'?`<div class="grp" style="margin:6px 0 0"><span>Split the total</span><div class="seg" id="xSp">${[['even','Evenly'],['custom','Custom amount per person']].map(([v,t])=>`<button type="button" data-v="${v}" aria-pressed="${XSP==v}">${t}</button>`).join('')}</div></div>`:''}
    <div class="xcalc">${amtF}</div><div class="xcalc" id="xCU"></div>
    ${XAM=='total'&&XSP=='even'?`<details class="xhelp"><summary class="note">Work out the total (per night, fuel)</summary><div class="xcalc"><label>$ per night<input id="xR" type="number" min="0" step="0.01" style="${INP}"></label><label>Nights<input id="xN" type="number" min="0" step="1" value="${Math.max(1,nightsOf(tripDates()))}" style="${INP}"></label><button type="button" class="lbtn" id="xRu" style="align-self:end">Use</button></div><div class="xcalc"><label>Miles (round trip)<input id="xMi" type="number" min="0" style="${INP}"></label><label>Miles per gallon<input id="xMpg" type="number" min="1" value="18" style="${INP}"></label><label>$ per gallon<input id="xGal" type="number" min="0" step="0.01" value="3.10" style="${INP}"></label><button type="button" class="lbtn" id="xFu" style="align-self:end">Use</button></div></details>`:''}
-   <div class="hbtn" style="align-items:center"><span id="xPrev" class="note"></span><button class="btn pri" id="xAdd">${tr?'Add':'Suggest'}</button></div></div>
-  ${tr&&grpOn()?`<div class="lcard"><b>Record a payment</b><div class="hbtn" style="margin:6px 0 0;align-items:flex-end"><label class="grp"><span>From</span>${selP('id','xPf','',ppl)}</label><label class="grp"><span>To</span>${selP('id','xPt','_camp',ppl,[['_camp','Camp fund']])}</label><label class="grp"><span>Amount, $</span><input id="xPa" type="number" min="0" step="0.01" style="${INP};width:110px"></label><button class="btn" id="xPay">Record</button></div></div>`:''}`;
+   <div class="hbtn" style="align-items:center"><span id="xPrev" class="note"></span><button class="btn pri" id="xAdd">${tr?'Add':'Suggest'}</button></div></details>
+  ${tr&&grpOn()?`<details class="lcard"><summary><b>Record a payment</b></summary><div class="hbtn" style="margin:6px 0 0;align-items:flex-end"><label class="grp"><span>From</span>${selP('id','xPf','',ppl)}</label><label class="grp"><span>To</span>${selP('id','xPt','_camp',ppl,[['_camp','Camp fund']])}</label><label class="grp"><span>Amount, $</span><input id="xPa" type="number" min="0" step="0.01" style="${INP};width:110px"></label><button class="btn" id="xPay">Record</button></div></details>`:''}<div class="hbtn" style="margin:12px 0 0"><button class="lbtn" id="mCsv" type="button">Download as a spreadsheet (CSV)</button></div><div class="mTr"><div class="hbtn" style="align-items:center;margin:0 0 8px"><span>Treasurer: <b>${T?nm(T):'not set'}</b></span>${mg&&grpOn()?`<label class="note" style="display:inline-flex;gap:6px;align-items:center">Change ${sel('xTr')}</label>`:''}</div>
+  <p class="note" style="margin:0 0 8px">${tr?'You’re the treasurer: expenses you add count right away, and you approve or turn down ones others suggest.':'Expenses you add go to the treasurer as suggestions; they count once approved.'}</p>
+</div>`;
+  {const c=$('#mCsv');if(c)c.onclick=moneyCsv;const ad=B.querySelector('details.mAdd');if(ad)ad.ontoggle=()=>{MADD=ad.open}}
   /* keep what's been typed (name, payer, amounts, who shares) when the calculator changes or the list re-renders */
   const keep=()=>{const v={...XDRAFT};B.querySelectorAll('.lcard input,.lcard select').forEach(x=>{if(x.id)v[x.id]=x.value;else if(x.classList.contains('xC'))v['xC:'+x.dataset.k]=x.value});v.__sh=[...B.querySelectorAll('.xS')].filter(x=>!x.checked).map(x=>x.value);XDRAFT=v};
   for(const [k,v] of Object.entries(XDRAFT)){if(k=='__sh'){B.querySelectorAll('.xS').forEach(x=>{if(v.includes(x.value))x.checked=false});continue}const el=k.startsWith('xC:')?B.querySelector(`.xC[data-k="${CSS.escape(k.slice(3))}"]`):B.querySelector('#'+CSS.escape(k));if(el&&v!=null&&v!=='')el.value=v}
@@ -2427,6 +2441,47 @@ function renderExpCamp(B){const ppl=people(),items=allIt(),mine=myId(),ids=ppl.m
   B.querySelectorAll('[data-paid]').forEach(b=>b.onclick=()=>{const [a,c,v]=b.dataset.paid.split('|');itAdd({kind:'exp',pay:1,desc:'Payment',amt:+v,paid:a,split:[],shares:{[c]:+v},st:'ok'})});
   const py=$('#xPay');if(py)py.onclick=()=>{const a=$('#xPf').value,c=$('#xPt').value,v=Math.round((+$('#xPa').value||0)*100)/100;if(!a||!c||a==c||!v)return;delete XDRAFT.xPa;delete XDRAFT.xPf;itAdd({kind:'exp',pay:1,desc:'Payment',amt:v,paid:a,split:[],shares:{[c]:v},st:'ok'})}}
 
+
+/* ---------- camp Money page: owed by me, the fund, season dues (Nov 2026) ---------- */
+const duesCfg=()=>{const d=HMETA&&HMETA.dues;return d&&d.on&&+d.amt>0?d:null};
+const fmtMD=md=>{if(!md)return '';const [m,d]=md.split('-').map(Number);return new Date(2001,m-1,d).toLocaleDateString('en-US',{month:'short',day:'numeric'})};
+function duesEnsure(){const d=duesCfg();if(!d||!isTreas()||campArch()||!grpOn())return;const have=allIt().some(i=>i.kind=='exp'&&!i.pay&&i.dues==CYEAR);if(have||duesEnsure.busy==CYEAR)return;duesEnsure.busy=CYEAR;
+  itAdd({kind:'exp',desc:`${CYEAR} season dues`,per:+d.amt,amt:+d.amt*people().length,paid:'_camp',split:[],dues:CYEAR,due:d.due||'',st:'ok'})}
+function renderMoneyTop(){const T=$('#mTop'),Dd=$('#mDues');if(!T||!CAMP)return;const ppl=people(),items=allIt(),mine=myId(),ids=ppl.map(p=>p[0]),tr=isTreas(),tid=treasId();
+  const sub=$('#mSub');if(sub)sub.textContent=`${CAMP.name} · the ${CYEAR} season`;
+  duesEnsure();
+  const ok=items.filter(i=>i.kind=='exp'&&i.st!='sug'),{bal}=expBal(ok,ids,true),me=bal[mine]||0,tx=settle(bal).filter(t=>t[0]==mine);
+  const nm=k=>k=='_camp'?'the camp fund':k==mine?'you':esc(pplName(ppl,k)),fundOwed=-Object.entries(bal).filter(([k,v])=>k!='_camp'&&v<0&&!(tr&&k==mine&&false)).reduce((a,[,v])=>a+v,0);
+  const pend=items.filter(i=>i.kind=='exp'&&i.st=='sug').length;
+  T.innerHTML=`<div class="mHero"><div><span class="mLbl">${me<-.005?'You owe':me>.005?'You’re owed':'Owed by me'}</span><b class="mBig${me<-.005?' neg':''}">${me<-.005?'−':''}${money2(Math.abs(me))}</b>
+     <span class="note">${tx.length?tx.map(([a,b,v])=>`Pay ${b=='_camp'?'the camp fund'+(tid&&tid!=mine?' ('+esc(pplName(ppl,tid))+' collects)':''):nm(b)} ${money2(v)}`).join(' · '):me>.005?'Others will settle up with you.':'You’re all square for '+CYEAR+'.'}</span></div>
+     ${tr?`<div class="mFund"><span class="mLbl">Camp fund</span><b>${money2(Math.max(0,bal._camp||0))}</b><span class="note">still to collect${pend?` · <a href="#mApprove" class="lnk">${pend} to approve</a>`:''}</span></div>`:''}</div>`;
+  if(!Dd)return;const d=duesCfg(),di=items.find(i=>i.kind=='exp'&&!i.pay&&i.dues==CYEAR);
+  const paid=k=>items.filter(i=>i.kind=='exp'&&i.pay&&i.dues==CYEAR&&i.paid==k&&i.st!='sug').reduce((a,i)=>a+(i.amt||0),0),pendPay=k=>items.some(i=>i.kind=='exp'&&i.pay&&i.dues==CYEAR&&i.paid==k&&i.st=='sug');
+  const per=di?+di.per:d?+d.amt:0;
+  let h=`<div class="lcard mDues"><div class="mHead"><b>Season dues</b>${tr&&grpOn()&&!campArch()?`<button class="lbtn" id="mDuesEd" type="button">${d?'Change':'Set up dues'}</button>`:''}</div>`;
+  if(!d&&!di)h+=`<p class="note" style="margin:4px 0 0">${tr?'Set a yearly amount per person and it’s added to every season automatically.':'The treasurer hasn’t set season dues.'}</p>`;
+  else{const dueS=(di&&di.due)||(d&&d.due);h+=`<p class="note" style="margin:2px 0 8px">${money2(per)} per person${dueS?' · due '+fmtMD(dueS):''}${d?' · repeats every season':' · this season only'}</p>`;
+    const myPaid=paid(mine)>=per-.005;
+    h+=`<div class="mMe ${myPaid?'ok':''}">${myPaid?`${icn('pay')} <b>Your ${CYEAR} dues are paid.</b>`:pendPay(mine)?`<b>Waiting for the treasurer to confirm your payment.</b>`:`<b>Your ${CYEAR} dues: ${money2(per-paid(mine))}</b>${!tr&&grpOn()?`<button class="btn" id="mIPaid" type="button">I’ve paid</button>`:''}`}</div>`;
+    h+=`<div class="mList">${ppl.map(([k,n])=>{const pd=paid(k),okk=pd>=per-.005;return `<div class="prow"><span style="flex:1">${k==mine?'You':esc(n)}</span>${okk?`<span class="mOk">Paid</span>`:pendPay(k)?`<span class="pill sug">says paid</span>`:`<span class="note">${money2(per-pd)} due</span>`}${tr&&!okk&&!campArch()?`<button class="lbtn" data-dpaid="${esc(k)}">Mark paid</button>`:''}</div>`}).join('')}</div>`}
+  h+=`<div id="mDuesF" hidden><div class="xcalc" style="margin-top:8px"><label>Per person, $<input id="mDA" type="number" min="0" step="1" inputmode="decimal" value="${d?d.amt:''}" style="${INP}"></label><label>Due by<input id="mDD" type="date" value="${d&&d.due?CYEAR+'-'+d.due:''}" style="${INP}"></label></div>
+    <label class="note" style="display:flex;gap:8px;align-items:center;margin:6px 0"><input type="checkbox" id="mDR" ${!d||d.on?'checked':''}> Repeat every season</label>
+    <div class="hbtn" style="margin:4px 0 0"><button class="btn pri" id="mDS" type="button">Save dues</button>${d?'<button class="btn" id="mDO" type="button">Stop dues</button>':''}<span class="note" id="mDM"></span></div></div></div>`;
+  Dd.innerHTML=h;
+  const ed=$('#mDuesEd');if(ed)ed.onclick=()=>{const f=$('#mDuesF');f.hidden=!f.hidden;if(!f.hidden)$('#mDA').focus()};
+  const save=async on=>{const a=Math.round((+$('#mDA').value||0)*100)/100,dt=$('#mDD').value,rp=$('#mDR').checked;if(on&&!a){$('#mDM').textContent='Add an amount.';return}
+    try{await FB.fs.setDoc(FB.fs.doc(FB.db,FB.base+'/meta/hunt'),{dues:on?{on:rp,amt:a,due:dt?dt.slice(5):''}:{on:false,amt:0}},{merge:true});
+      const cur=allIt().find(i=>i.kind=='exp'&&!i.pay&&i.dues==CYEAR);if(on&&cur)itUpd(cur.id,{per:a,amt:a*people().length,due:dt?dt.slice(5):''});
+      else if(on&&!rp&&!cur)itAdd({kind:'exp',desc:`${CYEAR} season dues`,per:a,amt:a*people().length,paid:'_camp',split:[],dues:CYEAR,due:dt?dt.slice(5):'',st:'ok'});
+      $('#mDM').textContent='Saved.'}catch(e){$('#mDM').textContent='Couldn’t save: '+(e.message||e)}};
+  const sv=$('#mDS');if(sv)sv.onclick=()=>save(true);const so=$('#mDO');if(so)so.onclick=()=>{if(confirm('Stop season dues? This season’s dues stay unless you delete them below.'))save(false)};
+  const ip=$('#mIPaid');if(ip)ip.onclick=()=>{if(!needEdit())return;itAdd({kind:'exp',pay:1,desc:`${CYEAR} dues`,amt:per-paid(mine),paid:mine,split:[],shares:{_camp:per-paid(mine)},dues:CYEAR,st:'sug'})};
+  Dd.querySelectorAll('[data-dpaid]').forEach(b=>b.onclick=()=>{const k=b.dataset.dpaid,v=Math.round((per-paid(k))*100)/100;if(v>0)itAdd({kind:'exp',pay:1,desc:`${CYEAR} dues`,amt:v,paid:k,split:[],shares:{_camp:v},dues:CYEAR,st:'ok'})})}
+function moneyCsv(){const ppl=people(),ids=ppl.map(p=>p[0]),nm=k=>k=='_camp'?'Camp fund':pplName(ppl,k);const rows=[['Date','What','Type','Paid by','Amount','Status','Split']];
+  for(const e of allIt().filter(i=>i.kind=='exp').sort((a,b)=>(a.at||0)-(b.at||0))){const sh=expShares(e,ids);rows.push([new Date(e.at).toLocaleDateString(),e.desc||'',e.pay?'Payment':e.dues?'Dues':'Expense',nm(e.paid),(e.dues&&e.per&&!e.pay?Object.values(sh).reduce((a,b)=>a+b,0):e.amt).toFixed(2),e.st=='sug'?'Waiting for approval':'Counted',Object.entries(sh).map(([k,v])=>nm(k)+' '+v.toFixed(2)).join('; ')])}
+  const csv=rows.map(r=>r.map(x=>/[",\n]/.test(String(x))?'"'+String(x).replace(/"/g,'""')+'"':x).join(',')).join('\n');
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download=(CAMP?CAMP.name:'camp').replace(/[^\w\- ]+/g,'').replace(/\s+/g,'-')+'-'+CYEAR+'-money.csv';document.body.appendChild(a);a.click();a.remove()}
 /* ---------- logistics dashboard: what's on you ---------- */
 function renderDash(){const B=$('#pDash');if(!B)return;const ppl=people(),items=allIt(),mine=myId(),ids=ppl.map(p=>p[0]);
   const exs=items.filter(i=>i.kind=='exp'),{bal}=expBal(exs,ids,!!CAMP),me=bal[mine]||0,tx=settle(bal).filter(t=>t[0]==mine);
@@ -2434,7 +2489,7 @@ function renderDash(){const B=$('#pDash');if(!B)return;const ppl=people(),items=
   const pk=items.filter(i=>i.kind=='pack'&&(i.who=='all'||i.who==mine)&&!(i.packed||{})[mine]).sort((a,b)=>(a.at||0)-(b.at||0));
   const cook=items.filter(i=>i.kind=='meal'&&i.cook==mine&&i.what&&dDays(i.day)>=0).sort((a,b)=>a.day.localeCompare(b.day)),buy=items.filter(i=>i.kind=='groc'&&i.who==mine&&!i.got);
   const AD=allDates(),nx=AD.find(e=>dDays(e.d)>=0)||AD.find(e=>dDays(e.d2||e.d)>=0);const PL=8,myTd=todos().filter(t=>!t.done&&(!t.who||t.who==mine));
-  B.innerHTML=`<div class="dcard"><h4>Owed by me</h4><div class="owe ${me<-.005?'neg':me>.005?'pos':''}">${me<-.005?'−'+money2(-me):money2(0)}</div>
+  B.innerHTML=`<div class="dcard"><h4 style="display:flex;justify-content:space-between;align-items:center">Owed by me${CAMP?'<a href="#money" class="lnk" style="font:600 13px Barlow,sans-serif;text-transform:none;letter-spacing:0">Money ›</a>':''}</h4><div class="owe ${me<-.005?'neg':me>.005?'pos':''}">${me<-.005?'−'+money2(-me):money2(0)}</div>
     <div class="note">${me<-.005?tx.map(([,b,v])=>`Pay ${b=='_camp'?'the camp fund'+(grpOn()&&treasId()?(treasId()==FBU?' (you hold it as treasurer)':' ('+esc(pplName(ppl,treasId()))+', treasurer)'):''):b==mine?'yourself':esc(pplName(ppl,b))} ${money2(v)}`).join(' · '):me>.005?`You’re owed ${money2(me)}`:'You’re all square.'}${CAMP?' · from expenses the treasurer approved':''}</div>
     ${pend?`<div style="margin-top:6px"><a class="lnk" href="#" data-go="exp"><b>${pend} suggested expense${pend>1?'s':''} to approve</b></a></div>`:''}${mySug?`<div class="note">${mySug} of your suggestions waiting for the treasurer</div>`:''}</div>
    <div class="dcard"><h4>I need to pack (${pk.length})</h4>${pk.slice(0,DPK?999:PL).map(it=>`<div class="prow"><input type="checkbox" data-dpk="${esc(it.id)}" aria-label="Packed"><span style="flex:1">${esc(it.text)}${it.qty?` <span class="note">×${esc(it.qty)}</span>`:''}${it.who=='all'?' <span class="note">· everyone</span>':''}</span></div>`).join('')||'<p class="note" style="margin:2px 0">Nothing left for you to pack.</p>'}
@@ -2852,8 +2907,8 @@ function kml(){const pts=[...wpPts(),...exportPts()];return `<?xml version="1.0"
 function gpx(){return `<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="Big Game Atlas" xmlns="http://www.topografix.com/GPX/1/1">\n`+[...wpPts(),...exportPts()].map(p=>`<wpt lat="${p.lat.toFixed(5)}" lon="${p.lng.toFixed(5)}"><name>${xml(p.n)}</name><desc>${xml(p.d)}</desc></wpt>`).join('\n')+'\n</gpx>'}
 async function copyOut(t,label){$('#cpOut').value=t;if(!stars.length){$('#cpMsg').textContent='Shortlist some units first.';return}try{await navigator.clipboard.writeText(t);$('#cpMsg').textContent=label+' copied. Paste it into a text file and save it as .'+label.toLowerCase()+'.'}catch(e){$('#cpOut').select();$('#cpMsg').textContent='Copy was blocked here; the text is selected below, press Ctrl/Cmd+C.'}}
 /* ---------- routing ---------- */
-function show(v,noScroll){for(const id of ['state','unit','compare','plan','tables','hunt','home','board'])$('#'+id).classList.toggle('on',id==v);document.body.classList.toggle('homeV',v=='home');document.body.classList.toggle('notState',v!='state');if(v!='home')huntHeader();if(v!='home'&&!activeId()){location.hash='#home';return}$('#ctrl').style.display=v=='state'?'':'none';$('#back').style.display=v=='state'?'none':'';if(v!='state'&&!noScroll)window.scrollTo(0,0)}
-function route(){const h=location.hash;if(h=='#home'||!activeId()){home();return}if(CAMP&&!isHunt()&&CAMP.units.some(u=>G[u])&&(h==''||h=='#'||h=='#map-view'||h=='#compare')){location.replace(location.pathname+location.search+'#gmu-'+CAMP.units.find(u=>G[u]));return}const m=h.match(/^#gmu-(\d+)$/);if(m&&G[+m[1]])unitSheet(+m[1]);else if(h=='#hunt'||(isHunt()&&(h==''||h=='#'||h=='#map-view')))hunt();else if(h=='#statewide'){show('state');drawState()}else if(h=='#compare')compare();else if(h=='#plan')plan();else if(h=='#log'){plan();setTimeout(()=>{const d=document.querySelector('#plan details[data-k=log]');if(d){d.open=true;d.scrollIntoView({block:'start'})}},60)}else if(h=='#board'){BOARDOPEN=true;show('board');try{renderBoard()}catch(e){}}else if(h=='#tables')tables();else show('state')}
+function show(v,noScroll){for(const id of ['state','unit','compare','plan','tables','hunt','home','board','money'])$('#'+id).classList.toggle('on',id==v);document.body.classList.toggle('homeV',v=='home');document.body.classList.toggle('notState',v!='state');if(v!='home')huntHeader();if(v!='home'&&!activeId()){location.hash='#home';return}$('#ctrl').style.display=v=='state'?'':'none';$('#back').style.display=v=='state'?'none':'';if(v!='state'&&!noScroll)window.scrollTo(0,0)}
+function route(){const h=location.hash;if(h=='#home'||!activeId()){home();return}if(CAMP&&!isHunt()&&CAMP.units.some(u=>G[u])&&(h==''||h=='#'||h=='#map-view'||h=='#compare')){location.replace(location.pathname+location.search+'#gmu-'+CAMP.units.find(u=>G[u]));return}const m=h.match(/^#gmu-(\d+)$/);if(m&&G[+m[1]])unitSheet(+m[1]);else if(h=='#hunt'||(isHunt()&&(h==''||h=='#'||h=='#map-view')))hunt();else if(h=='#statewide'){show('state');drawState()}else if(h=='#compare')compare();else if(h=='#plan')plan();else if(h=='#log'){plan();setTimeout(()=>{const d=document.querySelector('#plan details[data-k=log]');if(d){d.open=true;d.scrollIntoView({block:'start'})}},60)}else if(h=='#board'){BOARDOPEN=true;show('board');try{renderBoard()}catch(e){}}else if(h=='#money'&&CAMP){show('money');try{renderExp()}catch(e){console.warn(e)}}else if(h=='#tables')tables();else show('state')}
 
 
 /* ---------- settings sheet (home gear, or More → Settings) ---------- */
@@ -2892,13 +2947,13 @@ document.addEventListener('keydown',e=>{if(e.key=='Escape'){const S=document.get
 /* ---------- Map first: compact header, bottom tab bar, More sheet (Nov 2026) ---------- */
 const TABI={map:'<path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z M9 3v15 M15 6v15"/>',plan:'<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4h6v3H9z M8 12h8 M8 16h5"/>',
   log:'<path d="M5 4h11l3 3v13H5z M8 11h8 M8 15h8"/>',board:'<path d="M4 5h16v11H9l-5 4z"/>',star:'<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/>',
-  more:'<circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/>'};
+  money:'<rect x="2.5" y="6" width="19" height="12" rx="1.5"/><circle cx="12" cy="12" r="2.5"/><path d="M6 9.5v5 M18 9.5v5"/>',more:'<circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/>'};
 let TABNEW=0;
 function tabBar(){const n=document.getElementById('tabBar');if(!n)return;const h=activeHunt(),home=document.body.classList.contains('homeV');
   if(!h||home){n.hidden=true;document.body.classList.remove('tabV');return}
   document.body.classList.add('tabV');n.hidden=false;msInit();
-  const hs=location.hash,cur=hs=='#plan'?'plan':hs=='#compare'?'star':hs=='#log'?(CAMP?'log':'plan'):hs=='#board'?'board':(hs=='#tables'||hs=='#hunt')?'more':'map';
-  const T=CAMP?[['map','Map','#map-view'],['plan','Logistics','#plan'],['log','Log','#log'],['board','Board','#board'],['more','More','#more']]
+  const hs=location.hash,cur=hs=='#plan'?'plan':hs=='#money'?'money':hs=='#compare'?'star':hs=='#log'?'plan':hs=='#board'?'board':(hs=='#tables'||hs=='#hunt')?'more':'map';
+  const T=CAMP?[['map','Map','#map-view'],['plan','Logistics','#plan'],['money','Money','#money'],['board','Board','#board'],['more','More','#more']]
     :[['map','Map','#map-view'],['plan','Trip plan','#plan'],['star','Compare','#compare'],['board','Board','#board'],['more','More','#more']];
   n.innerHTML=T.map(([k,l,href])=>`<a href="${href}" data-tab="${k}"${k==cur?' aria-current="page"':''}><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">${TABI[k]}</svg><span>${l}</span>${k=='board'?`<i class="nb tbN"${TABNEW&&cur!='board'?'':' hidden'}>${TABNEW>9?'9+':TABNEW}</i>`:''}${k=='star'&&stars.length?`<i class="tbC">${stars.length}</i>`:''}</a>`).join('');
   n.querySelector('[data-tab=more]').onclick=e=>{e.preventDefault();msOpen()};
