@@ -252,7 +252,20 @@ body.homeV #acctBox .lcard{border-radius:12px;padding:8px 10px 8px 12px}
 
 
 /* Home Screen on wide screens: hunts and camps on the left, the US map on the right */
-@media (min-width:1000px){body.homeV #home .plan,body.homeV #appFoot{max-width:1180px;margin-left:auto;margin-right:auto;box-sizing:border-box}body.homeV header{max-width:calc(1180px + 2*43.2px);margin-left:auto;margin-right:auto;box-sizing:border-box}body.homeV #homeBody{max-width:none;display:grid;grid-template-columns:minmax(0,600px) minmax(0,1fr);gap:0 48px;align-items:start}body.homeV .hSide{position:sticky;top:16px}body.homeV .hSide .hsub{margin-top:14px}}
+@media (min-width:1000px){body.homeV #home .plan,body.homeV #appFoot{max-width:1180px;margin-left:auto;margin-right:auto;box-sizing:border-box}body.homeV header{max-width:calc(1180px + 2*43.2px);margin-left:auto;margin-right:auto;box-sizing:border-box}body.homeV #homeBody{max-width:none;display:grid;grid-template-columns:minmax(0,600px) minmax(0,1fr);gap:0 48px;align-items:start}body.homeV header{justify-content:center;position:relative}body.homeV header>div{flex:none}body.homeV .ttl{justify-content:center}body.homeV .ttl .setBtn{position:absolute;right:43.2px;top:50%;transform:translateY(-50%)}body.homeV .hSide{position:sticky;top:16px}body.homeV .hSide .hsub{margin-top:14px}}
+/* Wide screens (desktop and landscape tablets). Mobile layout is untouched below 1001 px. */
+@media (min-width:1001px){
+ /* content pages sit in the middle instead of hugging the left edge */
+ .view>.plan{margin-left:auto;margin-right:auto}
+ /* statewide map: map beside the legend and top units, as originally laid out; the map fits the window height */
+ main#state.view.on{display:grid;grid-template-columns:minmax(0,1fr) 360px;align-items:start}
+ main#state #map{max-height:calc(100dvh - 130px)}
+ main#state>aside{border-top:0;border-left:1px solid var(--line);position:sticky;top:96px;max-height:calc(100dvh - 190px);overflow:auto;overscroll-behavior:contain;border-radius:0 0 0 12px}
+ /* unit sheet: the map column stays in view while the details on the right scroll; its legend scrolls inside it */
+ #unit .ugrid{align-items:start}
+ #unit .ugrid>div:first-child{position:sticky;top:96px;max-height:calc(100dvh - 196px);overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
+ body.tabV #unit .cv:not(.full) canvas{height:calc(100dvh - 300px);min-height:420px}
+}
 /* Map first (option C) */
 .bgaHome{display:flex;flex:none;text-decoration:none}.ttlTx{min-width:0;display:flex;flex-direction:column}.ttlMeta,.ttlSt{display:none}
 body.tabV header{padding:10px 12px 8px;border-bottom:1px solid var(--line);align-items:center;flex-wrap:nowrap}
@@ -2158,8 +2171,8 @@ function cfm(t,b,go){return new Promise(r=>{const d=$('#cfmDlg');if(!d||!d.showM
 /* forecast */
 let FCSEL={};
 async function renderFc(id){const B=$('#uFc');if(!B)return;const g=G[id];
-  const locs=[['c',`Centre of GMU ${id}`,g.c[0],g.c[1]],...WP.filter(w=>w.lo>=g.bb[0]&&w.lo<=g.bb[2]&&w.la>=g.bb[1]&&w.la<=g.bb[3]).map(w=>['w'+w.id,'Waypoint: '+w.n,w.lo,w.la])];
-  const k=FCSEL[id]&&locs.find(l=>l[0]==FCSEL[id])?FCSEL[id]:'c';const L=locs.find(l=>l[0]==k);const ck='elkFc_'+L[3].toFixed(2)+'_'+L[2].toFixed(2);
+  const locs=[...(CAMP&&CAMP.base?[['b','Base camp',CAMP.base[0],CAMP.base[1]]]:[]),['c',`Centre of ${typeof UW=='string'?UW:'GMU'} ${ul(id)}`,g.c[0],g.c[1]],...WP.filter(w=>w.lo>=g.bb[0]&&w.lo<=g.bb[2]&&w.la>=g.bb[1]&&w.la<=g.bb[3]).map(w=>['w'+w.id,'Waypoint: '+w.n,w.lo,w.la])];
+  const k=FCSEL[id]&&locs.find(l=>l[0]==FCSEL[id])?FCSEL[id]:locs[0][0];const L=locs.find(l=>l[0]==k);const ck='elkFc_'+L[3].toFixed(2)+'_'+L[2].toFixed(2);
   const head=`<div class="hbtn" style="align-items:center"><select id="fcL" style="${INP}">${locs.map(l=>`<option value="${esc(l[0])}"${l[0]==k?' selected':''}>${esc(l[1])}</option>`).join('')}</select><span class="note" id="fcS">Loading the National Weather Service forecast…</span></div>`;
   B.innerHTML=head+'<div id="fcT"></div>';$('#fcL').onchange=e=>{FCSEL[id]=e.target.value;renderFc(id)};
   const show=(d,old)=>{if(V.id!=id||!$('#fcT'))return;const el=d.el!=null?Math.round(d.el*3.28084).toLocaleString()+' ft':'';
