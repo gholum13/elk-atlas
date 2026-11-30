@@ -3088,7 +3088,7 @@ function mnSeason(u){const se=(D.deer.seas[u]||[]),M={Jan:1,Feb:2,Mar:3,Apr:4,Ma
 
 /* base camp: a point the camp owner (or a co-owner) sets; the camp's map opens centred on it */
 const campCanBase=()=>{try{return grpOn()?canManage():true}catch(e){return false}};
-function campView(){const cv=$('#cv'),W=cv.clientWidth||360;V.cx=CAMP.base[0];V.cy=CAMP.base[1];V.s=W/(8/69.09)}
+function campView(){const cv=$('#cv'),W=cv.clientWidth||360;V.cx=CAMP.base[0];V.cy=CAMP.base[1];V.s=W/(8/1.5**3/69.09)} /* ~2.4 mi across: three zoom-in clicks (×1.5 each) closer than the old 8 mi view */
 async function setBase(lo,la){if(!CAMP)return;const pk=$('#pick');if(CAMP.base&&!confirm('Move base camp to this spot?'))return;const base=[+lo.toFixed(5),+la.toFixed(5)];
   try{if(grpOn())await FB.fs.setDoc(FB.fs.doc(FB.db,FB.base+'/meta/hunt'),{base},{merge:true});const a=huntList(),x=a.find(q=>q.id==CAMP.id);if(x){x.base=base;saveHunts(a)}CAMP.base=base;campBar();drawUnit();pk.innerHTML='<b>'+icn('tent')+' Base camp set.</b> <span class="note">The camp’s map opens centred here for everyone.</span>';setTimeout(()=>{if(pk.textContent.includes('Base camp set'))pk.style.display='none'},2500)}
   catch(e){pk.textContent='Couldn’t set base camp: '+(e.code=='permission-denied'?'only the camp owner or a co-owner can.':(e.message||e))}}
