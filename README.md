@@ -110,6 +110,34 @@ service cloud.firestore {
     match /users/{uid} {
       allow read, write: if request.auth != null && request.auth.uid == uid;
     }
+    match /admins/{uid} {
+      allow read: if request.auth != null && request.auth.uid == uid;
+      allow write: if false;
+    }
+    match /admin/{doc} {
+      allow read: if request.auth != null
+        && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+      allow write: if false;
+    }
+    match /suggestions/{id} {
+      function isAdmin() {
+        return request.auth != null
+          && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+      }
+      allow create: if request.auth != null
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.keys().hasOnly(['uid', 'name', 'text', 'at', 'where', 'ver'])
+        && request.resource.data.text is string
+        && request.resource.data.text.size() > 0
+        && request.resource.data.text.size() <= 2000
+        && request.resource.data.get('name', '') is string
+        && request.resource.data.get('name', '').size() <= 60;
+      allow read: if isAdmin()
+        || (request.auth != null && resource.data.uid == request.auth.uid);
+      allow update: if isAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'reply', 'rAt']);
+      allow delete: if isAdmin();
+    }
     match /groups/{code} {
       function signedIn() { return request.auth != null; }
       function h() {
@@ -351,3 +379,15 @@ The **Import pins** button next to the unit map reads a GPX or KML file and adds
 - **Season recap** (Hunt log → Stats → Season recap): harvests, sightings by week, sign, busiest stands and blinds, leaderboard; share as text or print / save as PDF.
 - **Early access** badge next to the title on every page and the splash screen.
 - **Opens instantly and offline**: the service worker serves the app page from the phone's copy (a new release installs a new worker and the page offers a reload), and keeps Firebase's versioned libraries, so shared hunts and camps open with no signal from Firestore's on-device cache. Writes are queued by Firestore; the app no longer waits on the network for them (`fsQ`), and a "No service" note shows in shared hunts and camps while offline.
+
+## Admin dashboard and suggestion box (Nov 2026)
+
+`#admin` is only for admins. It shows accounts and guests, active and new users, hunts and camps, storage against the plan limits, the people list (name, email, sign-in method, joined, last seen; never passwords), and suggestions. Anyone can send a suggestion from Home ("Suggest an improvement"). It lands in `suggestions/`, which only admins and the person who sent it can read. Admins can mark a suggestion done, reply (the sender sees the reply under their suggestion), or delete it.
+
+The phone can't list Firebase accounts or measure storage, so the **Admin stats** GitHub Action (`.github/workflows/admin-stats.yml`, daily plus "Run workflow") runs `tools/admin/stats.mjs` with the Firebase Admin SDK. It writes `admin/stats` and `admin/history`, and syncs `admins/{uid}` from the emails in `ADMIN_EMAILS`. The job log only prints totals, because the repository is public. Setup:
+
+1. Firebase console → Project settings → Service accounts → **Generate new private key**. In GitHub → Settings → Secrets and variables → Actions, add the whole JSON file as the secret `FIREBASE_SA`. Then delete the downloaded file.
+2. Add the secret `ADMIN_EMAILS`: the sign-in emails of the admins, comma separated. Each admin must have signed in to the app with that email (Google or email) at least once.
+3. Publish the rules above (they include `admins`, `admin` and `suggestions`). Then run the Admin stats workflow once.
+
+Firestore size is an estimate made with Firebase's storage-size formula (documents plus single-field indexes). The limits shown are Spark's 1 GiB, GitHub Pages' 1 GB site and GitHub's 5 GB repository guideline.

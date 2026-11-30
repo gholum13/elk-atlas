@@ -1,0 +1,31 @@
+name: Admin stats
+on:
+  schedule:
+    - cron: '17 11 * * *'   # daily, 5:17 am Central
+  workflow_dispatch: {}
+permissions:
+  contents: read
+jobs:
+  stats:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            tools/admin
+            docs
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm install --no-audit --no-fund
+        working-directory: tools/admin
+      - name: Gather stats
+        working-directory: tools/admin
+        env:
+          FIREBASE_SA: ${{ secrets.FIREBASE_SA }}
+          ADMIN_EMAILS: ${{ secrets.ADMIN_EMAILS }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          export PAGES_BYTES=$(du -sb ../../docs | cut -f1)
+          export REPO_KB=$(gh api repos/${{ github.repository }} --jq .size)
+          node stats.mjs
