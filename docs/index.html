@@ -4542,7 +4542,7 @@ async function routeRun(a,b,label,fromLbl){const pk=$('#pick'),D=miBetween(a[0],
   const pad=Math.max(.02,D/69*.6),bb=[Math.min(a[0],b[0])-pad/Math.cos(a[1]*Math.PI/180),Math.min(a[1],b[1])-pad,Math.max(a[0],b[0])+pad/Math.cos(a[1]*Math.PI/180),Math.max(a[1],b[1])+pad];
   try{await Promise.race([ensureRoads(bb,true),new Promise(r=>setTimeout(r,8000))])}catch(e){}
   await new Promise(r=>setTimeout(r,20));
-  let res;try{res=routeFind(a,b,bb)||routeFind(a,b,bb,1)||routeFind(a,b,bb,2)}catch(e){console.warn(e);pk.textContent='Couldn’t work out a route here: '+(e.message||e);return}
+  let res;try{/* the trail network alone can force a long way round; also try with short cross-country links across gaps and keep the quicker */const r0=routeFind(a,b,bb),r1=routeFind(a,b,bb,1);res=r0&&r1?(r1.t<r0.t*.9?r1:r0):(r0||r1||routeFind(a,b,bb,2))}catch(e){console.warn(e);pk.textContent='Couldn’t work out a route here: '+(e.message||e);return}
   if(!res){pk.textContent='No route found.';return}
   pk.style.display='none';const rs=resample(res.path);const my=++RPN;MEAS=false;try{updMeas()}catch(e){}
   RP={ln:null,name:`Route to ${label} from ${fromLbl}`,c:6,path:res.path,pts:rs.pts,d:rs.d,L:rs.L,e:rs.pts.map(p=>elevAt(p[0],p[1])),src:'coarse',hi:null,loading:true,route:res};rpRender();rpFit();
@@ -4584,6 +4584,9 @@ function routeFind(a,b,bb,force){const KC=Math.cos((a[1]+b[1])/2*Math.PI/180),ML
     const t=((r0-p0)*(s1-r1)-(r1-p1)*(s0-r0))/d,u=((r0-p0)*(q1-p1)-(r1-p1)*(q0-p0))/d;return t>.001&&t<.999&&u>.001&&u<.999?[(p0+t*(q0-p0))/KC,p1+t*(q1-p1)]:null};
   {const NS=segs.length,done2=new Set();for(const arr of sgc.values()){if(arr.length<2)continue;for(let x=0;x<arr.length;x++){const s1=arr[x];if(s1>=NS)continue;const [i,j]=segs[s1];for(let y=x+1;y<arr.length;y++){const s2=arr[y];if(s2>=NS)continue;const [k,l]=segs[s2];
       if(k==i||k==j||l==i||l==j)continue;const pk=s1<s2?s1*NS+s2:s2*NS+s1;if(done2.has(pk))continue;done2.add(pk);const c=xseg(i,j,k,l);if(c){const n1=node(c[0],c[1]);if(n1!=i&&n1!=j){link(i,n1,false);link(n1,j,false)}if(n1!=k&&n1!=l){link(k,n1,false);link(n1,l,false)}}}}}}
+  /* snap the start and end onto the nearest road or trail at the point straight across from them (not just its nearest stored point),
+     so a route never walks to a point behind you and doubles back along the same road */
+  const snapA=nearSeg(a[0],a[1],800),snapB=nearSeg(b[0],b[1],800);const ka=snapA?splitAt(snapA[0],snapA[1],snapA[2],snapA[3]):-1,kb=snapB?splitAt(snapB[0],snapB[1],snapB[2],snapB[3]):-1;
   const N0=X.length;
   // gaps that remain between pieces of the network: bridge them with short off-trail links instead of giving up
   if(force){const par=new Int32Array(N0).map((_,i)=>i),fd=i=>{while(par[i]!=i){par[i]=par[par[i]];i=par[i]}return i};for(let i=0;i<N0;i++)for(const [j,off] of adj[i])if(!off&&j<N0){const a2=fd(i),b2=fd(j);if(a2!=b2)par[a2]=b2}
@@ -4594,8 +4597,8 @@ function routeFind(a,b,bb,force){const KC=Math.cos((a[1]+b[1])/2*Math.PI/180),ML
       if(best>=0)link(i,best,true)}}
   // start and end connect cross-country to the nearest network points (and to each other)
   const S=X.length;X.push(a[0]);Y.push(a[1]);E.push(null);adj.push([]);const T=X.length;X.push(b[0]);Y.push(b[1]);E.push(null);adj.push([]);
-  const near=(t,n,maxm)=>{const c=[];for(let i=0;i<N0;i++){const d=dm(t,i);if(d<maxm)c.push([d,i])}c.sort((u,v)=>u[0]-v[0]);return c.slice(0,n).map(x=>x[1])};
-  for(const t0 of [S,T]){let nb=near(t0,8,800);if(!nb.length)nb=near(t0,4,2500);for(const i of nb)link(t0,i,true)}if(force==2||dm(S,T)<400||!adj[S].length||!adj[T].length)link(S,T,true);
+  const near=(t,n,maxm)=>{const c=[];for(let i=0;i<N0;i++){if(i==ka||i==kb)continue;const d=dm(t,i);if(d<maxm)c.push([d,i])}c.sort((u,v)=>u[0]-v[0]);return c.slice(0,n).map(x=>x[1])};
+  for(const t0 of [S,T]){let nb=near(t0,8,800);if(!nb.length)nb=near(t0,4,2500);const k0=t0==S?ka:kb;if(k0>=0&&!nb.includes(k0))nb.push(k0);for(const i of nb)link(t0,i,true)}if(force==2||dm(S,T)<400||!adj[S].length||!adj[T].length)link(S,T,true);
   // A*
   const vmax=6/3.6,h=i=>dm(i,T)/vmax,g=new Float64Array(X.length).fill(Infinity),from=new Int32Array(X.length).fill(-1),offE=new Uint8Array(X.length),done=new Uint8Array(X.length);
   const heap=[];const push=(f,i)=>{heap.push([f,i]);let k=heap.length-1;while(k>0){const q=(k-1)>>1;if(heap[q][0]<=heap[k][0])break;[heap[q],heap[k]]=[heap[k],heap[q]];k=q}};
@@ -4605,6 +4608,9 @@ function routeFind(a,b,bb,force){const KC=Math.cos((a[1]+b[1])/2*Math.PI/180),ML
     for(const [j,off] of adj[i]){if(done[j])continue;const [c]=cost(i,j,off),ng=g[i]+c;if(ng<g[j]){g[j]=ng;from[j]=i;offE[j]=off;push(ng+h(j),j)}}}
   if(!isFinite(g[T]))return null;
   const path=[];let off=0,tot=0,k=T;while(k>=0){path.push([X[k],Y[k]]);const f=from[k];if(f>=0){const d=dm(f,k)/1609.34;tot+=d;if(offE[k])off+=d}k=f}path.reverse();
+  /* drop any out-and-back spur (going a little way down a road and straight back) */
+  {const st=[],dd=(p,q)=>Math.hypot((p[0]-q[0])*MLON,(p[1]-q[1])*MLAT);for(const q of path){if(st.length>=2&&dd(st[st.length-2],q)<4){st.pop();continue}st.push(q)}
+   if(st.length<path.length){let t2=0;for(let i=1;i<st.length;i++)t2+=dd(st[i-1],st[i])/1609.34;off=Math.min(off,t2);tot=t2;path.length=0;path.push(...st)}}
   return {path,t:g[T]/3600,off,trailMi:tot-off,mi:tot}}
 
 init().catch(e=>{$('#rank').innerHTML='<li>Could not load the map data.</li>';console.error(e);try{BOOTRES()}catch(x){}});splashBoot();
