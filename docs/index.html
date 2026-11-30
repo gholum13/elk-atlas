@@ -337,6 +337,10 @@ body.tabV{padding-bottom:calc(86px + env(safe-area-inset-bottom))}
 body.tabV #updBar{bottom:calc(92px + env(safe-area-inset-bottom))!important}
 :root:has(body.tabV){scroll-padding-top:calc(92px + env(safe-area-inset-top))}
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){body.tabV header,#tabBar{background:var(--panel)}}
+
+body.homeV #ttlH::after{white-space:nowrap!important;font-size:clamp(11px,3.4vw,14px)!important;overflow:visible}
+body.homeV .ttlTx{overflow:visible}
+body.homeV .setBtn{width:40px;height:40px}
 </style>
 </head>
 <body>
