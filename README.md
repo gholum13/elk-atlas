@@ -203,6 +203,17 @@ All 38 NDGF deer gun units (`docs/states/nd/`), built by the generic deer-state 
 - Deer (`deer` in data.json, `st:'ND'`): gun licenses by unit and type for 2019–2026, with drawn and applied counts by bonus points for the resident and nonresident lotteries (`lic`, `nr`), from gf.nd.gov's lottery summaries. Seasons come from the 2026 Deer Hunting Guide.
 - Statewide map shading: gun licenses per sq mi, buck licenses per sq mi, license trend, buck-tag chance at your bonus points (resident or nonresident), public and PLOTS land, remote land and drive time. NDGF doesn't publish harvest by unit, so the unit sheet gives the statewide success rates and says so.
 
+## South Dakota East River (whitetail and mule deer)
+
+The 46 East River firearm deer units (`docs/states/sd/`). GFP's unit boundary layer only answers its own website, so `tools/sd_units.py` draws the units from Census county lines and the GFP Deer Unit Descriptions: most units are one county; 59A/59B split Sully County at US 83; 13L is the Brule Bottom, Pease and Boyer GPAs from PAD-US (the adjoining Corps lands aren't drawn); the refuges and parks the descriptions exclude are cut out; 07B and 12B (folded into 07A and 12A in 2026) are merged. The app says the lines are approximate. West River and Black Hills units aren't built yet.
+
+- `tools/sd_deer.py` parses the East River firearm deer harvest projections (2025 report, 2021–2024 big game annual reports) into `deer.json`: per year, unit and license type, first-choice resident applicants, resident licenses and sales, nonresident leftover sales, hunter success and harvest by species and sex. Species measures use only that species' harvest columns; licenses, applicants and success are all-deer and labeled that way.
+- Nonresidents can't apply for East River firearm licenses; they can buy leftovers (first come, first served) from early September.
+- Walk-In Areas, CREP and CHAP come from the GFP public lands KMZ (`gfp.sd.gov/alternative-maps`), written to `wia.geojson` for the access layer.
+- Run: `tools/sd_deer.py`, `ST=SD tools/deer_dl.py counties state places hosp urban tprim padus tsec tcty rec wild`, `tools/sd_units.py`, then `ST=SD tools/deer_build.py land gmu elev veg elk terr msp codes deer roads pois snow fires ux`.
+
+Every statewide page, unit sheet and the Home map carry a "check before you rely on this" note linking the state agency's regulations (`discHtml`).
+
 ## Iowa (whitetail)
 
 All 99 Iowa counties (`docs/states/ia/`) are the units, built by the same pipeline: `ST=IA tools/deer_dl.py units_ia ihap state places hosp urban padus tprim tsec tcty`, `tools/ia_deer.py` (county harvest), then `ST=IA tools/deer_build.py land gmu elev veg elk terr msp codes deer roads pois snow fires ux`. Counties are numbered 1–99 in alphabetical order (the Iowa county codes); `ulab` holds the names and the app reads "Allamakee County". Hunt-mode codes are `GEN-<COUNTY>` (GEN-ALLAMAKEE, GEN-VANBUREN).

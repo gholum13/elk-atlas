@@ -2,7 +2,7 @@
 import json,urllib.parse,subprocess,sys,time,os
 ST=os.environ.get('ST','ND')
 CFG={'ND':dict(bb='-104.1,45.9,-96.5,49.05',fips='38',ab='ND',nb="'ND','MN','SD','MT'"),
-     'SD':dict(bb='-104.1,42.45,-96.4,45.95',fips='46',ab='SD',nb="'SD','ND','MN','IA','NE','WY','MT'"),
+     'SD':dict(bb='-100.95,42.45,-96.4,46.0',fips='46',ab='SD',nb="'SD','ND','MN','IA','NE','WY','MT'"),
      'IA':dict(bb='-96.65,40.35,-90.1,43.55',fips='19',ab='IA',nb="'IA','MN','SD','NE','MO','IL','WI'")}[ST]
 BB=CFG['bb']
 def dl(url,out,where="1=1",fields="*",off=None,page=500,bbox=True,oid=None,geom=True):
@@ -41,6 +41,7 @@ J={
  'padus':lambda:dl("https://services.arcgis.com/v01gqwM5QqNysAAi/ArcGIS/rest/services/Manager_Name_PADUS/FeatureServer/0",O+"padus.geojson",fields="Mang_Type,Mang_Name,Unit_Nm,Pub_Access,Des_Tp,FeatClass",off="0.00005",page=50),
  'units_nd':lambda:dl("https://ndgishub.nd.gov/ArcGIS/rest/services/Applications/GNF_GeneralInformation/MapServer/33",O+"units.geojson",off="0.0001",page=20,bbox=False),
  'plots':lambda:dl("https://services1.arcgis.com/GOcSXpzwBHyk2nog/ArcGIS/rest/services/NDGISHUB_PLOTS_Lands/FeatureServer/0",O+"plots.geojson",fields="Unit_Name,Unit_Type,County_Name,Access_Acres,Total_Acres,StartDate,EndDate,Status,Review_Year",off="0.00005",page=500,bbox=False),
+ 'counties':lambda:dl(TW+"/State_County/MapServer/1",O+"counties.geojson",where=f"STATE='{CFG['fips']}'",fields="BASENAME,COUNTY,NAME",bbox=False,off="0.0002",page=20),
  'units_ia':lambda:dl(TW+"/State_County/MapServer/1",O+"units.geojson",where="STATE='19'",fields="BASENAME,COUNTY,NAME",bbox=False,off="0.0002",page=20),
  'ihap':lambda:ihap(),
  'state':lambda:dl(TW+"/State_County/MapServer/0",O+"state.geojson",where=f"STUSAB='{CFG['ab']}'",bbox=False,off="0.0002",page=5),

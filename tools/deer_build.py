@@ -5,7 +5,7 @@ import json,sys,os,math,re,collections,numpy as np
 from PIL import Image
 ST=os.environ.get('ST','ND');STC=ST
 CFG={'ND':dict(g=(-104.1,49.05,7.6,3.15),lat=47.5,name='North Dakota',ab='ND'),
-     'SD':dict(g=(-104.1,45.95,7.7,3.5),lat=44.3,name='South Dakota',ab='SD'),
+     'SD':dict(g=(-100.95,46.0,4.6,3.55),lat=44.2,name='South Dakota',ab='SD'),
      'IA':dict(g=(-96.65,43.55,6.55,3.2),lat=42.0,name='Iowa',ab='IA')}[ST]
 X0,Y0,W,H=CFG['g']
 OCS,RCS,ECS,VCS,WCS,GCS=.002,.02,.004,.004,.005,.003
@@ -24,7 +24,7 @@ def polys(geom):
 def raster(shapes,cs,fill=0,dtype='uint8',all_touched=False):
     from rasterio import features
     return features.rasterize(shapes,out_shape=(round(H/cs),round(W/cs)),transform=T(cs),fill=fill,dtype=dtype,all_touched=all_touched)
-UIDF={'ND':'UNIT_ID','IA':'BASENAME'}.get(ST,'UNIT_ID')
+UIDF={'ND':'UNIT_ID','IA':'BASENAME','SD':'UNIT'}.get(ST,'UNIT_ID')
 def ukey(s):
     return [int(t) if t.isdigit() else t for t in re.findall(r'\d+|[A-Za-z]+',str(s))]
 def ulabels():
@@ -301,8 +301,10 @@ def msp():
     ids=sorted(pts);out={}
     for i in range(0,len(ids),50):
         ch=ids[i:i+50];co=';'.join(['-93.2650,44.9778']+[f"{pts[u][0]},{pts[u][1]}" for u in ch])
-        r=subprocess.run(["curl","-s","-m","120",f"https://router.project-osrm.org/table/v1/driving/{co}?sources=0&annotations=distance,duration"],capture_output=True)
-        j=json.loads(r.stdout)
+        for k in range(5):
+            r=subprocess.run(["curl","-s","-m","120",f"https://router.project-osrm.org/table/v1/driving/{co}?sources=0&annotations=distance,duration"],capture_output=True)
+            try:j=json.loads(r.stdout);break
+            except Exception:import time;time.sleep(10*(k+1))
         for u,dm,du in zip(ch,j['distances'][0][1:],j['durations'][0][1:]):
             if dm:out[str(u)]=round(dm/1609.34)
     dsave({'msp':out});print('msp',len(out),[out.get(k) for k in ('100','313','380','410','700')])
@@ -416,6 +418,7 @@ def nrstats(fn):
     return out
 def deer():
     if ST=='IA':return deer_ia()
+    if ST=='SD':return deer_sd()
     """North Dakota: deer gun licenses by unit and type, resident and nonresident lottery odds by bonus points, 2019-2026 (nd_deer.py)."""
     G=districts();inv={G[u]['properties']['lab']:u for u in G};dj=json.load(open(D+'deer.json'))
     def conv(tab):
@@ -465,6 +468,29 @@ def deer_ia():
     des={u:(f"{last}: {harv[last][u][2]:,} antlered bucks, {harv[last][u][5]:,} deer reported" if u in harv[last] else '')+f" · nonresident zone {'/'.join(map(str,nrz[u]))}" for u in G}
     dsave({'deer':{'st':ST,'des':des,'q':{},'seas':seas,'harv':harv,'lot':{},'nr':nr,'nrz':nrz,'nrYr':2026,'yrs':[int(y) for y in ys],'part':2026}})
     print('deer IA',len(des),ys,des[1],nr['4'])
+
+def deer_sd():
+    """South Dakota East River: license-type rows from sd_deer.py (GFP harvest projections 2021-2025). Units 07B and 12B
+    (separate until 2024) are folded into 07A and 12A, as the 2026 unit descriptions do."""
+    G=districts();inv={G[u]['properties']['lab']:u for u in G};hj=json.load(open(D+'deer.json'));harv={}
+    for y,us in hj.items():
+        o={}
+        for lab,ts in us.items():
+            lab={'07B':'07A','12B':'12A'}.get(lab,lab);u=inv.get(lab)
+            if u is None:print('no unit',y,lab);continue
+            for t,r in ts.items():
+                if t in o.setdefault(u,{}):a=o[u][t];o[u][t]=[a[i]+r[i] if i!=5 else (a[i]*a[2]+r[i]*r[2])/max(1,a[2]+r[2]) for i in range(len(r))]
+                else:o[u][t]=r
+        harv[y]=o
+    ys=sorted(harv);last=ys[-1]
+    def des(u):
+        r=harv[last].get(u)
+        if not r:return 'No regular-season licenses in '+last
+        lic=sum(v[1] for v in r.values());wb=sum(v[6] for v in r.values());mb=sum(v[10] for v in r.values())
+        return f"{last}: {lic:,} resident licenses, {wb:,} whitetail and {mb:,} mule deer bucks taken"
+    seas={u:[None,'Nov. 21 to Dec. 6, 2026; antlerless-only tags also Dec. 12 to 20',None,None] for u in G}  # 2026 East River Deer application; other seasons are statewide and not stated here
+    dsave({'deer':{'st':ST,'des':{u:des(u) for u in G},'q':{},'seas':seas,'harv':harv,'lot':{},'yrs':[int(y) for y in ys]}})
+    print('deer SD',ys,len(G),des(1))
 
 # ---------------------------------------------------------------- de-duplicate overlapping sources
 def _dp(a,tol=3/111320,K=.69):

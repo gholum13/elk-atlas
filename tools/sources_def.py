@@ -46,6 +46,12 @@ S = {
   ([], 'Seasons', 'Iowa DNR 2026–27 hunting season dates', '2026', 'https://www.iowadnr.gov/hunting/hunting-season-dates'),
   (['pub', 'remote'], 'Public and walk-in land', 'USGS PAD-US 4.1, Iowa DNR public hunting areas and IHAP tracts', '2026', 'https://www.iowadnr.gov/ihap'),
  ],
+ 'SD': [
+  (['bsq', 'tsq', 'btr', 'app', 'succ', 'nrl'], 'East River deer harvest and licenses', 'SD GFP East River firearm deer harvest projections (by unit and license type)', '2021–2025', 'https://gfp.sd.gov/harvest-reports/'),
+  ([], 'Seasons and licenses', 'SD GFP 2026 East River Deer application', '2026', 'https://gfp.sd.gov/deer/'),
+  ([], 'Unit boundaries', 'Drawn from Census county lines and the SD GFP Deer Unit Descriptions (approximate)', '2026', 'https://gfp.sd.gov/images/Licensing/Deer%20Unit%20Descriptions.pdf'),
+  (['pub', 'remote'], 'Public and walk-in land', 'USGS PAD-US 4.1 and the SD GFP public lands file (Walk-In Areas, CREP, CHAP)', '2026', 'https://gfp.sd.gov/alternative-maps/'),
+ ],
 }
 COMMON = [(['burn'],) + FIRE[:1] + (FIRE[1], 'Last 10 years', FIRE[2]), (['snow'],) + SNOW[:1] + (SNOW[1], 'Station history', SNOW[2]), (['drive'],) + DRIVE[:1] + (DRIVE[1], 'Live', DRIVE[2]),
           ([],) + OSM[:1] + (OSM[1], '2026', OSM[2]), ([],) + NAIP[:1] + (NAIP[1], '2024–25', NAIP[2])]
