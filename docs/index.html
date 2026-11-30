@@ -274,6 +274,17 @@ body.tabV #updBar{bottom:calc(76px + env(safe-area-inset-bottom))!important}
 #msBody #cmpBtn,#msBody #planBtn,#msBody #cMapBtn{display:none!important}
 body.msOn{overflow:hidden}
 body.tabV #unit .uhead{margin:4px 0 6px}body.tabV #unit .uhead h2{font-size:24px}body.tabV #unit .uhead .note{font-size:12.5px}body.tabV.campV #uStar{display:none}
+
+/* keep the top clear of the iPhone status bar / Dynamic Island */
+body{padding-top:env(safe-area-inset-top)}
+header{padding-top:calc(18px + 10px)}body.tabV header{padding-top:20px}
+@media (display-mode:standalone){header{padding-top:calc(14px + 8px)}body.tabV header{padding-top:16px}}
+
+.acBar{flex-wrap:nowrap;padding:8px 8px 8px 10px;gap:10px}
+.acAv{width:36px;height:36px;border-radius:50%;background:var(--tan);color:#111;font:700 16px/36px Barlow,sans-serif;text-align:center;flex:none}
+.acBar .who{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.25}.acBar .who b{font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.acSub{font-size:12.5px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.acBar .syn{color:light-dark(#7d5f36,#c9a67a);font-weight:600;font-size:12.5px}.acBar .syn.bad{color:#d43a2f}
+.acBar .btn{flex:none;min-height:40px}.acBar .acIc{width:40px;padding:0;justify-content:center;font-size:18px}
 </style>
 </head>
 <body>
@@ -2070,9 +2081,10 @@ async function acctSignOut(){try{const C=await fbCore();await C.auth.signOut(C.a
 {const _rh=renderHome;renderHome=function(){_rh.apply(this,arguments);try{acctBox()}catch(e){}}}
 function acctBox(){const b=document.getElementById('acctBox');if(!b)return;
   if(ACCT){const solo=huntList().filter(h=>h.solo&&!h.sandbox);
-    b.innerHTML=`<div class="acBar"><span class="who">Signed in as <b>${esc(ACCT.name&&ACCT.name.split(' ')[0]||ACCT.email||'you')}</b></span><span class="syn">${SYNCST&&SYNCST.err?'Not synced':SYNCST?(SYNCST.pend?'Updating…':'Synced'):'Checking…'}</span><button class="btn" id="acSync">Sync</button><button class="btn" id="acOut">Sign out</button></div><div class="note" style="margin:-2px 2px 8px">${SYNCST&&SYNCST.err?'<span style="color:#b0400b">'+(SYNCST.err=='permission-denied'?'Signed in, but the database rules don\u2019t allow account storage yet: the Firestore rules need the <code>users</code> section.':'Couldn\u2019t reach your account: '+esc(SYNCST.err))+'</span>':SYNCST?`${SYNCST.n} hunt${SYNCST.n==1?'':'s'} saved to your account${SYNCST.names&&SYNCST.names.length?' ('+SYNCST.names.map(esc).join(', ')+')':''}${SYNCST.pend?' (updating…)':''}; they appear on every device where you sign in.`:'Checking your account…'}</div><div>
+    {const nm=ACCT.name?ACCT.name.split(' ')[0]:huntList().find(h=>h.me)?.me||(ACCT.email||'you').split('@')[0];
+    b.innerHTML=`<div class="acBar"><span class="acAv" aria-hidden="true">${esc((nm[0]||'?').toUpperCase())}</span><span class="who"><b>${esc(nm)}</b><span class="acSub"><span class="syn${SYNCST&&SYNCST.err?' bad':''}">${SYNCST&&SYNCST.err?'Not synced':SYNCST?(SYNCST.pend?'Updating…':'Synced ✓'):'Checking…'}</span>${ACCT.email?' · '+esc(ACCT.email):''}</span></span><button class="btn acIc" id="acSync" aria-label="Sync now" title="Sync now">↻</button><button class="btn" id="acOut">Sign out</button></div>${SYNCST&&SYNCST.err?`<div class="note" style="margin:-2px 2px 8px;color:#b0400b">${SYNCST.err=='permission-denied'?'Signed in, but the database rules don’t allow account storage yet: the Firestore rules need the <code>users</code> section.':'Couldn’t reach your account: '+esc(SYNCST.err)}</div>`:''}<div>
       ${solo.length?`<div style="width:100%" class="note"><b>${solo.length} personal plan${solo.length==1?'':'s'}</b> on this device (${solo.map(h=>esc(h.name)).join(', ')}) ${solo.length==1?'isn’t':'aren’t'} in your account yet. <button class="lbtn" id="acSolo">Add ${solo.length==1?'it':'them'} to my account</button></div>`:''}<p class="note" id="acMsg" style="margin:0;width:100%"></p></div>`;
-    b.querySelector('#acOut').onclick=acctSignOut;b.querySelector('#acSync').onclick=()=>{SYNCST=null;acctBox();syncHunts()};
+    }b.querySelector('#acOut').onclick=acctSignOut;b.querySelector('#acSync').onclick=()=>{SYNCST=null;acctBox();syncHunts()};
     const so=b.querySelector('#acSolo');if(so)so.onclick=async()=>{so.disabled=true;const m=b.querySelector('#acMsg');m.textContent='Adding…';const me=ACCT.name&&ACCT.name.split(' ')[0]||huntList().find(x=>x.me)?.me||'Me';for(const h of solo){await convertSolo(h.id,h.name.replace(/^My /,''),me,[],m,true)}await syncHunts();m.textContent='Done. They’re now in your account.';renderHome()}}
   else{b.innerHTML=`<div class="lcard" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span style="flex:1;min-width:180px"><b>Sign in</b> to have your hunts and camps on all your devices.</span><button class="btn pri" id="acIn">Sign in with Google</button><button class="btn" id="acEm">Use email instead</button>
       <form id="acEF" hidden style="width:100%;display:flex;flex-direction:column;gap:6px;max-width:360px" onsubmit="return false">
