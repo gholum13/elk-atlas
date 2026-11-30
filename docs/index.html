@@ -327,6 +327,7 @@ body.tabV .eaTag{font-size:9px;padding:2px 6px;margin:2px 0 0}
 .nRow{flex-wrap:wrap}.nIn{display:inline-flex;gap:4px;align-items:center;font-size:13px;color:var(--mute)}
 .pill.pillTr{background:#e3f1e4;color:#1e6b25;margin-left:4px}
 .pplWrap{max-width:760px}
+html.tourOn,html.tourOn body{overflow:hidden!important;overscroll-behavior:none}#tour{touch-action:none}#tour .tBub{touch-action:auto}
 /* Map first (option C) */
 .bgaHome{display:flex;flex:none;text-decoration:none}.ttlTx{min-width:0;display:flex;flex-direction:column}.ttlMeta,.ttlSt{display:none}
 body.tabV header{padding:10px 12px 8px;border-bottom:1px solid var(--line);align-items:center;flex-wrap:nowrap}
@@ -4167,13 +4168,18 @@ function homeTour(force){if(!document.body.classList.contains('homeV')||HOMEV!='
     ['.hmore','More options','Each card’s ⋯ menu holds Edit, Invite and Delete or Leave. Tap a card’s name to open it.'],
     ['#setBtn','Settings','Light or dark, low-light modes, offline maps, reminders, backups and sharing the app.']];
   tourRun(st.filter(x=>{const e=document.querySelector(x[0]);return e&&e.offsetParent}).map(x=>[()=>document.querySelector(x[0]),x[1],x[2]]))}
-let SPTQ=null;function tourRun(steps,o={}){if(!steps.length)return;if(document.getElementById('splash')&&!o.splash){SPTQ=steps;return}let i=0;const ov=document.createElement('div');ov.id='tour';if(o.splash)ov.classList.add('tSp');ov.innerHTML='<div class="tBack"></div><div class="tBub" role="dialog" aria-live="polite"></div><div class="tRing"></div>';document.body.appendChild(ov);
-  const show=()=>{const [get,t,d,hook]=steps[i],el=get();if(!el){i++;return i<steps.length?show():end()}el.scrollIntoView({block:'center'});const r=el.getBoundingClientRect(),b=ov.querySelector('.tBub'),ring=ov.querySelector('.tRing');
-    ring.style.cssText=`left:${r.left-5}px;top:${r.top-5}px;width:${r.width+10}px;height:${r.height+10}px;border-radius:14px`;
+/* walkthroughs: the page can't scroll while one is showing, and the bubble always sits fully on screen */
+const tourBlock=e=>{if(document.getElementById('tour')&&!(e.target.closest&&e.target.closest('.tBub')))e.preventDefault()};
+function tourLock(on){document.documentElement.classList.toggle('tourOn',on);const o={passive:false};if(on){document.addEventListener('touchmove',tourBlock,o);document.addEventListener('wheel',tourBlock,o)}else{document.removeEventListener('touchmove',tourBlock,o);document.removeEventListener('wheel',tourBlock,o)}}
+function tourPlace(b,ring,r){const vh=(window.visualViewport&&visualViewport.height)||innerHeight,vw=innerWidth;
+  const x0=Math.max(4,r.left-5),y0=Math.max(4,r.top-5),x1=Math.min(vw-4,r.right+5),y1=Math.min(vh-4,r.bottom+5);ring.style.cssText=`left:${x0}px;top:${y0}px;width:${Math.max(0,x1-x0)}px;height:${Math.max(0,y1-y0)}px;border-radius:14px`;
+  const bw=Math.min(320,vw-24);b.style.width=bw+'px';b.style.left=Math.max(12,Math.min(vw-bw-12,r.left+r.width/2-bw/2))+'px';b.style.bottom='';b.style.top='0px';const bh=b.offsetHeight;
+  let top=y1+10+bh<=vh-10?y1+10:y0-10-bh>=10?y0-10-bh:vh-bh-12;b.style.top=Math.max(10,top)+'px'}
+let SPTQ=null;function tourRun(steps,o={}){if(!steps.length)return;if(document.getElementById('splash')&&!o.splash){SPTQ=steps;return}let i=0;const ov=document.createElement('div');ov.id='tour';if(o.splash)ov.classList.add('tSp');ov.innerHTML='<div class="tBack"></div><div class="tBub" role="dialog" aria-live="polite"></div><div class="tRing"></div>';document.body.appendChild(ov);tourLock(true);
+  const show=()=>{const [get,t,d,hook]=steps[i],el=get();if(!el){i++;return i<steps.length?show():end()}{const r0=el.getBoundingClientRect(),vh=(window.visualViewport&&visualViewport.height)||innerHeight;if(!o.splash&&(r0.top<60||r0.bottom>vh-90))el.scrollIntoView({block:r0.height>vh*.6?'start':'center'})}const r=el.getBoundingClientRect(),b=ov.querySelector('.tBub'),ring=ov.querySelector('.tRing');
     b.innerHTML=`<b>${t}</b><p>${d}</p><div class="hbtn" style="margin:8px 0 0;justify-content:space-between;align-items:center"><span class="note">${i+1} of ${steps.length}</span><span style="display:flex;gap:6px"><button class="btn" data-t="x">Skip</button><button class="btn pri" data-t="n">${i==steps.length-1?'Done':'Next'}</button></span></div>`;if(hook)try{hook(b)}catch(e){}
-    const bw=Math.min(320,innerWidth-24);b.style.width=bw+'px';b.style.left=Math.max(12,Math.min(innerWidth-bw-12,r.left+r.width/2-bw/2))+'px';
-    if(r.bottom+190<innerHeight){b.style.top=(r.bottom+14)+'px';b.style.bottom=''}else{b.style.bottom=(innerHeight-r.top+14)+'px';b.style.top=''}b.querySelector('[data-t=n]').focus()};
-  const end=()=>{ov.remove();window.scrollTo(0,0)};ov.addEventListener('click',e=>{const t=e.target.closest('[data-t]');if(!t)return;if(t.dataset.t=='x')return end();i++;if(i>=steps.length)end();else show()});
+    tourPlace(b,ring,r);b.querySelector('[data-t=n]').focus({preventScroll:true})};
+  const end=()=>{ov.remove();tourLock(false);window.scrollTo(0,0)};ov.addEventListener('click',e=>{const t=e.target.closest('[data-t]');if(!t)return;if(t.dataset.t=='x')return end();i++;if(i>=steps.length)end();else show()});
   document.addEventListener('keydown',function k(e){if(e.key=='Escape'&&document.getElementById('tour')){end();document.removeEventListener('keydown',k)}});show()}
 /* the map's own tools, once, the first time a unit map is open after the section tour */
 function mapTour(force){if(!force&&localStorage.getItem('elkMapTour'))return;if(!$('#unit').classList.contains('on')||document.getElementById('tour'))return;localStorage.setItem('elkMapTour','1');
@@ -4185,12 +4191,11 @@ function mapTour(force){if(!force&&localStorage.getItem('elkMapTour'))return;if(
     ...(CAMP?[['#uKv','Camp numbers','Stands and blinds, trail cameras, camp trail miles, harvests, sightings and people. The links open the harvests, the field log and the people page.']]:[])];
   tourRun(st.filter(x=>{const e=document.querySelector(x[0]);return e&&e.offsetParent}).map(x=>[()=>document.querySelector(x[0]),x[1],x[2]]))}
 function tourStart(force){if(!force&&localStorage.getItem('elkTour'))return;const tb=document.getElementById('tabBar');if(!tb||tb.hidden)return;localStorage.setItem('elkTour','1');let i=0;const st=TOUR();
-  const ov=document.createElement('div');ov.id='tour';ov.innerHTML='<div class="tBack"></div><div class="tBub" role="dialog" aria-live="polite"></div><div class="tRing"></div>';document.body.appendChild(ov);
+  const ov=document.createElement('div');ov.id='tour';ov.innerHTML='<div class="tBack"></div><div class="tBub" role="dialog" aria-live="polite"></div><div class="tRing"></div>';document.body.appendChild(ov);tourLock(true);
   const show=()=>{const [k,t,d]=st[i],a=tb.querySelector(`[data-tab=${k}]`);if(!a){i++;return i<st.length?show():end()}const r=a.getBoundingClientRect(),b=ov.querySelector('.tBub'),ring=ov.querySelector('.tRing');
-    ring.style.cssText=`left:${r.left-4}px;top:${r.top-4}px;width:${r.width+8}px;height:${r.height+8}px`;
     b.innerHTML=`<b>${t}</b><p>${d}</p><div class="hbtn" style="margin:8px 0 0;justify-content:space-between;align-items:center"><span class="note">${i+1} of ${st.length}</span><span style="display:flex;gap:6px"><button class="btn" data-t="x">Skip</button><button class="btn pri" data-t="n">${i==st.length-1?'Done':'Next'}</button></span></div>`;
-    const bw=Math.min(300,innerWidth-24);b.style.width=bw+'px';b.style.left=Math.max(12,Math.min(innerWidth-bw-12,r.left+r.width/2-bw/2))+'px';b.style.bottom=(innerHeight-r.top+14)+'px';b.querySelector('[data-t=n]').focus()};
-  const end=()=>{ov.remove();setTimeout(()=>{try{mapTour()}catch(e){}},400)};ov.addEventListener('click',e=>{const t=e.target.closest('[data-t]');if(!t)return;if(t.dataset.t=='x')return end();i++;if(i>=st.length)end();else show()});
+    tourPlace(b,ring,r);b.querySelector('[data-t=n]').focus({preventScroll:true})};
+  const end=()=>{ov.remove();tourLock(false);setTimeout(()=>{try{mapTour()}catch(e){}},400)};ov.addEventListener('click',e=>{const t=e.target.closest('[data-t]');if(!t)return;if(t.dataset.t=='x')return end();i++;if(i>=st.length)end();else show()});
   document.addEventListener('keydown',function k(e){if(e.key=='Escape'&&document.getElementById('tour')){end();document.removeEventListener('keydown',k)}});show()}
 /* ---------- Map first: compact header, bottom tab bar, More sheet (Nov 2026) ---------- */
 const TABI={map:'<path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z M9 3v15 M15 6v15"/>',plan:'<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4h6v3H9z M8 12h8 M8 16h5"/>',
