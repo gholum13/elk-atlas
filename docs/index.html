@@ -323,6 +323,20 @@ body.tabV #appBar{position:relative;z-index:41}
 .ssTg i{position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:left .15s;box-shadow:0 1px 3px #0004}
 .ssTg[aria-checked=true]{background:var(--blaze)}.ssTg[aria-checked=true] i{left:23px}
 #ssOff .offl{margin:0}#ssHome .homeCtl{font-size:15px;color:var(--ink)}#ssHome .homeCtl input{margin:6px 6px 0 0!important}
+
+/* Option A: floating glass header and tab bar (Nov 2026) */
+:root{--glass:light-dark(rgba(255,255,255,.66),rgba(30,28,26,.66));--glassEdge:light-dark(rgba(255,255,255,.75),rgba(255,255,255,.09));--glassHi:light-dark(rgba(255,255,255,.85),rgba(255,255,255,.06));--glassSh:light-dark(rgba(0,0,0,.14),rgba(0,0,0,.5))}
+body.tabV header{position:sticky;top:calc(env(safe-area-inset-top) + 8px);margin:calc(8px + env(safe-area-inset-top)) 10px 8px;padding:8px 12px 8px 10px!important;border-radius:26px;border:1px solid var(--glassEdge);border-bottom:1px solid var(--glassEdge);background:var(--glass);-webkit-backdrop-filter:blur(22px) saturate(1.7);backdrop-filter:blur(22px) saturate(1.7);box-shadow:0 8px 28px var(--glassSh),inset 0 1px 0 var(--glassHi)}
+body.tabV .bgaLogo{width:42px;height:40px}
+#tabBar{left:max(14px,env(safe-area-inset-left));right:max(14px,env(safe-area-inset-right));bottom:calc(10px + env(safe-area-inset-bottom));max-width:520px;margin:0 auto;padding:5px;gap:2px;border-radius:30px;border:1px solid var(--glassEdge);background:var(--glass);-webkit-backdrop-filter:blur(22px) saturate(1.7);backdrop-filter:blur(22px) saturate(1.7);box-shadow:0 8px 28px var(--glassSh),inset 0 1px 0 var(--glassHi)}
+#tabBar a{border-radius:24px;min-height:50px;padding:6px 0 4px;color:var(--ink)}
+#tabBar a[aria-current=page]{color:var(--forest);background:color-mix(in srgb,var(--blaze) 17%,transparent)}
+#tabBar .tbN{box-shadow:none}
+body.tabV{padding-bottom:calc(86px + env(safe-area-inset-bottom))}
+.bdIn{bottom:calc(84px + env(safe-area-inset-bottom))!important}
+body.tabV #updBar{bottom:calc(92px + env(safe-area-inset-bottom))!important}
+:root:has(body.tabV){scroll-padding-top:calc(92px + env(safe-area-inset-top))}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){body.tabV header,#tabBar{background:var(--panel)}}
 </style>
 </head>
 <body>
