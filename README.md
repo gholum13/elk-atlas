@@ -391,3 +391,12 @@ The phone can't list Firebase accounts or measure storage, so the **Admin stats*
 3. Publish the rules above (they include `admins`, `admin` and `suggestions`). Then run the Admin stats workflow once.
 
 Firestore size is an estimate made with Firebase's storage-size formula (documents plus single-field indexes). The limits shown are Spark's 1 GiB, GitHub Pages' 1 GB site and GitHub's 5 GB repository guideline.
+
+## Season wrap-up (camps, Nov 2026)
+
+A camp's season normally turns over on March 1 (`HYR`). Between October and February, an owner or co-owner sees "Wrap up YYYY and start YYYY+1" in the camp bar (it's under More at any time of year). The wrap-up:
+- sets `meta/hunt.season`, so `CSEA = max(HYR, season)` is the camp's current season and older seasons are archived (read-only);
+- records `roll {from, to, at, by, pins}` and a short summary in `arch[year]`;
+- copies unfinished to-dos and camp calendar dates into the new season (dates move 52 weeks ahead, so they keep the same weekday) and confirms season dues (`meta/hunt.dues`).
+
+Pins live in each person's member doc, so each app copies its own "only for this season" pins (place pins, not hunt-log pins) the next time it opens the camp. The copies carry `cf` (the id of the original), so this happens only once. Members and roles don't change. An owner can undo a wrap-up for 14 days, until the new season would have started anyway.

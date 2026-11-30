@@ -578,6 +578,7 @@ body.spOn{overflow:hidden}#splash.quick{opacity:0;pointer-events:none}
 .admScroll{overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid var(--line);border-radius:10px;margin-top:8px}.admT{border-collapse:collapse;width:100%;font-size:14px}.admT th,.admT td{padding:6px 10px;text-align:left;border-bottom:1px solid var(--line);white-space:nowrap}.admT th{background:var(--panel);font-weight:700;position:sticky;top:0}.admT .n{text-align:right;font-variant-numeric:tabular-nums}.admT tr:last-child td{border-bottom:0}.admLegT{width:auto}.admLegT td{border:0;padding:3px 18px 3px 0}
 .admSg.done{opacity:.7}.admRp textarea{width:100%;box-sizing:border-box;font:500 15px Barlow,sans-serif;padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);margin-top:6px}
 body.admV #tabBar{display:none}
+#rollSheet{position:fixed;inset:0;z-index:72}#rollSheet[hidden]{display:none}#rollSheet .kv.rlKv{grid-template-columns:repeat(3,minmax(0,1fr));margin:6px 0 8px}.rlH{margin:14px 0 6px;font-size:17px}.rlOpt{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-top:1px solid var(--line);cursor:pointer}.rlOpt input{margin-top:4px;flex:none;width:18px;height:18px}.rlOpt>span{display:flex;flex-direction:column;gap:2px}.rlDates{display:flex;flex-direction:column;gap:2px;margin:-2px 0 8px 28px}.rlInfo{display:flex;gap:8px;align-items:flex-start;border-top:1px solid var(--line);padding-top:10px;margin:4px 0 0}.rlDuF{flex-wrap:wrap}.rlDuF label{display:flex;flex-direction:column;font-size:13px;color:var(--mute);gap:2px}.cbRoll{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 </style>
 </head>
 <body>
@@ -798,7 +799,7 @@ body.admV #tabBar{display:none}
   <div class="grp" id="cGrp"></div>
 </section>
 <nav id="tabBar" aria-label="Hunt sections" hidden></nav>
-<div id="moreSheet" hidden><div class="msBack" data-msx="1"></div><div class="msBox" role="dialog" aria-modal="true" aria-labelledby="msT"><div class="msHead"><b id="msT">More</b><button class="btn" data-msx="1" aria-label="Close">✕</button></div><div id="msBody"><a class="btn" href="#home" data-msx="1"><i class="ic ic-home" aria-hidden="true"></i> All hunts and camps</a><a class="btn" href="#log" data-msx="1"><i class="ic ic-log" aria-hidden="true"></i> Hunt log</a><a class="btn" href="#people" id="msPpl" data-msx="1"><i class="ic ic-vote" aria-hidden="true"></i> <span id="msPplT">People</span></a><button class="btn" type="button" id="msRdy" data-msx="1"><i class="ic ic-dl" aria-hidden="true"></i> Ready for no service</button><button class="btn" type="button" id="msSrc" data-msx="1"><i class="ic ic-info" aria-hidden="true"></i> Where the numbers come from</button><a class="btn" href="#admin" id="msAdm" data-msx="1" hidden><i class="ic ic-gear" aria-hidden="true"></i> Admin dashboard</a><button class="btn" type="button" id="msSet" data-msx="1"><i class="ic ic-gear" aria-hidden="true"></i> Settings</button></div></div></div>
+<div id="moreSheet" hidden><div class="msBack" data-msx="1"></div><div class="msBox" role="dialog" aria-modal="true" aria-labelledby="msT"><div class="msHead"><b id="msT">More</b><button class="btn" data-msx="1" aria-label="Close">✕</button></div><div id="msBody"><a class="btn" href="#home" data-msx="1"><i class="ic ic-home" aria-hidden="true"></i> All hunts and camps</a><a class="btn" href="#log" data-msx="1"><i class="ic ic-log" aria-hidden="true"></i> Hunt log</a><a class="btn" href="#people" id="msPpl" data-msx="1"><i class="ic ic-vote" aria-hidden="true"></i> <span id="msPplT">People</span></a><button class="btn" type="button" id="msRdy" data-msx="1"><i class="ic ic-dl" aria-hidden="true"></i> Ready for no service</button><button class="btn" type="button" id="msSrc" data-msx="1"><i class="ic ic-info" aria-hidden="true"></i> Where the numbers come from</button><a class="btn" href="#admin" id="msAdm" data-msx="1" hidden><i class="ic ic-gear" aria-hidden="true"></i> Admin dashboard</a><button class="btn" type="button" id="msRoll" data-msx="1" hidden><i class="ic ic-arch" aria-hidden="true"></i> Wrap up the season</button><button class="btn" type="button" id="msSet" data-msx="1"><i class="ic ic-gear" aria-hidden="true"></i> Settings</button></div></div></div>
 <div id="rdySheet" hidden><div class="msBack" data-rdx="1"></div><div class="msBox" role="dialog" aria-modal="true" aria-labelledby="rdT"><div class="msHead"><b id="rdT">Ready for no service</b><button class="btn" data-rdx="1" aria-label="Close">✕</button></div><div id="rdBody"></div></div></div>
 <div id="srcSheet" hidden><div class="msBack" data-srx="1"></div><div class="msBox" role="dialog" aria-modal="true" aria-labelledby="srT"><div class="msHead"><b id="srT">Where the numbers come from</b><button class="btn" data-srx="1" aria-label="Close">✕</button></div><div id="srBody"></div></div></div>
 <dialog id="cfmDlg" aria-labelledby="cfmT"><form method="dialog"><h3 id="cfmT"></h3><p id="cfmB" class="note"></p><div class="hbtn" style="margin:12px 0 0;justify-content:flex-end"><button class="btn" value="no" type="submit">Cancel</button><button class="btn sosb" value="yes" type="submit" id="cfmGo"></button></div></form></dialog>
@@ -851,9 +852,9 @@ const STK=(()=>{try{const id=localStorage.getItem('elkActive'),hs=JSON.parse(loc
 const HYR=(d=>d.getMonth()>=2?d.getFullYear():d.getFullYear()-1)(new Date());
 const CAMP=(()=>{try{const id=localStorage.getItem('elkActive'),h=JSON.parse(localStorage.getItem('elkHunts')||'[]').find(x=>x.id==id);return h&&h.camp?h:null}catch(e){return null}})();
 if(CAMP){CAMP.units=(CAMP.units||[]).map(Number);CAMP.y0=+CAMP.y0||HYR}
-const CYEAR=CAMP?(+localStorage.getItem('elkCampYr:'+CAMP.id)||HYR):HYR;
+const CSEA=CAMP?Math.max(HYR,+CAMP.season||0):HYR;const CYEAR=CAMP?(+localStorage.getItem('elkCampYr:'+CAMP.id)||CSEA):HYR;
 let CUNLOCK=!!CAMP&&sessionStorage.getItem('elkCampUnl:'+CAMP.id)==String(CYEAR);
-const campArch=()=>!!CAMP&&CYEAR<HYR&&!CUNLOCK;
+const campArch=()=>!!CAMP&&CYEAR<CSEA&&!CUNLOCK;
 const PERMK=new Set(['shape','trk','trail','rblk','msg','harv']);
 const yrOk=it=>!CAMP||(PERMK.has(it.kind)?(!it.yr||+it.yr==CYEAR):(it.yr?+it.yr==CYEAR:CYEAR==CAMP.y0));
 const wpOn=w=>!CAMP||!w.yr||+w.yr==CYEAR;
@@ -1829,7 +1830,7 @@ function offChip(){let c=document.getElementById('offChip');const show=navigator
   if(!show){if(c)c.remove();return}if(!c){c=document.createElement('div');c.id='offChip';c.setAttribute('role','status');document.body.appendChild(c)}c.innerHTML='<b>No service.</b> You’re seeing this phone’s copy; what you add is saved and sent when you’re back in service.'}
 addEventListener('online',()=>{offChip();try{impToast('Back in service: changes are syncing.')}catch(e){}});addEventListener('offline',offChip);addEventListener('hashchange',()=>setTimeout(offChip,50));setTimeout(offChip,1500);
 function fsQ(p){return Promise.race([p,new Promise(r=>setTimeout(()=>r('queued'),navigator.onLine===false?300:6000))])}
-function itAdd(o){if(!needEdit())return;o={...o,by:myName(),at:Date.now()};if(grpOn()&&FBU)o.uid=FBU;if(CAMP&&!PERMK.has(o.kind))o.yr=CYEAR;if(grpOn())return fsQ(FB.fs.addDoc(FB.fs.collection(FB.db,FB.base+'/items'),o).catch(pxErr));const a=locItems();a.push({id:rid(),...o});setLoc(a);renderPlanX()}
+function itAdd(o){if(!needEdit())return;o={...o,by:myName(),at:Date.now()};if(grpOn()&&FBU)o.uid=FBU;if(CAMP&&!PERMK.has(o.kind))o.yr=+o._yr||CYEAR;delete o._yr;if(grpOn())return fsQ(FB.fs.addDoc(FB.fs.collection(FB.db,FB.base+'/items'),o).catch(pxErr));const a=locItems();a.push({id:rid(),...o});setLoc(a);renderPlanX()}
 function itUpd(id,patch){if(!needEdit())return;if(grpOn())return fsQ(FB.fs.updateDoc(FB.fs.doc(FB.db,FB.base+'/items/'+id),patch).catch(pxErr));const a=locItems(),x=a.find(i=>i.id==id);if(x)Object.assign(x,patch);setLoc(a);renderPlanX()}
 function itMap(id,field,key,val){if(!needEdit())return;if(grpOn()){const {fs,db,base}=FB;return fs.updateDoc(fs.doc(db,base+'/items/'+id),new fs.FieldPath(field,key),val?true:fs.deleteField()).catch(pxErr)}
   const a=locItems(),x=a.find(i=>i.id==id);if(x){x[field]={...(x[field]||{})};if(val)x[field][key]=true;else delete x[field][key]}setLoc(a);renderPlanX()}
@@ -3763,18 +3764,76 @@ const UNW={CO:'GMU',MT:'HD',WY:'Area',MN:'DPA',ND:'Unit',IA:'County',SD:'Unit'};
 const discHtml=st=>{const S=STATES[st]||STATES.CO;return `<b>Check before you rely on this.</b> Big Game Atlas is put together from public data and may have mistakes or be out of date (seasons, units, licenses, odds, land access). Always confirm with the official <a href="${S.url}" target="_blank" rel="noopener">${esc(S.agency)} regulations ↗</a> before you apply or hunt.`};
 function discFill(){const st=STK;for(const id of ['discS','discU']){const e=document.getElementById(id);if(e){e.innerHTML=discHtml(st);e.hidden=false}}}
 const UNL=(st,labs)=>st=='IA'?labs.join(', ')+(labs.length>1?' counties':' County'):(UNW[st]||'Unit')+' '+labs.join(', ');
+/* ---------- season wrap-up (Nov 2026): an owner ends the season early. The season is
+   archived (read-only), season pins carry over, unfinished to-dos and camp calendar dates
+   copy into the new season, and dues are confirmed for it. Members stay with their roles.
+   meta/hunt: season (the camp's current season), roll {from,to,at,by,pins}, arch {year: summary}.
+   Each person's own season pins are copied by their own app (pins live in their member doc). */
+const rollMon=()=>{const m=new Date().getMonth();return m>=9||m<2};
+const rollCan=()=>!!CAMP&&!activeHunt()?.demo&&CYEAR==CSEA&&!campArch()&&(grpOn()?(()=>{try{return canManage()}catch(e){return false}})():!FB);
+const rollPins=yr=>WP.filter(w=>+w.yr==yr&&!isLogPin(w));
+const addYr=(d,n)=>{const t=new Date(d+'T12:00:00');t.setDate(t.getDate()+n);return lds(t)};
+function rollCarry(){if(!CAMP)return;const r=CAMP.roll;if(!r||!r.pins||r.undone||+r.to!=CSEA)return;
+  const done=new Set(WP.filter(w=>w.cf).map(w=>String(w.cf))),src=rollPins(+r.from).filter(w=>!done.has(String(w.id)));if(!src.length)return;
+  let t=Date.now();for(const w of src){const c={...w,id:t++,yr:+r.to,cf:w.id};delete c.phId;WP.push(c)}saveWP();try{legendFor();drawUnit()}catch(e){}}
+function rollStats(yr){let H=0,L=0;try{const d=recapData(yr);H=d.H.length;L=d.L.length}catch(e){}return {h:H,l:L,p:people().length}}
+function rollOpen(){if(!rollCan()){if(campArch())archToast();return}const F=CSEA,T=F+1,ppl=people(),grp=grpOn(),S=rollStats(F);
+  const myP=rollPins(F),otherP=grp?Object.entries(MEMB).filter(([id])=>id!=FBU).reduce((a,[,m])=>a+(m.wps||[]).filter(w=>+w.yr==F&&!LOGPIN.has(w.ic)).length,0):0;
+  const td=todos().filter(t=>!t.done),dt=allIt().filter(i=>i.kind=='date'&&i.d),d=grp?duesCfg():null,dr=grp&&HMETA&&HMETA.dues||{},nf=grp?(()=>{try{return nightCfg()}catch(e){return null}})():null;
+  let S0=document.getElementById('rollSheet');if(!S0){S0=document.createElement('div');S0.id='rollSheet';document.body.appendChild(S0)}
+  const ck=(id,on,lbl,sub)=>`<label class="rlOpt"><input type="checkbox" id="${id}"${on?' checked':''}><span><b>${lbl}</b>${sub?`<span class="note">${sub}</span>`:''}</span></label>`;
+  S0.innerHTML=`<div class="msBack" data-rlx="1"></div><div class="msBox" role="dialog" aria-modal="true" aria-labelledby="rlT"><div class="msHead"><b id="rlT">Wrap up the ${F} season</b><button class="btn" data-rlx="1" type="button" aria-label="Close">✕</button></div>
+   <div class="kv rlKv"><div><b>${S.h}</b><span>harvest${S.h==1?'':'s'}</span></div><div><b>${S.l}</b><span>field log entr${S.l==1?'y':'ies'}</span></div><div><b>${S.p}</b><span>${S.p==1?'person':'people'}</span></div></div>
+   <p class="note" style="margin:0 0 10px">${S.h||S.l?`<button class="lnk" id="rlRecap" type="button">See the ${F} recap</button> · `:''}Do this after the last hunt of ${F}. Then ${F} is archived: everyone can still open it from the Season menu, but it’s read-only (owners can unlock it).</p>
+   <h3 class="rlH">Carry over to ${T}</h3>
+   ${ck('rlPins',myP.length||otherP,`Season pins`,myP.length||otherP?`${myP.length} of yours${grp?` and ${otherP} of your campmates’`:''} marked “only for ${F}” are copied into ${T}${grp?'. Campmates’ pins copy over the next time they open the camp':''}. Permanent pins always stay.`:`No pins are marked “only for ${F}”. Permanent pins always stay.`)}
+   ${td.length?ck('rlTodo',true,`${td.length} unfinished to-do${td.length==1?'':'s'}`,td.slice(0,4).map(t=>esc(t.text)).join(' · ')+(td.length>4?' …':'')+' (due dates are cleared)'):''}
+   ${dt.length?`${ck('rlDate',true,`${dt.length} camp calendar date${dt.length==1?'':'s'}`,'Moved ahead 52 weeks, so they land on the same weekday. Check them against next year’s regulations.')}<div class="rlDates">${dt.slice(0,6).map(i=>`<span class="note">${esc(i.t)}: ${fmtL(i.d).replace(/, \d{4}$/,'')} → <b>${fmtL(addYr(i.d,364)).replace(/, \d{4}$/,'')}</b></span>`).join('')}</div>`:''}
+   <p class="rlInfo">${icn('tent')} <span>Everyone stays in the camp with their roles${grp?` (${ppl.length} ${ppl.length==1?'person':'people'})`:''}. “Who’s coming” dates and camp nights start fresh for ${T}.</span></p>
+   ${grp?`<h3 class="rlH">${T} dues</h3><label class="rlOpt"><input type="checkbox" id="rlDu"${d?' checked':''}><span><b>Season dues</b><span class="note">Added for each person when the treasurer opens the Money page.</span></span></label>
+     <div class="hbtn rlDuF"><label>$ per person<input id="rlDA" type="number" min="0" step="1" inputmode="decimal" value="${esc(dr.amt||'')}" style="${INP};width:110px"></label><label>Due by<input id="rlDD" type="date" value="${dr.due?T+'-'+dr.due:''}" style="${INP}"></label></div>
+     ${nf?`<p class="note">The camp-nights fee stays at ${money2(+nf.amt)} a night.</p>`:''}`:''}
+   <p class="note" id="rlMsg" role="status"></p>
+   <div class="hbtn"><button class="btn pri" id="rlGo" type="button">Start the ${T} season</button><button class="btn" data-rlx="1" type="button">Not yet</button></div></div>`;
+  S0.hidden=false;document.body.classList.add('msOn');
+  S0.onclick=e=>{if(e.target.closest('[data-rlx]'))rollClose()};
+  const du=S0.querySelector('#rlDu'),duf=S0.querySelector('.rlDuF');if(du){const f=()=>{duf.hidden=!du.checked};du.onchange=f;f()}
+  const rc=S0.querySelector('#rlRecap');if(rc)rc.onclick=()=>{rollClose();recapOpen(F)};
+  S0.querySelector('#rlGo').onclick=()=>rollGo(F,T,{pins:!!S0.querySelector('#rlPins')?.checked,todo:td.filter(()=>S0.querySelector('#rlTodo')?.checked),date:dt.filter(()=>S0.querySelector('#rlDate')?.checked),
+    dues:du?{on:du.checked,amt:Math.round((+S0.querySelector('#rlDA').value||0)*100)/100,due:(S0.querySelector('#rlDD').value||'').slice(5)}:null},S);
+  setTimeout(()=>{const b=S0.querySelector('#rlGo');if(b)b.focus()},50)}
+function rollClose(){const S=document.getElementById('rollSheet');if(S&&!S.hidden){S.hidden=true;document.body.classList.remove('msOn')}}
+async function rollGo(F,T,o,S){const m=$('#rlMsg'),b=$('#rlGo');if(o.dues&&o.dues.on&&!(o.dues.amt>0)){m.textContent='Enter the dues amount, or turn dues off.';return}
+  b.disabled=true;m.textContent='Starting the '+T+' season…';
+  const roll={from:F,to:T,at:Date.now(),by:grpOn()?myName():((activeHunt()||{}).me||''),pins:!!o.pins},arch={h:S.h,l:S.l,p:S.p,at:roll.at,by:roll.by};
+  try{
+    const raw=rawIt().filter(i=>+i.yr==T);
+    for(const t of o.todo)if(!raw.some(i=>!i.kind&&i.text==t.text))await itAdd({text:t.text,done:false,...(t.who?{who:t.who}:{}),_yr:T});
+    for(const i of o.date){const d=addYr(i.d,364);if(!raw.some(x=>x.kind=='date'&&x.t==i.t&&x.d==d))await itAdd({kind:'date',d,t:i.t,_yr:T})}
+    if(grpOn()){const p={season:T,roll,arch:{[F]:arch}};if(o.dues)p.dues=o.dues.on?{...((HMETA&&HMETA.dues)||{}),on:true,amt:o.dues.amt,due:o.dues.due}:{...((HMETA&&HMETA.dues)||{}),on:false};
+      await fsQ(FB.fs.setDoc(FB.fs.doc(FB.db,FB.base+'/meta/hunt'),p,{merge:true}))}
+    const a=huntList(),x=a.find(h=>h.id==activeId());if(x){x.season=T;x.roll=roll;x.arch={...(x.arch||{}),[F]:arch};saveHunts(a)}
+    LS.set('elkCampYr:'+CAMP.id,null);sessionStorage.removeItem('elkCampUnl:'+CAMP.id);m.textContent='Done. Opening the '+T+' season…';setTimeout(()=>location.reload(),500)}
+  catch(e){b.disabled=false;m.textContent='Couldn’t start the new season: '+(e.message||e)}}
+/* an owner can undo a wrap-up while it's still before that season would have started on its own */
+async function rollUndo(){const r=CAMP&&CAMP.roll;if(!r||+r.to!=CSEA||CSEA<=HYR)return;if(!confirm(`Go back to the ${r.from} season? Pins, to-dos and dates already copied into ${r.to} stay there.`))return;
+  try{if(grpOn())await fsQ(FB.fs.setDoc(FB.fs.doc(FB.db,FB.base+'/meta/hunt'),{season:+r.from,roll:{...r,undone:Date.now()}},{merge:true}));const a=huntList(),x=a.find(h=>h.id==activeId());if(x){x.season=+r.from;x.roll={...r,undone:Date.now()};saveHunts(a)}LS.set('elkCampYr:'+CAMP.id,null);location.reload()}catch(e){impToast('Couldn’t undo: '+(e.message||e))}}
+
 function campMeta(){if(!HMETA)return;const a=huntList(),x=a.find(q=>q.id==activeId());if(!x)return;let ch=false;
   if(HMETA.camp&&!x.camp){x.camp=true;ch=true}if(HMETA.camp&&Array.isArray(HMETA.units)&&HMETA.units.join()!=(x.units||[]).join()){x.units=HMETA.units.map(Number);ch=true;if(CAMP)CAMP.units=x.units.slice()}
-  if(HMETA.y0&&x.y0!=HMETA.y0){x.y0=HMETA.y0;ch=true}if(HMETA.camp&&JSON.stringify(HMETA.base||null)!=JSON.stringify(x.base||null)){x.base=HMETA.base||null;ch=true;if(CAMP){CAMP.base=x.base;try{drawUnit()}catch(e){}}}if(ch)saveHunts(a);if(CAMP){campBar();try{if($('#plan').classList.contains('on'))renderPlanX()}catch(e){}}}
+  if(HMETA.y0&&x.y0!=HMETA.y0){x.y0=HMETA.y0;ch=true}if(HMETA.camp){const sn=+HMETA.season||0;if(sn!=(+x.season||0)){x.season=sn||undefined;ch=true}if(JSON.stringify(HMETA.roll||null)!=JSON.stringify(x.roll||null)){x.roll=HMETA.roll||undefined;ch=true;if(CAMP)CAMP.roll=x.roll}if(CAMP&&Math.max(HYR,sn)!=CSEA&&!campMeta.told){campMeta.told=1;impToast(`The camp is now on the ${Math.max(HYR,sn)} season. Reopen the app to switch.`)}try{rollCarry()}catch(e){console.warn(e)}}if(HMETA.camp&&JSON.stringify(HMETA.base||null)!=JSON.stringify(x.base||null)){x.base=HMETA.base||null;ch=true;if(CAMP){CAMP.base=x.base;try{drawUnit()}catch(e){}}}if(ch)saveHunts(a);if(CAMP){campBar();try{if($('#plan').classList.contains('on'))renderPlanX()}catch(e){}}}
 function campBar(){let bn=document.getElementById('campBar');if(!CAMP||document.body.classList.contains('homeV')){if(bn)bn.remove();return}
   if(!bn){bn=document.createElement('div');bn.id='campBar';bn.className='campBar';bn.setAttribute('data-noloc','');const hd=document.querySelector('header');hd.parentNode.insertBefore(bn,hd.nextSibling)}
-  let ymin=Math.min(CAMP.y0,+LS.get('elkCampYmin:'+CAMP.id)||CAMP.y0,CYEAR);const ys=[];for(let y=HYR+1;y>=ymin;y--)ys.push(y);
-  const uw=UNW[STK]||'Unit',arch=CYEAR<HYR,mg=(()=>{try{return canManage()}catch(e){return false}})();
-  bn.innerHTML=`<div class="cbRow"><label class="cbY"><i class="ic ic-tent" aria-hidden="true"></i><span class="cbYl">Season</span><select id="cbYr" aria-label="Season">${ys.map(y=>`<option value="${y}"${y==CYEAR?' selected':''}>${y}${y==HYR?' (this year)':y<HYR?' (archived)':''}</option>`).join('')}<option value="older">Earlier year…</option></select></label>
+  let ymin=Math.min(CAMP.y0,+LS.get('elkCampYmin:'+CAMP.id)||CAMP.y0,CYEAR);const ys=[];for(let y=CSEA+1;y>=ymin;y--)ys.push(y);
+  const uw=UNW[STK]||'Unit',arch=CYEAR<CSEA,mg=(()=>{try{return canManage()}catch(e){return false}})();
+  bn.innerHTML=`<div class="cbRow"><label class="cbY"><i class="ic ic-tent" aria-hidden="true"></i><span class="cbYl">Season</span><select id="cbYr" aria-label="Season">${ys.map(y=>`<option value="${y}"${y==CYEAR?' selected':''}>${y}${y==CSEA?(CSEA==HYR?' (this year)':' (current)'):y<CSEA?' (archived)':''}</option>`).join('')}<option value="older">Earlier year…</option></select></label>
     <span class="cbU">${CAMP.units.map(u=>`<a class="lbtn${V&&V.id==u?' on':''}" href="#gmu-${u}">${uw} ${u}</a>`).join('')}</span></div>${!CAMP.base&&campCanBase()?'<div class="cbA cbBase" style="color:var(--mute)">Set base camp: tap its spot on the map and choose “Set as base camp”. The map then opens centred there for everyone.</div>':''}
-    ${arch?`<div class="cbA"><i class="ic ic-arch" aria-hidden="true"></i> The ${CYEAR} season is archived${CUNLOCK?' and unlocked for editing.':': plans, the hunt log and season pins are read-only.'} ${CUNLOCK?'<button class="lbtn" id="cbLock" type="button">Lock it again</button>':mg?'<button class="lbtn" id="cbUnl" type="button">Unlock to edit</button>':''}</div>`:''}`;
-  bn.querySelector('#cbYr').onchange=e=>{let y=e.target.value;if(y=='older'){const v=prompt('Which hunting year? (e.g. '+(ymin-1)+')',String(ymin-1));y=parseInt(v,10);if(!(y>1950&&y<=HYR)){e.target.value=CYEAR;return}if(y<ymin)LS.set('elkCampYmin:'+CAMP.id,String(y))}
-    y=+y;if(y==HYR)LS.set('elkCampYr:'+CAMP.id,null);else LS.set('elkCampYr:'+CAMP.id,String(y));location.reload()};
+    ${arch?`<div class="cbA"><i class="ic ic-arch" aria-hidden="true"></i> The ${CYEAR} season is archived${CUNLOCK?' and unlocked for editing.':': plans, the hunt log and season pins are read-only.'} ${CUNLOCK?'<button class="lbtn" id="cbLock" type="button">Lock it again</button>':mg?'<button class="lbtn" id="cbUnl" type="button">Unlock to edit</button>':''}${(()=>{const a=(HMETA&&HMETA.arch)||(activeHunt()||{}).arch||{},r=a[CYEAR];return r&&r.at?` <span class="note">Wrapped up ${new Date(r.at).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'})}${r.by?' by '+esc(r.by):''}.</span>`:''})()}</div>`:''}
+    ${!arch&&CYEAR==CSEA?(()=>{const r=CAMP.roll;if(r&&!r.undone&&+r.to==CSEA&&CSEA>HYR&&mg&&Date.now()-(+r.at||0)<14*864e5)return `<div class="cbA cbRoll">${icn('arch')} <span>The ${r.from} season was wrapped up${r.by?' by '+esc(r.by):''}.</span> <button class="lbtn" id="cbRollU" type="button">Undo</button></div>`;
+      try{if(rollCan()&&rollMon())return `<div class="cbA cbRoll">${icn('arch')} <span>Season over?</span> <button class="lbtn" id="cbRoll" type="button">Wrap up ${CSEA} and start ${CSEA+1}</button></div>`}catch(e){}return ''})():''}`;
+  {const rb=bn.querySelector('#cbRoll');if(rb)rb.onclick=rollOpen;const ru=bn.querySelector('#cbRollU');if(ru)ru.onclick=rollUndo}if(!campBar.rc){campBar.rc=1;setTimeout(()=>{try{rollCarry()}catch(e){console.warn(e)}},0)}
+  bn.querySelector('#cbYr').onchange=e=>{let y=e.target.value;if(y=='older'){const v=prompt('Which hunting year? (e.g. '+(ymin-1)+')',String(ymin-1));y=parseInt(v,10);if(!(y>1950&&y<=CSEA)){e.target.value=CYEAR;return}if(y<ymin)LS.set('elkCampYmin:'+CAMP.id,String(y))}
+    y=+y;if(y==CSEA)LS.set('elkCampYr:'+CAMP.id,null);else LS.set('elkCampYr:'+CAMP.id,String(y));location.reload()};
   {const bb=bn.querySelector('#cbBase');if(bb)bb.onclick=()=>{const u=CAMP.units.find(x=>G[x]);if(location.hash!='#gmu-'+u&&!$('#unit').classList.contains('on')){location.hash='#gmu-'+u;return}campView();drawUnit()}}
   
   const ul=bn.querySelector('#cbUnl');if(ul)ul.onclick=()=>{if(!confirm(`Unlock the archived ${CYEAR} season for editing on this device? It locks again when you close the app.`))return;sessionStorage.setItem('elkCampUnl:'+CAMP.id,String(CYEAR));CUNLOCK=true;campBar();roClass()};
@@ -3872,7 +3931,7 @@ function myRole(){if(!grpOn())return 'owner';const h=activeHunt()||{};return rol
 const canEdit=()=>['owner','coowner','editor'].includes(myRole()),canManage=()=>['owner','coowner'].includes(myRole());
 let ROT=null;function roToast(){let t=$('#roToast');if(!t){t=document.createElement('div');t.id='roToast';t.className='roToast';document.body.appendChild(t)}t.textContent=`You’re a viewer in this ${CAMP?'camp':'hunt'}. Ask the owner or a co-owner to make you an editor.`;t.classList.add('on');clearTimeout(ROT);ROT=setTimeout(()=>t.classList.remove('on'),3500);return false}
 const needEdit=()=>campArch()?archToast():(canEdit()||roToast());
-function archToast(){let t=$('#roToast');if(!t){t=document.createElement('div');t.id='roToast';t.className='roToast';document.body.appendChild(t)}t.textContent=`The ${CYEAR} season is archived, so it’s read-only. `+(canManage()?'Tap Unlock in the camp bar at the top to edit it.':'Switch to the '+HYR+' season to add things, or ask the camp owner to unlock it.');t.classList.add('on');clearTimeout(ROT);ROT=setTimeout(()=>t.classList.remove('on'),4000);return false}
+function archToast(){let t=$('#roToast');if(!t){t=document.createElement('div');t.id='roToast';t.className='roToast';document.body.appendChild(t)}t.textContent=`The ${CYEAR} season is archived, so it’s read-only. `+(canManage()?'Tap Unlock in the camp bar at the top to edit it.':'Switch to the '+CSEA+' season to add things, or ask the camp owner to unlock it.');t.classList.add('on');clearTimeout(ROT);ROT=setTimeout(()=>t.classList.remove('on'),4000);return false}
 function roClass(){document.body.classList.toggle('roView',grpOn()&&!canEdit())}
 const tokStore=code=>{try{return JSON.parse(localStorage.getItem('elkInvTok')||'{}')[code]||{}}catch(e){return {}}};
 const tokSave=(code,h,t,n)=>{try{const a=JSON.parse(localStorage.getItem('elkInvTok')||'{}');(a[code]=a[code]||{})[h]={t,n};localStorage.setItem('elkInvTok',JSON.stringify(a))}catch(e){}};
@@ -4335,7 +4394,7 @@ async function admRender(){const B=$('#admBody');if(!B)return;const head=`<div c
   const hd=()=>{const o=sugs.filter(s=>s.status!='done').length;open.length=0;open.push(...sugs.filter(s=>s.status!='done'));const t=$('#admSug .note');if(t)t.textContent=`(${o} open, ${sugs.length-o} done)`};
   $('#admSD').onchange=draw;draw()}
 
-function msOpen(){try{admDecor()}catch(e){}try{msDecor()}catch(e){}try{const t=$('#msPplT');if(t)t.textContent='People in this '+(CAMP?'camp':'hunt')}catch(e){}const S=document.getElementById('moreSheet');S.hidden=false;document.body.classList.add('msOn');const f=S.querySelector('.msBox .btn');if(f)f.focus()}
+function msOpen(){try{admDecor()}catch(e){}try{const r=$('#msRoll');if(r){r.hidden=!rollCan();r.innerHTML=icn('arch')+` Wrap up the ${CSEA} season`;r.onclick=()=>setTimeout(rollOpen,60)}}catch(e){}try{msDecor()}catch(e){}try{const t=$('#msPplT');if(t)t.textContent='People in this '+(CAMP?'camp':'hunt')}catch(e){}const S=document.getElementById('moreSheet');S.hidden=false;document.body.classList.add('msOn');const f=S.querySelector('.msBox .btn');if(f)f.focus()}
 function msClose(){const S=document.getElementById('moreSheet');if(S.hidden)return;S.hidden=true;document.body.classList.remove('msOn');const m=document.querySelector('#tabBar [data-tab=more]');if(m)m.focus()}
 {const _ro=route;route=function(){BOARDOPEN=location.hash=='#board';document.body.classList.toggle('boardV',BOARDOPEN);if(BOARDOPEN)window.scrollTo(0,0);setTimeout(bdFit,30);if(location.hash=='#more'){history.replaceState(null,'',location.pathname+location.search+'#map-view');msOpen()}_ro.apply(this,arguments);try{tabBar()}catch(e){console.warn(e)}}}
 {const _ho=home;home=function(){_ho.apply(this,arguments);try{tabBar()}catch(e){}}}
