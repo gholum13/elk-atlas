@@ -250,3 +250,7 @@ More → Ready for no service (inside a hunt or camp) checks what's saved on thi
 ## Where the numbers come from
 
 `tools/sources_def.py` lists the source, years covered and link for every measure, per state. `python3 tools/refresh.py` writes `docs/sources.json` (with the date each state's data file was last committed), and `python3 tools/refresh.py --check` lists datasets more than a season behind with the scripts that rebuild them. In the app, the statewide map legend shows the source and years for the chosen measure, and More → Where the numbers come from lists them all.
+
+## Demo camp and tour
+
+Home → "See how a camp works" opens a demo deer camp (Minnesota DPA 241) that lives only on the phone: made-up campmates (Bob, Sam, Dad), season dues with some paid, expenses including one waiting for approval, a few board messages, to-dos and stand, camera, rub and blind pins around a base camp. A banner offers "Start your own camp" and "Remove the demo". The first time any hunt or camp opens, a five-step tour points at each tab; Settings → Show the tour again replays it.
