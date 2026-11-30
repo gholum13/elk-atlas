@@ -5,7 +5,7 @@ import json,sys,os,math,re,collections,numpy as np
 from PIL import Image
 ST=os.environ.get('ST','ND');STC=ST
 CFG={'ND':dict(g=(-104.1,49.05,7.6,3.15),lat=47.5,name='North Dakota',ab='ND'),
-     'SD':dict(g=(-100.95,46.0,4.6,3.55),lat=44.2,name='South Dakota',ab='SD'),
+     'SD':dict(g=(-104.1,46.0,7.75,3.55),lat=44.2,name='South Dakota',ab='SD'),
      'IA':dict(g=(-96.65,43.55,6.55,3.2),lat=42.0,name='Iowa',ab='IA')}[ST]
 X0,Y0,W,H=CFG['g']
 OCS,RCS,ECS,VCS,WCS,GCS=.002,.02,.004,.004,.005,.003

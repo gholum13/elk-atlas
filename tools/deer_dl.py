@@ -2,7 +2,7 @@
 import json,urllib.parse,subprocess,sys,time,os
 ST=os.environ.get('ST','ND')
 CFG={'ND':dict(bb='-104.1,45.9,-96.5,49.05',fips='38',ab='ND',nb="'ND','MN','SD','MT'"),
-     'SD':dict(bb='-100.95,42.45,-96.4,46.0',fips='46',ab='SD',nb="'SD','ND','MN','IA','NE','WY','MT'"),
+     'SD':dict(bb='-104.1,42.45,-96.4,46.0',fips='46',ab='SD',nb="'SD','ND','MN','IA','NE','WY','MT'"),
      'IA':dict(bb='-96.65,40.35,-90.1,43.55',fips='19',ab='IA',nb="'IA','MN','SD','NE','MO','IL','WI'")}[ST]
 BB=CFG['bb']
 def dl(url,out,where="1=1",fields="*",off=None,page=500,bbox=True,oid=None,geom=True):
