@@ -1,0 +1,39 @@
+"""Where every number in Big Game Atlas comes from. tools/refresh.py writes docs/sources.json from this."""
+OSM = ('Roads, tracks and trails', 'OpenStreetMap contributors, with Forest Service (MVUM) and BLM route rules', 'https://www.openstreetmap.org/copyright')
+NAIP = ('Aerial imagery', 'USDA NAIP (newest flight, 2024–25 in most places) with USGS imagery as fallback', 'https://naip-usdaonline.hub.arcgis.com/')
+FIRE = ('Recent burns', 'NIFC interagency fire perimeters', 'https://data-nifc.opendata.arcgis.com/')
+SNOW = ('Early snow', 'USDA NRCS SNOTEL stations', 'https://www.nrcs.usda.gov/resources/data-and-reports/snow-and-climate-monitoring-predictive-interactive-map')
+DRIVE = ('Drive times', 'OSRM routing on OpenStreetMap roads', 'https://project-osrm.org/')
+S = {
+ 'CO': [
+  (['draw', 'fill'], 'Draw odds', 'CPW elk post-draw and secondary-draw reports', '2021–2026 draws', 'https://cpw.state.co.us/hunting/big-game/elk'),
+  (['succ', 'usucc', 'press', 'spress'], 'Harvest success and hunters', 'CPW elk harvest reports', '2021–2025 seasons', 'https://cpw.state.co.us/hunting/big-game/elk'),
+  (['herd'], 'Bulls per 100 cows', 'CPW post-hunt population and sex-ratio estimates', '2025', 'https://cpw.state.co.us/hunting/big-game/elk'),
+  (['otc'], 'OTC bull tags', 'CPW big game brochure (hunt codes); OTC inferred where no limited bull tag exists', '2026', 'https://cpw.state.co.us/hunting/big-game/elk'),
+  (['pub', 'remote'], 'Public land', 'BLM Colorado surface management agency, CPW properties and State Land Board', '2026', 'https://gbp-blm-egis.hub.arcgis.com/'),
+  (['summer', 'wolf'], 'Elk range and wolf activity', 'CPW species activity mapping', '2026', 'https://cpw.state.co.us/'),
+  (['sxs'], 'Side-by-side access', 'USFS motor vehicle use maps, BLM routes, OpenStreetMap', '2026', 'https://www.fs.usda.gov/visit/maps'),
+ ],
+ 'MT': [
+  (['draw', 'fill'], 'Draw odds', 'Montana FWP drawing statistics', '2026 draw', 'https://fwp.mt.gov/hunt'),
+  (['succ', 'usucc', 'spress'], 'Harvest success and hunters', 'Montana FWP harvest estimates', '2019–2024 seasons', 'https://fwp.mt.gov/hunt'),
+  (['pub', 'remote'], 'Public land', 'BLM, USFS, Montana DNRC, FWP lands and Block Management', '2026', 'https://fwp.mt.gov/hunt/access'),
+  (['summer', 'wolf'], 'Elk range and wolf activity', 'Montana FWP', '2026', 'https://fwp.mt.gov/'),
+  (['sxs'], 'Side-by-side access', 'USFS motor vehicle use maps, BLM routes, OpenStreetMap', '2026', 'https://www.fs.usda.gov/visit/maps'),
+ ],
+ 'WY': [
+  (['draw', 'fill'], 'Draw odds', 'Wyoming Game and Fish drawing odds and demand reports', '2026 draw', 'https://wgfd.wyo.gov/'),
+  (['succ', 'usucc', 'spress'], 'Harvest success and hunters', 'Wyoming Game and Fish harvest reports', '2024–2025 seasons', 'https://wgfd.wyo.gov/'),
+  (['pub', 'remote'], 'Public land', 'BLM, USFS, state trust land, Walk-In and Hunter Management Areas', '2026', 'https://wgfd.wyo.gov/'),
+  (['summer', 'wolf'], 'Elk range and wolf activity', 'Wyoming Game and Fish', '2026', 'https://wgfd.wyo.gov/'),
+  (['sxs'], 'Side-by-side access', 'USFS motor vehicle use maps, BLM routes, OpenStreetMap', '2026', 'https://www.fs.usda.gov/visit/maps'),
+ ],
+ 'MN': [
+  (['bsq', 'tsq', 'btr'], 'Deer harvest', 'Minnesota DNR deer harvest reports', '2021–2025 seasons', 'https://www.dnr.state.mn.us/hunting/deer/index.html'),
+  (['lot'], 'Antlerless lottery', 'Minnesota DNR antlerless permit lottery results', '2021–2025', 'https://www.dnr.state.mn.us/hunting/deer/index.html'),
+  (['bag'], 'Bag limits and seasons', 'Minnesota DNR hunting regulations', '2026', 'https://www.dnr.state.mn.us/regulations/hunting/index.html'),
+  (['pub', 'remote'], 'Public land', 'USGS PAD-US, DNR wildlife management areas, state and county forests', '2026', 'https://www.usgs.gov/programs/gap-analysis-project/science/pad-us-data-overview'),
+ ],
+}
+COMMON = [(['burn'],) + FIRE[:1] + (FIRE[1], 'Last 10 years', FIRE[2]), (['snow'],) + SNOW[:1] + (SNOW[1], 'Station history', SNOW[2]), (['drive'],) + DRIVE[:1] + (DRIVE[1], 'Live', DRIVE[2]),
+          ([],) + OSM[:1] + (OSM[1], '2026', OSM[2]), ([],) + NAIP[:1] + (NAIP[1], '2024–25', NAIP[2])]

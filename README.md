@@ -246,3 +246,7 @@ The Money tab is the camp's accounts for the chosen season: what you owe (or are
 ## Ready for no service
 
 More → Ready for no service (inside a hunt or camp) checks what's saved on this phone for that trip: the state's unit data, roads, trails and terrain around the camp's units (or a hunt's starred units), each unit's map tiles (imagery, topo, land ownership, terrain, cover), extra-detail offline areas, and whether the phone may clear saved maps. "Save everything" downloads only what's missing and asks the browser to keep it; "Update maps" re-downloads.
+
+## Where the numbers come from
+
+`tools/sources_def.py` lists the source, years covered and link for every measure, per state. `python3 tools/refresh.py` writes `docs/sources.json` (with the date each state's data file was last committed), and `python3 tools/refresh.py --check` lists datasets more than a season behind with the scripts that rebuild them. In the app, the statewide map legend shows the source and years for the chosen measure, and More → Where the numbers come from lists them all.
