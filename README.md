@@ -146,6 +146,10 @@ service cloud.firestore {
         allow read: if signedIn();
         allow write: if canEdit();
       }
+      match /photos/{id} {
+        allow read: if signedIn();
+        allow write: if canEdit();
+      }
       match /meta/{doc} {
         allow read: if signedIn();
         allow create: if signedIn();
@@ -243,7 +247,19 @@ Its own page, opened from **More → Hunt log** (and the Log tab in On the hunt 
 - **Field log**: the sightings, sign and shots logged from the map's field tools.
 - **Stats & leaderboard**: totals, the camp record buck, heaviest animal, the hunter leaderboard (ranked by animals taken, then antler points, then weight), and charts: harvest by season, bucks by antler points, time of day and average weight by season. You can filter to one season, and copy everything as spreadsheet rows.
 
-Photos are shrunk to about 1000 px JPEG (under ~600 KB) and stored with the entry.
+Photos are shrunk to about 1000 px JPEG (under ~600 KB). The entry carries only a ~200 px thumbnail; the full photo is its own document (`groups/<code>/photos/<id>`, needs the `photos` rule above) and is cached on the phone, loading only when you tap the thumbnail. Without the rule, photos fall back to being stored on the entry. Photos stored the old way are moved automatically.
+
+## Who's coming (camps)
+
+In a camp, Logistics → **Who's coming** replaces the hunt-code and tag-status table. Each person sets one or more stays (arrive and leave dates) for the season (`members/{uid}.sched[year]`). The section shows a camp calendar: one row per person, filled nights, and a headcount for each night. The treasurer can set a **nightly fee** on the Money page (`meta/hunt.night.amt`). The treasurer's phone keeps one "camp nights" charge per season in step with everyone's dates: each person owes the camp fund nights × fee.
+
+## Legal shooting hours
+
+Unit maps show today's legal light (½ hour before sunrise to ½ hour after sunset) and a countdown, at your location if you're in the unit, otherwise at base camp or the unit centre. The On the hunt page shows a bigger version. Times are in the state's time zone. This is the big game rule in every state the app covers (MN Stat. 97B.075; CPW, FWP and WGFD regulations). Check your regulations for local exceptions.
+
+## Extending your trails
+
+Tap one of your trails → **Extend**, choose the end to add to, tap along the road, then **Save extension**. The trail stays one line, so its blocks and route-finding keep working. Undo snap is cleared, because the line changed.
 
 ## Title screen and sign-in
 
@@ -270,5 +286,7 @@ More → Ready for no service (inside a hunt or camp) checks what's saved on thi
 Home → "See how a hunt works" opens a demo Colorado elk hunt (partners Jake and Mike, units 12, 23 and 33 starred, application fees and a cabin deposit split three ways, a packing list, to-dos, board messages and a few waypoints in unit 12). Home → "See how a camp works" opens a demo deer camp (Minnesota DPA 241) that lives only on the phone: made-up campmates (Bob, Sam, Dad), season dues with some paid, expenses including one waiting for approval, a few board messages, to-dos and stand, camera, rub and blind pins around a base camp. A banner offers "Start your own camp" and "Remove the demo". The first time the app opens, a short home tour points at the account bar, hunts, camps, the demos, the ⋯ menu and Settings; the first time any hunt or camp opens, a five-step tour points at each tab. Settings → Show the tours again replays them. Inside a hunt, a unit page has "Back to state map" at the top.
 
 ## Route here (how the network is joined)
+
+Left out of routes: interstates, and roads OpenStreetMap tags as private (`(private)` in the road note). US and state highways are walkable. OSM local roads all carry the note "public or private, check", so the check matches only the exact `(private)` tag.
 
 Route-finding builds a walking network from the roads and trails around the start and finish (a padded box, at least about 1.4 miles beyond each) plus your own trails. Because the roads come from several sources (Forest Service MVUM, BLM, OpenStreetMap) that rarely share points, it joins: line ends within 15 m of another line (30 m for your trails), any end or trail point that lands part-way along a segment (the segment is split there), and every place two lines cross. If the start and finish are still on separate pieces, it bridges the gaps with off-trail links of up to 2 km (counted as off-trail and costed at a third of trail speed); only if that fails does it fall back to a straight line. Tested with your trails that end mid-road, stop 20 m short, or cross a road: all now route along them.
