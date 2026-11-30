@@ -425,12 +425,17 @@ def codes():
             n=num(r['Hunters'])
             if n>0 and y<=2024:t[str(y)]=[round(100*num(r['Bulls'])/n),int(n),round(100*num(r['Total Harvest'])/n),int(n)]
         uh['1'][str(hd)]=t
+    # bulls taken by all hunters, every year (FWP estimates harvest by district every year, hunters only in even years)
+    uhb={}
+    for (hd,res),yy in H.items():
+        if res!='SUM' or hd not in G:continue
+        uhb[str(hd)]={str(y):int(num(r['Bulls'])) for y,r in yy.items() if y>=2018}
     nr={}
     for (hd,res),yy in H.items():
         if res!='N' or hd not in G:continue
         nr[str(hd)]={str(y):[int(num(r['Hunters'])),int(num(r['Bulls'])),int(num(r['Total Harvest'])),int(num(r['6 or More Points']))] for y,r in yy.items() if y>=2018}
     names={str(hd):r['name'] for hd,r in R.items()}
-    dsave({'codes':codes,'hp':hp,'hpG':hpG,'hp0':2021,'drawYr':2026,'hist':{},'uharv':uh,'uyrs':[str(y) for y in range(2019,2025)],'succYr':2024,'nrh':nr,'cdesc':desc,'hdn':names,'dau':{},'pops':{},'otc':{},'maps':[],'cabins':[]})
+    dsave({'codes':codes,'hp':hp,'hpG':hpG,'hp0':2021,'drawYr':2026,'hist':{},'uharv':uh,'uyrs':[str(y) for y in range(2019,2026)],'succYr':2024,'nrh':nr,'uhb':uhb,'cdesc':desc,'hdn':names,'dau':{},'pops':{},'otc':{},'maps':[],'cabins':[]})
     print('codes',len(codes),collections.Counter(c[5]+c[4]+c[1] for c in codes),'hp',len(hp))
 
 

@@ -20,7 +20,7 @@ S = {
   (['bsq', 'big', 'btr'], 'Mule deer harvest', 'Montana FWP harvest estimates by district (mule deer rows)', '2019–2025', 'https://myfwp.mt.gov/fwpPub/harvestReports'),
   (['perm'], 'Mule deer permits', 'Montana FWP 2026 deer permit drawing statistics and bonus point report', '2026 draw', 'https://myfwp.mt.gov/fwpPub/drawingStatistics'),
   (['draw', 'fill'], 'Draw odds', 'Montana FWP drawing statistics', '2026 draw', 'https://myfwp.mt.gov/fwpPub/drawingStatistics'),
-  (['succ', 'usucc', 'spress'], 'Harvest success and hunters', 'Montana FWP harvest estimates', '2019–2024 seasons', 'https://myfwp.mt.gov/fwpPub/harvestReports'),
+  (['succ', 'usucc', 'spress'], 'Harvest success and hunters', 'Montana FWP harvest estimates', '2019–2024 seasons; 2025 harvest only', 'https://myfwp.mt.gov/fwpPub/harvestReports'),
   (['pub', 'remote'], 'Public land', 'BLM, USFS, Montana DNRC, FWP lands and Block Management', '2026', 'https://fwp.mt.gov/hunt/access'),
   (['summer', 'wolf'], 'Elk range and wolf activity', 'Montana FWP', '2026', 'https://fwp.mt.gov/'),
   (['sxs'], 'Side-by-side access', 'USFS motor vehicle use maps, BLM routes, OpenStreetMap', '2026', 'https://www.fs.usda.gov/visit/maps'),
