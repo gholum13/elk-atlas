@@ -213,6 +213,8 @@ All 99 Iowa counties (`docs/states/ia/`) are the units, built by the same pipeli
 
 Statewide species: states with more than one species (North Dakota) show a Species dropdown on the statewide page. A hunt or camp offers only its own species; an Explore view from the Home map offers all of the state's species and starts on the one picked there (`sp0`). The choice is stored per hunt (`elkSp`). In North Dakota a species' measures use only that species' license types (wa/wl or ma/ml); any-deer licenses (aa/al), which are good for either species, have their own measures and are never added in.
 
+To do before Wyoming deer: Wyoming deer hunt areas are drawn and numbered separately from elk hunt areas (Montana deer and elk share districts; Colorado shares GMUs; North Dakota whitetail and mule deer share units). Unit boundaries are one set per state today, so Wyoming deer needs per-species unit layers and unit ids keyed by species (stars, camp units, hunt codes).
+
 Species per state live in `STATES[x].species`; the new hunt and new camp forms only offer species that have data for the chosen state.
 
 ## Camps
