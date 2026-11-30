@@ -194,6 +194,15 @@ All 130 MN DNR deer permit areas (`docs/states/mn/`, built by `tools/mn_dl.py` a
 
 Whitetail data (`deer` in data.json, stage `deer`): 2026 designations and season dates from the DNR's deer permit area layer, and harvest per permit area plus the firearms antlerless lottery tables for 2021–2025, parsed from the DNR's annual deer harvest reports by `tools/mn_deer.py`. The statewide map shades by bucks per square mile, deer per square mile, buck trend, antlerless chance at your lottery preference level (lottery areas; either-sex areas count as 100%, bucks-only as 0%), bag limit, public land or drive time. Hunt-mode codes are `GEN-<DPA>`.
 
+## North Dakota (whitetail and mule deer)
+
+All 38 NDGF deer gun units (`docs/states/nd/`), built by the generic deer-state pipeline: `ST=ND tools/deer_dl.py …` downloads the layers, `tools/nd_deer.py` parses the lottery pages, and `ST=ND tools/deer_build.py land gmu elev veg elk terr msp codes deer roads pois snow fires ux` builds the state. Unit codes like 3A1 are stored as numbers 1–38 in natural order (`ulab` in data.json maps them back). The app shows the codes everywhere (`ul(id)` and a localisation rule), and hunt-mode codes are `GEN-<unit>` (GEN-3A1).
+
+- Roads: OpenStreetMap (Geofabrik North Dakota extract), Census TIGER and the Dakota Prairie Grasslands MVUM.
+- Land: USGS PAD-US 4.1. National grasslands, waterfowl production areas, WMAs, Corps and state trust land count as public. Wetland and grassland easements are left out. PLOTS walk-in tracts (NDGF) are the teal access layer, with a label per tract.
+- Deer (`deer` in data.json, `st:'ND'`): gun licenses by unit and type for 2019–2026, with drawn and applied counts by bonus points for the resident and nonresident lotteries (`lic`, `nr`), from gf.nd.gov's lottery summaries. Seasons come from the 2026 Deer Hunting Guide.
+- Statewide map shading: gun licenses per sq mi, buck licenses per sq mi, license trend, buck-tag chance at your bonus points (resident or nonresident), public and PLOTS land, remote land and drive time. NDGF doesn't publish harvest by unit, so the unit sheet gives the statewide success rates and says so.
+
 Species per state live in `STATES[x].species`; the new hunt and new camp forms only offer species that have data for the chosen state.
 
 ## Camps

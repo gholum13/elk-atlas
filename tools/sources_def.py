@@ -34,6 +34,12 @@ S = {
   (['bag'], 'Bag limits and seasons', 'Minnesota DNR hunting regulations', '2026', 'https://www.dnr.state.mn.us/regulations/hunting/index.html'),
   (['pub', 'remote'], 'Public land', 'USGS PAD-US, DNR wildlife management areas, state and county forests', '2026', 'https://www.usgs.gov/programs/gap-analysis-project/science/pad-us-data-overview'),
  ],
+ 'ND': [
+  (['lsq', 'blsq', 'ltr'], 'Gun licenses by unit', 'NDGF deer gun lottery summaries (licenses available by unit and type)', '2019–2026', 'https://gf.nd.gov/licensing/lotteries/summary/deer'),
+  (['lot', 'nrlot'], 'Lottery odds by bonus points', 'NDGF resident and nonresident deer gun lottery statistics', '2019–2026', 'https://gf.nd.gov/licensing/lotteries/summary/deer'),
+  ([], 'Seasons', 'NDGF 2026 Deer Hunting Guide', '2026', 'https://gf.nd.gov/gnf/regulations/docs/deer/2026-Deer-Guide.pdf'),
+  (['pub', 'remote'], 'Public and walk-in land', 'USGS PAD-US 4.1 and NDGF PLOTS lands', '2026', 'https://gf.nd.gov/plots/guide'),
+ ],
 }
 COMMON = [(['burn'],) + FIRE[:1] + (FIRE[1], 'Last 10 years', FIRE[2]), (['snow'],) + SNOW[:1] + (SNOW[1], 'Station history', SNOW[2]), (['drive'],) + DRIVE[:1] + (DRIVE[1], 'Live', DRIVE[2]),
           ([],) + OSM[:1] + (OSM[1], '2026', OSM[2]), ([],) + NAIP[:1] + (NAIP[1], '2024–25', NAIP[2])]
