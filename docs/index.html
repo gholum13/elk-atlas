@@ -3775,7 +3775,7 @@ async function routeRun(a,b,label,fromLbl){const pk=$('#pick'),D=miBetween(a[0],
   RP={ln:null,name:`Route to ${label} from ${fromLbl}`,c:6,path:res.path,pts:rs.pts,d:rs.d,L:rs.L,e:rs.pts.map(p=>elevAt(p[0],p[1])),src:'coarse',hi:null,loading:true,route:res};rpRender();rpFit();
   try{const e=await elev3dep(rs.pts);if(my!=RPN||!RP)return;RP.e=e.map((v,i)=>v??RP.e[i]);RP.src='3dep'}catch(err){}if(my!=RPN||!RP)return;RP.loading=false;rpRender();drawUnit()}
 function routeFind(a,b,bb,force){const KC=Math.cos((a[1]+b[1])/2*Math.PI/180),MLAT=111320,MLON=111320*KC,G=6e-5;
-  const lines=rdView(bb[0],bb[2],bb[1],bb[3],RST.map(()=>1)).filter(ln=>ln.c!=7&&!/\bprivate\b/i.test(ln.i||'')).map(ln=>({...ln,bk:ln.id}));
+  const lines=rdView(bb[0],bb[2],bb[1],bb[3],RST.map(()=>1)).filter(ln=>ln.c!=7&&!/\(private\)/i.test(ln.i||'')).map(ln=>({...ln,bk:ln.id}));
   for(const t of myTrails())if(!t.blk){const p=shpPts(t);if(p.length>1)lines.push({c:6,i:(t.n||trTy(t.ty)[1])+'||||your trail',p,cust:1,bk:'c:'+t.id})}
   const BKS=blkByKey();
   const X=[],Y=[],E=[],adj=[],idx=new Map(),cell=new Map(),deg=[];
