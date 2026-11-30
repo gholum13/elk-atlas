@@ -128,6 +128,15 @@ service cloud.firestore {
         && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
       allow write: if false;
     }
+    // Error reports from the app (no personal data): anyone signed in can add one; admins read and clear them
+    match /errors/{id} {
+      allow create: if request.auth != null
+        && request.resource.data.keys().hasOnly(['msg', 'src', 'stack', 'ver', 'ua', 'view', 'at'])
+        && request.resource.data.msg is string && request.resource.data.msg.size() <= 300
+        && request.resource.data.get('stack', '') is string && request.resource.data.get('stack', '').size() <= 2000
+        && request.resource.data.get('src', '') is string && request.resource.data.get('src', '').size() <= 300;
+      allow read, delete: if isAdmin();
+    }
     match /suggestions/{id} {
       allow create: if request.auth != null
         && request.resource.data.uid == request.auth.uid
@@ -141,7 +150,8 @@ service cloud.firestore {
         || (request.auth != null && resource.data.uid == request.auth.uid);
       allow update: if isAdmin()
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'reply', 'rAt']);
-      allow delete: if isAdmin();
+      allow delete: if isAdmin()
+        || (request.auth != null && resource.data.uid == request.auth.uid);
     }
     match /groups/{code} {
       function signedIn() { return request.auth != null; }
@@ -189,7 +199,7 @@ service cloud.firestore {
       }
       match /meta/{doc} {
         allow read: if signedIn();
-        allow delete: if isAdmin();
+        allow delete: if isAdmin() || role() == 'owner';
         allow create: if signedIn();
         allow update: if doc == 'trip' ? canEdit()
           : role() == 'owner'
@@ -425,3 +435,17 @@ Each daily run of the Admin stats job deletes every hunt or camp where **nobody 
 A deleted group leaves `deleted/{code}` behind. When a member's app opens it, the app turns it into a personal plan on that phone (its pins and notes stay) and explains why. Guests with a shared hunt see the 7-day rule on the Home sign-in card.
 
 Admins can tap a hunt or camp on the dashboard to see its size, what's in it and who's in it, and delete it (they confirm by typing its name). The Firestore rules let admins delete group documents.
+
+## Backups, error reports, usage, privacy and account deletion (Nov 2026)
+
+- **Backups.** Each run of the Admin stats job first saves every Firestore document and a short login list, *before* guest cleanup. The file is gzipped and encrypted with AES-256-GCM, using a key derived from the `BACKUP_KEY` secret with scrypt. It's kept for 30 days as a run artifact (`big-game-atlas-DATE.bga`). Without `BACKUP_KEY`, no backup is made, and the dashboard says so. `tools/admin/restore.mjs` lists what's in a backup, writes it out as JSON, or puts back one hunt or camp (`--group CODE`) or any path prefix (`--path`). Restoring a group also clears its `deleted/` note.
+- **Error reports.** Uncaught errors and unhandled promise rejections go to `errors/` (at most 5 per session, and repeats are skipped). Each report holds the message, file:line, the stack with URLs cut down to file names and emails masked, the app version, the browser and OS, and the page. There's no user id. Admins see the reports grouped on the dashboard, and the job deletes reports older than 30 days.
+- **Reads and writes.** The job reads Firestore's `document/read_ops_count`, `write_ops_count` and `delete_ops_count` from Cloud Monitoring (with `read_count` etc. as fallbacks). It totals them per Pacific-time day and compares them with Spark's daily limits of 50,000 reads, 20,000 writes and 20,000 deletes. This needs the **Monitoring Viewer** role on the service account.
+- **Privacy page** at `#privacy`, linked from the footer.
+- **Delete account** is on Home, in the account bar, once you're signed in. It needs a sign-in within the last few minutes; if there hasn't been one, Google sign-in opens again or it asks for the password. It then:
+  - leaves every hunt and camp, deleting its member and claim docs;
+  - deletes hunts and camps where it's the only member;
+  - passes ownership to a co-owner, editor or the longest-standing member, and clears the treasurer field;
+  - deletes the person's suggestions and `users/{uid}`, then the account itself.
+- **Sign-in nudges.** Guests in a shared hunt get one prompt per hunt and per kind (shared hunt, first harvest, first photo), with at most one prompt a day.
+- **Fonts** (Barlow, Barlow Condensed; SIL OFL) are served from `vendor/fonts/barlow` and precached by the service worker. Home renders before `data.json` arrives.

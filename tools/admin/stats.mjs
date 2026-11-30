@@ -6,7 +6,11 @@
 // every field except the ones listed in userRow().
 import { initializeApp, cert } from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
-import { getFirestore, FieldValue } from 'firebase-admin/firestore';
+import { getFirestore, FieldValue, Timestamp, GeoPoint } from 'firebase-admin/firestore';
+import { scryptSync, randomBytes, createCipheriv } from 'node:crypto';
+import { gzipSync } from 'node:zlib';
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { GoogleAuth } from 'google-auth-library';
 
 const SPARK_FIRESTORE = 1024 ** 3;          // Spark: 1 GiB stored data
 const PAGES_SITE = 1e9;                     // GitHub Pages: 1 GB published site
@@ -91,6 +95,61 @@ function userRow(u, groupsByUid, namesByUid) {
   };
 }
 
+// ---- Backup: every Firestore document plus a short account list, gzipped and encrypted
+// with AES-256-GCM (key from the BACKUP_KEY secret through scrypt). Restore with restore.mjs.
+function ser(v) {
+  if (v === null || typeof v !== 'object') return v;
+  if (v instanceof Timestamp) return { __t: 'ts', s: v.seconds, n: v.nanoseconds };
+  if (v instanceof GeoPoint) return { __t: 'geo', la: v.latitude, lo: v.longitude };
+  if (Buffer.isBuffer(v) || v instanceof Uint8Array) return { __t: 'b64', d: Buffer.from(v).toString('base64') };
+  if (typeof v.path === 'string' && v.firestore) return { __t: 'ref', p: v.path };
+  if (Array.isArray(v)) return v.map(ser);
+  const o = {}; for (const [k, x] of Object.entries(v)) o[k] = ser(x); return o;
+}
+function backup(docs, users) {
+  const key = process.env.BACKUP_KEY;
+  if (!key) { console.log('backup: skipped (no BACKUP_KEY secret)'); return { skipped: 'no BACKUP_KEY secret' }; }
+  const body = gzipSync(Buffer.from(JSON.stringify({
+    v: 1, at: Date.now(),
+    docs: docs.map(d => ({ p: d.path, d: ser(d.data) })),
+    users: users.map(u => ({ uid: u.uid, email: u.email || '', name: u.displayName || '', prov: (u.providerData || []).map(p => p.providerId), created: u.metadata.creationTime })),
+  })));
+  const salt = randomBytes(16), iv = randomBytes(12), k = scryptSync(key, salt, 32);
+  const c = createCipheriv('aes-256-gcm', k, iv), ct = Buffer.concat([c.update(body), c.final()]);
+  const out = Buffer.concat([Buffer.from('BGA1'), salt, iv, c.getAuthTag(), ct]);
+  const dir = process.env.BACKUP_DIR || 'backup'; mkdirSync(dir, { recursive: true });
+  const name = `big-game-atlas-${new Date().toISOString().slice(0, 10)}.bga`;
+  writeFileSync(dir + '/' + name, out);
+  console.log(`backup: ${docs.length} documents, ${(out.length / 1048576).toFixed(2)} MiB encrypted`);
+  return { at: Date.now(), docs: docs.length, users: users.length, bytes: out.length, name };
+}
+
+// ---- Firestore reads, writes and deletes per day (Pacific time, when Spark's daily quotas reset),
+// from Cloud Monitoring. Needs the Monitoring Viewer role on the service account.
+const pacDay = t => new Date(t).toLocaleDateString('en-CA', { timeZone: 'America/Los_Angeles' });
+async function opsStats(sa) {
+  try {
+    const client = await new GoogleAuth({ credentials: sa, scopes: ['https://www.googleapis.com/auth/monitoring.read'] }).getClient();
+    const end = new Date(), start = new Date(end.getTime() - 9 * 864e5), res = {};
+    const series = async type => {
+      const q = new URLSearchParams({ filter: `metric.type="${type}"`, 'interval.startTime': start.toISOString(), 'interval.endTime': end.toISOString(), 'aggregation.alignmentPeriod': '3600s', 'aggregation.perSeriesAligner': 'ALIGN_SUM', 'aggregation.crossSeriesReducer': 'REDUCE_SUM' });
+      const r = await client.request({ url: `https://monitoring.googleapis.com/v3/projects/${sa.project_id}/timeSeries?${q}` });
+      return (r.data.timeSeries || []).flatMap(s => s.points || []);
+    };
+    for (const [k, names] of Object.entries({ r: ['read_ops_count', 'read_count'], w: ['write_ops_count', 'write_count'], d: ['delete_ops_count', 'delete_count'] })) {
+      let pts = [];
+      for (const n of names) { pts = await series('firestore.googleapis.com/document/' + n); if (pts.length) break; }
+      for (const p of pts) { const day = pacDay(Date.parse(p.interval.startTime)), v = Number(p.value.int64Value ?? p.value.doubleValue ?? 0); (res[day] || (res[day] = { r: 0, w: 0, d: 0 }))[k] += v; }
+    }
+    const days = Object.keys(res).sort().slice(-8).map(day => ({ day, ...res[day] }));
+    return { at: Date.now(), today: pacDay(Date.now()), days, limits: { r: 50000, w: 20000, d: 20000 } };
+  } catch (e) {
+    const st = e?.response?.status, msg = e?.response?.data?.error?.message || e.message || String(e);
+    console.log('ops: ' + (st === 403 ? 'needs the Monitoring Viewer role' : 'unavailable'));
+    return { err: st === 403 ? 'perm' : 'other', msg: String(msg).slice(0, 300) };
+  }
+}
+
 async function main() {
   const t0 = Date.now();
   // Accounts (never the password hash/salt fields)
@@ -101,6 +160,10 @@ async function main() {
   // Everything in Firestore, for counts and the size estimate
   const out = { size: {}, docs: [], reads: 0 };
   await walk(out);
+  const bak = backup(out.docs, users);
+  const ops = await opsStats(sa);
+  // error reports older than 30 days
+  { const old = out.docs.filter(d => d.path.startsWith('errors/') && Number(d.data.at) < Date.now() - 30 * 864e5); for (const d of old) await db.doc(d.path).delete(); out.docs = out.docs.filter(d => !old.includes(d)); }
 
   // ---- Cleanup: a hunt or camp where nobody has an account and nobody has been active for
   // DAYS days is deleted, with its guests' logins. Groups with any account holder are never touched.
@@ -200,6 +263,8 @@ async function main() {
     },
     cleanup,
     cleanupDays: DAYS,
+    backup: bak,
+    ops,
     storage: {
       firestore: { docs: fsDocs, bytes: fsBytes, idx: fsIdx, limit: SPARK_FIRESTORE, plan: 'Firebase Spark (free)', by: out.size },
       pages: { bytes: pages, limit: PAGES_SITE, plan: 'GitHub Pages' },

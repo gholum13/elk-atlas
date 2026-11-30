@@ -22,6 +22,15 @@ service cloud.firestore {
         && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
       allow write: if false;
     }
+    // Error reports from the app (no personal data): anyone signed in can add one; admins read and clear them
+    match /errors/{id} {
+      allow create: if request.auth != null
+        && request.resource.data.keys().hasOnly(['msg', 'src', 'stack', 'ver', 'ua', 'view', 'at'])
+        && request.resource.data.msg is string && request.resource.data.msg.size() <= 300
+        && request.resource.data.get('stack', '') is string && request.resource.data.get('stack', '').size() <= 2000
+        && request.resource.data.get('src', '') is string && request.resource.data.get('src', '').size() <= 300;
+      allow read, delete: if isAdmin();
+    }
     match /suggestions/{id} {
       allow create: if request.auth != null
         && request.resource.data.uid == request.auth.uid
@@ -35,7 +44,8 @@ service cloud.firestore {
         || (request.auth != null && resource.data.uid == request.auth.uid);
       allow update: if isAdmin()
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'reply', 'rAt']);
-      allow delete: if isAdmin();
+      allow delete: if isAdmin()
+        || (request.auth != null && resource.data.uid == request.auth.uid);
     }
     match /groups/{code} {
       function signedIn() { return request.auth != null; }
@@ -83,7 +93,7 @@ service cloud.firestore {
       }
       match /meta/{doc} {
         allow read: if signedIn();
-        allow delete: if isAdmin();
+        allow delete: if isAdmin() || role() == 'owner';
         allow create: if signedIn();
         allow update: if doc == 'trip' ? canEdit()
           : role() == 'owner'

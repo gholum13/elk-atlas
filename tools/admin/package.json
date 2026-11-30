@@ -3,5 +3,8 @@
   "private": true,
   "type": "module",
   "description": "Daily admin stats for Big Game Atlas (run by .github/workflows/admin-stats.yml)",
-  "dependencies": { "firebase-admin": "^13.0.0" }
+  "dependencies": {
+    "firebase-admin": "^13.0.0",
+    "google-auth-library": "^9.0.0"
+  }
 }

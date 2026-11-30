@@ -24,6 +24,7 @@ jobs:
         env:
           FIREBASE_SA: ${{ secrets.FIREBASE_SA }}
           ADMIN_EMAILS: ${{ secrets.ADMIN_EMAILS }}
+          BACKUP_KEY: ${{ secrets.BACKUP_KEY }}
           CLEANUP_DAYS: ${{ vars.CLEANUP_DAYS || '7' }}
           CLEANUP_FORCE: ${{ vars.CLEANUP_FORCE }}
           GH_TOKEN: ${{ github.token }}
@@ -31,3 +32,10 @@ jobs:
           export PAGES_BYTES=$(du -sb ../../docs | cut -f1)
           export REPO_KB=$(gh api repos/${{ github.repository }} --jq .size)
           node stats.mjs
+      - name: Keep the encrypted backup for 30 days
+        uses: actions/upload-artifact@v4
+        with:
+          name: backup-${{ github.run_id }}
+          path: tools/admin/backup/*.bga
+          retention-days: 30
+          if-no-files-found: ignore
