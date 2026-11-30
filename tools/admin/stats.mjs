@@ -10,7 +10,7 @@ import { getFirestore, FieldValue } from 'firebase-admin/firestore';
 
 const SPARK_FIRESTORE = 1024 ** 3;          // Spark: 1 GiB stored data
 const PAGES_SITE = 1e9;                     // GitHub Pages: 1 GB published site
-const REPO_SOFT = 5e9;                      // GitHub: repositories should stay under 5 GB
+const REPO_SOFT = 1e9;                      // GitHub Pages: source repositories have a recommended limit of 1 GB
 const sa = JSON.parse(process.env.FIREBASE_SA || '{}');
 if (!sa.project_id) { console.error('FIREBASE_SA secret is missing or not a service-account key'); process.exit(1); }
 const app = initializeApp({ credential: cert(sa) });
@@ -203,7 +203,7 @@ async function main() {
     storage: {
       firestore: { docs: fsDocs, bytes: fsBytes, idx: fsIdx, limit: SPARK_FIRESTORE, plan: 'Firebase Spark (free)', by: out.size },
       pages: { bytes: pages, limit: PAGES_SITE, plan: 'GitHub Pages' },
-      repo: { bytes: repo, limit: REPO_SOFT, plan: 'GitHub Free' },
+      repo: { bytes: repo, limit: REPO_SOFT, plan: 'GitHub Pages source' },
     },
   };
   batch.set(db.doc('admin/stats'), stats);

@@ -400,7 +400,7 @@ The phone can't list Firebase accounts or measure storage, so the **Admin stats*
 2. Add the secret `ADMIN_EMAILS`: the sign-in emails of the admins, comma separated. Each admin must have signed in to the app with that email (Google or email) at least once.
 3. Publish the rules above (they include `admins`, `admin` and `suggestions`). Then run the Admin stats workflow once.
 
-Firestore size is an estimate made with Firebase's storage-size formula (documents plus single-field indexes). The limits shown are Spark's 1 GiB, GitHub Pages' 1 GB site and GitHub's 5 GB repository guideline.
+Firestore size is an estimate made with Firebase's storage-size formula (documents plus single-field indexes). The limits shown are Spark's 1 GiB, GitHub Pages' 1 GB site and GitHub's recommended 1 GB for a Pages source repository.
 
 ## Season wrap-up (camps, Nov 2026)
 
