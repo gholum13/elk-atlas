@@ -3637,7 +3637,8 @@ function msClose(){const S=document.getElementById('moreSheet');if(S.hidden)retu
 function refresh(){metrics();drawState();save();if($('#unit').classList.contains('on'))unitSheet(V.id)}
 async function init(){
   huntMigrate();cabMigrate();stateLocalize();{const jp=new URLSearchParams(location.search).get('join');if(jp){JOINC=jp.toUpperCase().replace(/[^A-Z0-9]/g,'');JOINAS=new URLSearchParams(location.search).get('as')||'';JOINI=(new URLSearchParams(location.search).get('i')||'').replace(/[^0-9a-f]/g,'');HOMEV=huntList().some(h=>h.code==JOINC)?'list':'join';history.replaceState(null,'',location.pathname+'#home')}}
-  if(!activeId()&&location.hash!='#home')history.replaceState(null,'',location.pathname+'#home');{const ah=activeHunt();window.SDIR=(STATES[(ah&&ah.state)||'CO']||STATES.CO).dir||''}huntHeader();
+  /* a fresh open (no hash in the address) always lands on the home screen; deep links like #gmu-12 keep their page */
+  if((!activeId()||(!location.hash&&!JOINC))&&location.hash!='#home')history.replaceState(null,'',location.pathname+'#home');{const ah=activeHunt();window.SDIR=(STATES[(ah&&ah.state)||'CO']||STATES.CO).dir||''}huntHeader();
   try{const s=JSON.parse(localStorage.getItem('elkAtlas')||'null');if(s)Object.assign(cur,s);stars=JSON.parse(localStorage.getItem('elkStars')||'[]')}catch(e){}
   if(!METRICS.some(m=>m[0]==cur.metric))cur.metric=NDS?'lsq':MNS||IAS?'bsq':'draw';if(!YEARS.some(y=>y[0]==cur.yr))cur.yr=YEARS[0][0];
   appInit();
