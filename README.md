@@ -242,3 +242,7 @@ The gear beside the home title (or More → Settings inside a hunt or camp) open
 ## Camp money
 
 The Money tab is the camp's accounts for the chosen season: what you owe (or are owed) at the top, and for the treasurer how much the camp fund still has to collect. Season dues: the treasurer sets an amount per person and a due date once; with "Repeat every season" on, each new season gets its dues automatically. Everyone sees who has paid; members tap "I've paid" and the treasurer confirms, or the treasurer marks people paid. Below: items waiting for approval, who pays whom to settle up, the expense list, a folded "Add an expense" panel, "Record a payment", a CSV download and the treasurer setting.
+
+## Ready for no service
+
+More → Ready for no service (inside a hunt or camp) checks what's saved on this phone for that trip: the state's unit data, roads, trails and terrain around the camp's units (or a hunt's starred units), each unit's map tiles (imagery, topo, land ownership, terrain, cover), extra-detail offline areas, and whether the phone may clear saved maps. "Save everything" downloads only what's missing and asks the browser to keep it; "Update maps" re-downloads.
