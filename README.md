@@ -400,3 +400,7 @@ A camp's season normally turns over on March 1 (`HYR`). Between October and Febr
 - copies unfinished to-dos and camp calendar dates into the new season (dates move 52 weeks ahead, so they keep the same weekday) and confirms season dues (`meta/hunt.dues`).
 
 Pins live in each person's member doc, so each app copies its own "only for this season" pins (place pins, not hunt-log pins) the next time it opens the camp. The copies carry `cf` (the id of the original), so this happens only once. Members and roles don't change. An owner can undo a wrap-up for 14 days, until the new season would have started anyway.
+
+## Trail-camera import (Nov 2026)
+
+Hunt log → Field log → "Import trail-camera photos", or "Import this camera’s photos" on a Trail camera pin. Up to 60 photos per batch. Each checked photo becomes a hunt-log pin (`seen` by default; the type and count can be changed per photo). The pin's id is the time the photo was taken, so the entry is dated by the camera. In camps, the photo's date also picks its season. The spot comes from the photo's EXIF GPS; without GPS, the photo goes on the chosen camera pin. EXIF is read in the browser (`exifRead`: DateTimeOriginal and GPS). Photos are stored at 800 px to save space.
