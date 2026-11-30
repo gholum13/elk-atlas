@@ -208,4 +208,10 @@ A camp is a shared hunt that's permanent: land a group owns or a spot it hunts e
 
 - Waypoints carry an optional type (`ic`: stand, blind, cam, rub, tracks, bed, food, water, camp, park, gate, kill, hazard; flag when unset), chosen from the pin's popup and drawn as an emoji marker.
 - Draw → Trail makes a saved trail (item `kind:'trail'`, permanent across camp seasons). Tapped points snap to a nearby road/trail vertex (18 px) or segment (12 px); route-finding adds unblocked trails to its graph and joins their ends to the network within 30 m.
-- Trails can be renamed, removed or marked blocked. App roads and trails can be marked blocked from their profile box (item `kind:'rblk'` with the road line id). Blocked lines are drawn with red dashes and left out of route-finding.
+- Your trails have a type (`ty`: walk, atv, road, horse, snow) and an optional name.
+- Blocks (item `kind:'rblk'`) point at an app road (`rid`) or your trail (`tid`) and are `mode` 'pt' (one spot, `a`), 'sec' (between `a` and `b`) or 'all'. Route-finding drops only the segments a block covers; blocks are drawn in red with ⛔ markers and can be reopened from the road's or trail's box.
+
+## Camp board, to-dos and calendar
+
+- Every camp page has a Camp board in the camp bar: messages are items `kind:'msg'` (kept across seasons) with name and time; unread count is per device (`elkMsgSeen:<camp>`).
+- Logistics has a Group to-do list (untyped items with `text`, `done`, optional `who` and `due`, per season) and a calendar on the dashboard showing season dates, group events (`kind:'date'`), to-dos by due date and the days at camp; tap a day to add an event or a to-do.
