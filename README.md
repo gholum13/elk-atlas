@@ -203,6 +203,13 @@ All 38 NDGF deer gun units (`docs/states/nd/`), built by the generic deer-state 
 - Deer (`deer` in data.json, `st:'ND'`): gun licenses by unit and type for 2019–2026, with drawn and applied counts by bonus points for the resident and nonresident lotteries (`lic`, `nr`), from gf.nd.gov's lottery summaries. Seasons come from the 2026 Deer Hunting Guide.
 - Statewide map shading: gun licenses per sq mi, buck licenses per sq mi, license trend, buck-tag chance at your bonus points (resident or nonresident), public and PLOTS land, remote land and drive time. NDGF doesn't publish harvest by unit, so the unit sheet gives the statewide success rates and says so.
 
+## Mule deer in Colorado and Montana
+
+Both states keep their elk units; the Species dropdown switches the statewide page and unit sheets to mule deer (`muleApply` swaps the metric, year and points controls; `data.json` key `mule`).
+
+- Montana (`tools/mt_mule.py`): FWP harvest estimates CSV (myfwp.mt.gov harvest reports, deer, 2019–2025) mule deer rows by district (bucks, 4+ point bucks, does, nonresident bucks; hunter counts are all deer hunters), and the 2026 deer permit drawing statistics plus the bonus point report for antlered mule deer permits. Districts with no mule deer permit in the draw show as general-license districts.
+- Colorado (`tools/co_mule.py`): CPW statewide deer harvest estimates 2021–2024 by GMU (all manners of take; CPW doesn't split mule deer and whitetail, and the app says so), and the 2026 deer post-draw recap per hunt code, with each code's units read from the 2026 brochure (`pu.py`, falling back to the GMU in the code). The 2025 deer harvest report is only on CPW's widencollective viewer and wasn't downloadable.
+
 ## South Dakota East River (whitetail and mule deer)
 
 The 46 East River firearm deer units (`docs/states/sd/`). GFP's unit boundary layer only answers its own website, so `tools/sd_units.py` draws the units from Census county lines and the GFP Deer Unit Descriptions: most units are one county; 59A/59B split Sully County at US 83; 13L is the Brule Bottom, Pease and Boyer GPAs from PAD-US (the adjoining Corps lands aren't drawn); the refuges and parks the descriptions exclude are cut out; 07B and 12B (folded into 07A and 12A in 2026) are merged. The app says the lines are approximate. West River and Black Hills units aren't built yet.

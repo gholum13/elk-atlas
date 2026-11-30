@@ -6,6 +6,8 @@ SNOW = ('Early snow', 'USDA NRCS SNOTEL stations', 'https://www.nrcs.usda.gov/re
 DRIVE = ('Drive times', 'OSRM routing on OpenStreetMap roads', 'https://project-osrm.org/')
 S = {
  'CO': [
+  (['bsq', 'btr'], 'Deer harvest by unit', 'CPW statewide deer harvest estimates (all manners of take; species not split)', '2021–2024', 'https://cpw.state.co.us/activities/hunting/big-game/hunting-deer/deer-statistics'),
+  (['mpts'], 'Deer draw', 'CPW 2026 deer post-draw recap; hunt code units from the 2026 Big Game brochure', '2026 draw', 'https://cpw.state.co.us/activities/hunting/big-game/hunting-deer/deer-statistics'),
   (['draw', 'fill'], 'Draw odds', 'CPW elk post-draw and secondary-draw reports', '2021–2026 draws', 'https://cpw.state.co.us/activities/hunting/big-game/hunting-elk/elk-statistics'),
   (['succ', 'usucc', 'press', 'spress'], 'Harvest success and hunters', 'CPW elk harvest reports', '2021–2025 seasons', 'https://cpw.state.co.us/activities/hunting/big-game/hunting-elk/elk-statistics'),
   (['herd'], 'Bulls per 100 cows', 'CPW post-hunt population and sex-ratio estimates', '2025', 'https://cpw.state.co.us/activities/hunting/big-game/hunting-elk/elk-statistics'),
@@ -15,6 +17,8 @@ S = {
   (['sxs'], 'Side-by-side access', 'USFS motor vehicle use maps, BLM routes, OpenStreetMap', '2026', 'https://www.fs.usda.gov/visit/maps'),
  ],
  'MT': [
+  (['bsq', 'big', 'btr'], 'Mule deer harvest', 'Montana FWP harvest estimates by district (mule deer rows)', '2019–2025', 'https://myfwp.mt.gov/fwpPub/harvestReports'),
+  (['perm'], 'Mule deer permits', 'Montana FWP 2026 deer permit drawing statistics and bonus point report', '2026 draw', 'https://myfwp.mt.gov/fwpPub/drawingStatistics'),
   (['draw', 'fill'], 'Draw odds', 'Montana FWP drawing statistics', '2026 draw', 'https://myfwp.mt.gov/fwpPub/drawingStatistics'),
   (['succ', 'usucc', 'spress'], 'Harvest success and hunters', 'Montana FWP harvest estimates', '2019–2024 seasons', 'https://myfwp.mt.gov/fwpPub/harvestReports'),
   (['pub', 'remote'], 'Public land', 'BLM, USFS, Montana DNRC, FWP lands and Block Management', '2026', 'https://fwp.mt.gov/hunt/access'),
