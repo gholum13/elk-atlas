@@ -235,6 +235,10 @@ Hunts and camps are listed as cards: tap the name to open it, the state outline 
 
 Inside a hunt or camp the header is compact: the logo (tap it for the home screen), the name, species and state, and the state outline. A bottom tab bar switches sections. Hunts: Trip plan, Compare, Map, Board, More; in On the hunt mode, Log takes Compare's place (otherwise the hunt log is in More). Camps: Logistics, Money, Map, Board, More (the hunt log is in More). Map is the centre tab and the default page. Camp units are edited by the owner from the camp's ⋯ → Edit on the home screen. Board is a full page of messages for everyone in the hunt or camp, with a new-message count on its tab. More holds the rest: statewide or whole-state map, Planning/On the hunt, Tables, the agency link, the display setting and Share. The header sticks to the top as you scroll. `#log` opens the plan with the hunt log open; `#board` opens the board.
 
+## Title screen and sign-in
+
+The app opens on a title screen (charcoal, like the app icon) while it loads the map data and checks whether you're signed in. Signed in, or already chose guest: the logo and title fly into the page header and the page slides in. Not signed in: the logo moves up and a sign-in card slides up with **Create account**, **Sign in** (Google or email, with Forgot password) and **Continue as guest**. Guests keep everything on the phone and can sign in later from the home screen; signing out shows the sign-in screen again on the next launch. Invite links skip the sign-in card. Reloads within a session (switching hunts) skip the title screen. Respects Reduce Motion. Offline, a phone that was signed in before goes straight in.
+
 ## Settings
 
 The gear beside the home title (or More → Settings inside a hunt or camp) opens Settings: display (Auto, Light, Dark, plus Dim and Red low-light modes), the home town for drive distances, offline map saving, new-activity bubbles on or off, when calendar reminders go off (1 day, 3 days or 1 week before), back up and restore, Add to Home Screen help and Share. "Share this app" is also in the footer of every page.
