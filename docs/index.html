@@ -4,8 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=bga2">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png?v=bga2">
+<link rel="icon" type="image/png" sizes="48x48" href="icons/favicon-48.png?v=bga2">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png?v=bga2">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Big Game Atlas">
@@ -4559,7 +4561,11 @@ function routeFind(a,b,bb,force){const KC=Math.cos((a[1]+b[1])/2*Math.PI/180),ML
   const el=i=>{if(E[i]==null){const v=elevAt(X[i],Y[i]);E[i]=v==null?0:v*.3048}return E[i]};
   const cost=(i,j,off)=>{const d=dm(i,j);if(d<.01)return [0,0];const S=(el(j)-el(i))/d;let v=6*Math.exp(-3.5*Math.abs(S+.05))/3.6;if(off)v*=.33;return [d/v,d]};
   const link=(i,j,off)=>{if(i==j)return;adj[i].push([j,off?1:0]);adj[j].push([i,off?1:0])};
-  for(const ln of lines){const rg=BKS.has(ln.bk)?blkRanges(ln.p,BKS.get(ln.bk)):null;let p=null,j=0;for(const q of ln.p){const i=node(q[0],q[1]);if(p!=null&&p!=i&&!(rg&&rg.some(r=>r[0]<=j-1&&j<=r[1]))){link(p,i,false);deg[p]++;deg[i]++}p=i;j++}}
+  /* long straight stretches are stored as one segment; add a node every ~150 m along any stretch over 250 m so side roads, your start and end
+     can join part-way along (a road meeting a 5-mile straight segment otherwise has nowhere to connect but its far ends) */
+  for(const ln of lines){const rg=BKS.has(ln.bk)?blkRanges(ln.p,BKS.get(ln.bk)):null;let p=null,j=0,pq=null;for(const q of ln.p){const blk=rg&&rg.some(r=>r[0]<=j-1&&j<=r[1]);
+    if(pq){const L=Math.hypot((q[0]-pq[0])*MLON,(q[1]-pq[1])*MLAT),n=L>250?Math.ceil(L/150):0;for(let s2=1;s2<n;s2++){const f=s2/n,m=node(pq[0]+(q[0]-pq[0])*f,pq[1]+(q[1]-pq[1])*f);if(p!=null&&p!=m&&!blk){link(p,m,false);deg[p]++;deg[m]++}p=m}}
+    const i=node(q[0],q[1]);if(p!=null&&p!=i&&!blk){link(p,i,false);deg[p]++;deg[i]++}p=i;pq=q;j++}}
   // join line ends that stop just short of another line (data gaps of a few metres)
   const CE=new Set();for(const ln of lines)if(ln.cust){CE.add(key(ln.p[0][0],ln.p[0][1]));CE.add(key(ln.p[ln.p.length-1][0],ln.p[ln.p.length-1][1]))}
   const N1=X.length;for(let i=0;i<N1;i++){const ce=CE.has(key(X[i],Y[i]));if(deg[i]>1&&!ce)continue;const cx=Math.floor(X[i]*KC/.0002),cy=Math.floor(Y[i]/.0002);let best=-1,bd=ce?30:15;
@@ -4579,6 +4585,10 @@ function routeFind(a,b,bb,force){const KC=Math.cos((a[1]+b[1])/2*Math.PI/180),ML
   for(let i=0;i<N2;i++){const isC=CUSTV.has(i),ce=CE.has(key(X[i],Y[i]));if(!(deg[i]<=1||ce||isC))continue;
     const mine=new Set(adj[i].map(e=>e[0]));const hit=nearSeg(X[i],Y[i],ce?30:isC?10:15,(a2,b2)=>a2==i||b2==i||mine.has(a2)&&mine.has(b2));
     if(hit){const k=splitAt(hit[0],hit[1],hit[2],hit[3]);if(k!=i&&!adj[i].some(e=>e[0]==k))link(i,k,false)}}
+  // a road point that sits on another road's segment (two sources tracing the same road, or a side road meeting a long straight stretch
+  // with no stored point at the junction): join them there, so a route can turn at that spot instead of running on to the next shared point and doubling back
+  for(let i=0;i<N2;i++){if(deg[i]<2)continue;const mine=new Set(adj[i].map(e=>e[0]));const hit=nearSeg(X[i],Y[i],8,(a2,b2)=>a2==i||b2==i||mine.has(a2)&&mine.has(b2));
+    if(hit){const k=splitAt(hit[0],hit[1],hit[2],hit[3]);if(k!=i&&!adj[i].some(e=>e[0]==k))link(i,k,false)}}
   // wherever two roads or trails cross without a shared point (different map sources, your trails), join them at the crossing
   const xseg=(i,j,k,l)=>{const p0=X[i]*KC,p1=Y[i],q0=X[j]*KC,q1=Y[j],r0=X[k]*KC,r1=Y[k],s0=X[l]*KC,s1=Y[l],d=(q0-p0)*(s1-r1)-(q1-p1)*(s0-r0);if(Math.abs(d)<1e-14)return null;
     const t=((r0-p0)*(s1-r1)-(r1-p1)*(s0-r0))/d,u=((r0-p0)*(q1-p1)-(r1-p1)*(q0-p0))/d;return t>.001&&t<.999&&u>.001&&u<.999?[(p0+t*(q0-p0))/KC,p1+t*(q1-p1)]:null};
@@ -4597,8 +4607,8 @@ function routeFind(a,b,bb,force){const KC=Math.cos((a[1]+b[1])/2*Math.PI/180),ML
       if(best>=0)link(i,best,true)}}
   // start and end connect cross-country to the nearest network points (and to each other)
   const S=X.length;X.push(a[0]);Y.push(a[1]);E.push(null);adj.push([]);const T=X.length;X.push(b[0]);Y.push(b[1]);E.push(null);adj.push([]);
-  const near=(t,n,maxm)=>{const c=[];for(let i=0;i<N0;i++){if(i==ka||i==kb)continue;const d=dm(t,i);if(d<maxm)c.push([d,i])}c.sort((u,v)=>u[0]-v[0]);return c.slice(0,n).map(x=>x[1])};
-  for(const t0 of [S,T]){let nb=near(t0,8,800);if(!nb.length)nb=near(t0,4,2500);const k0=t0==S?ka:kb;if(k0>=0&&!nb.includes(k0))nb.push(k0);for(const i of nb)link(t0,i,true)}if(force==2||dm(S,T)<400||!adj[S].length||!adj[T].length)link(S,T,true);
+  const near=(t,n,maxm)=>{const c=[];for(let i=0;i<N0;i++){if(i==ka||i==kb)continue;const d=dm(t,i);if(d<maxm)c.push([d,i])}c.sort((u,v)=>u[0]-v[0]);const out=c.slice(0,n).map(x=>x[1]),dv=[];for(const [,i] of c){if(dv.length>=n)break;if(dv.some(o=>dm(o,i)<60))continue;dv.push(i)}for(const i of dv)if(!out.includes(i))out.push(i);return out};/* the nearest few, plus a spread-out few so nodes bunched along one road don't crowd out the others */
+  for(const t0 of [S,T]){let nb=near(t0,8,800);{/* plus the nearest point in each of 8 directions (within ~1.5 mi), so a closer road behind you can't hide a better one ahead */const sec=new Array(8).fill(null);for(let i=0;i<N0;i++){if(i==ka||i==kb)continue;const d=dm(t0,i);if(d>2500)continue;const k8=((Math.round(Math.atan2((Y[i]-Y[t0])*MLAT,(X[i]-X[t0])*MLON)/(Math.PI/4))%8)+8)%8;if(!sec[k8]||d<sec[k8][0])sec[k8]=[d,i]}for(const v of sec)if(v&&!nb.includes(v[1]))nb.push(v[1])}const k0=t0==S?ka:kb;if(k0>=0&&!nb.includes(k0))nb.push(k0);for(const i of nb)link(t0,i,true)}if(force==2||dm(S,T)<400||!adj[S].length||!adj[T].length)link(S,T,true);
   // A*
   const vmax=6/3.6,h=i=>dm(i,T)/vmax,g=new Float64Array(X.length).fill(Infinity),from=new Int32Array(X.length).fill(-1),offE=new Uint8Array(X.length),done=new Uint8Array(X.length);
   const heap=[];const push=(f,i)=>{heap.push([f,i]);let k=heap.length-1;while(k>0){const q=(k-1)>>1;if(heap[q][0]<=heap[k][0])break;[heap[q],heap[k]]=[heap[k],heap[q]];k=q}};
