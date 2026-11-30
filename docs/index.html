@@ -255,7 +255,7 @@ body.tabV header .modeRow,body.tabV header>div>p,body.tabV header>.hbtn,body.tab
 body.tabV{padding-bottom:calc(64px + env(safe-area-inset-bottom))}
 body.tabV .cv:not(.full) canvas{height:max(380px,calc(100dvh - 250px))}
 body.tabV #updBar{bottom:calc(76px + env(safe-area-inset-bottom))!important}
-@media(max-width:700px){body.tabV .ctrl{flex-wrap:nowrap;overflow-x:auto;gap:8px 14px;padding:8px 12px;scrollbar-width:none}body.tabV .ctrl .grp{flex:none}body.tabV .ctrl .seg{flex-wrap:nowrap}body.tabV #mapwrap{padding:6px}}
+@media(max-width:700px){body.tabV #mapwrap{padding:6px}}
 #tabBar{position:fixed;left:0;right:0;bottom:0;z-index:45;display:flex;justify-content:center;background:var(--bg);border-top:1px solid var(--line);padding:4px 4px calc(6px + env(safe-area-inset-bottom))}
 #tabBar[hidden]{display:none}
 #tabBar a{flex:1;max-width:120px;position:relative;display:flex;flex-direction:column;align-items:center;gap:1px;padding:5px 0 2px;min-height:48px;text-decoration:none;color:var(--mute);font:600 11.5px Barlow,sans-serif;border-radius:10px}
@@ -285,6 +285,20 @@ header{padding-top:calc(18px + 10px)}body.tabV header{padding-top:20px}
 .acBar .who{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.25}.acBar .who b{font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .acSub{font-size:12.5px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.acBar .syn{color:light-dark(#7d5f36,#c9a67a);font-weight:600;font-size:12.5px}.acBar .syn.bad{color:#d43a2f}
 .acBar .btn{flex:none;min-height:40px}.acBar .acIc{width:40px;padding:0;justify-content:center;font-size:18px}
+
+body.campV .msHuntOnly{display:none!important}
+.bdWrap{max-width:720px;min-height:calc(100dvh - 150px - env(safe-area-inset-top) - env(safe-area-inset-bottom));display:flex;flex-direction:column}.bdWrap #cBoard{flex:1;display:flex;flex-direction:column;justify-content:flex-end}body.boardV footer,body.boardV .appFoot{display:none}
+.bdL{max-height:none!important;overflow:visible!important;padding:4px 0 8px;gap:8px}
+.mday{align-self:center;font:600 12px Barlow,sans-serif;color:var(--mute);background:var(--chip);border-radius:10px;padding:2px 10px;margin:8px 0 2px}
+.bdIn{position:sticky;bottom:calc(64px + env(safe-area-inset-bottom));display:flex;gap:8px;align-items:flex-end;background:var(--bg);padding:8px 0 10px;border-top:1px solid var(--line);z-index:5}
+.bdIn .btn{min-height:44px}
+#board .msg{max-width:85%;background:var(--panel);border:1px solid var(--line)}#board .msg.me{align-self:flex-end;background:color-mix(in srgb,var(--blaze) 14%,var(--panel));border-color:color-mix(in srgb,var(--blaze) 30%,var(--line))}
+
+/* sticky compact header on hunt and camp pages */
+body.tabV{padding-top:0}
+body.tabV header{position:sticky;top:0;z-index:40;background:color-mix(in srgb,var(--bg) 94%,transparent);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);padding-top:calc(12px + env(safe-area-inset-top))}
+body.tabV #appBar{position:relative;z-index:41}
+:root:has(body.tabV){scroll-padding-top:calc(76px + env(safe-area-inset-top))}
 </style>
 </head>
 <body>
@@ -423,6 +437,7 @@ header{padding-top:calc(18px + 10px)}body.tabV header{padding-top:20px}
     </div>
   </div>
 </section>
+<section id="board" class="view"><div class="plan bdWrap"><div class="uhead"><h2 id="bdTitle">Board</h2><span class="note" id="bdSub"></span></div><div id="cBoard"></div></div></section>
 <section id="plan" class="view"><div class="plan">
   <div class="uhead"><h2 id="pTitle">Trip plan</h2><span class="note" id="pSub"></span></div><div class="roBan">You’re a viewer in this hunt: you can see everything, but only editors can add pins or plan items. Ask the owner or a co-owner to change your permission.</div>
   <p class="next" id="pNext"></p><div id="pDash"></div>
@@ -497,7 +512,7 @@ header{padding-top:calc(18px + 10px)}body.tabV header{padding-top:20px}
   <div class="grp" id="cGrp"></div>
 </section>
 <nav id="tabBar" aria-label="Hunt sections" hidden></nav>
-<div id="moreSheet" hidden><div class="msBack" data-msx="1"></div><div class="msBox" role="dialog" aria-modal="true" aria-labelledby="msT"><div class="msHead"><b id="msT">More</b><button class="btn" data-msx="1" aria-label="Close">✕</button></div><div id="msBody"><a class="btn" href="#home" data-msx="1">⌂ All hunts and camps</a></div></div></div>
+<div id="moreSheet" hidden><div class="msBack" data-msx="1"></div><div class="msBox" role="dialog" aria-modal="true" aria-labelledby="msT"><div class="msHead"><b id="msT">More</b><button class="btn" data-msx="1" aria-label="Close">✕</button></div><div id="msBody"><a class="btn" href="#home" data-msx="1">⌂ All hunts and camps</a><a class="btn msHuntOnly" href="#log" data-msx="1">📝 Hunt log</a></div></div></div>
 <footer><div class="offl" id="offBox"></div>Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> (ODbL): the base for roads, tracks and trails, with Forest Service and BLM travel-map rules on top. Sources: CPW 2026 elk post-draw and secondary-draw reports, 2025 elk harvest report, 2025 post-hunt population and sex-ratio estimates, 2026 big game brochure (hunt code units); CPW GMU boundaries and managed properties; BLM Colorado surface management agency; USFS recreation sites and wilderness; OSRM road routing (OpenStreetMap); Airbnb listings searched Nov 27, 2026 for Oct 2027 dates. OTC units are inferred from where no limited bull tag exists for that season; confirm against the brochure's OTC map. 2027 season dates and prices are not yet set. Always confirm boundaries and access before hunting.</footer>
 <div class="appFoot" id="appFoot" data-noloc><b>Big Game Atlas</b> v<span id="bVer">1.0.0</span> · Updated <span id="bDate">Nov 29, 2026</span><br>Built by Gabe Holum with Claude</div>
 <script src="firebase-config.js"></script>
@@ -2451,20 +2466,26 @@ function blkTap(lo,la){const B=BLKPICK,p=B.p,k=nearSeg(p,[lo,la]),a=p[k],b=p[k+1
   pk.innerHTML=`<b>Now tap where the blocked section ends</b> <button class="lbtn" id="blkX">Cancel</button>`;$('#blkX').onclick=()=>{BLKPICK=null;pk.style.display='none';drawUnit()};drawUnit()}
 
 /* ---------- camp message board (in the camp bar on every camp page) ---------- */
-let BOARDOPEN=false;const msgSeenK=()=>'elkMsgSeen:'+(CAMP?CAMP.id:'');
+let BOARDOPEN=false;const msgSeenK=()=>'elkMsgSeen:'+(CAMP?CAMP.id:activeId()||'');
 const ago=t=>{const m=Math.round((Date.now()-t)/6e4);return m<1?'just now':m<60?m+' min ago':m<1440?Math.round(m/60)+' h ago':new Date(t).toLocaleDateString('en-US',{month:'short',day:'numeric'})};
 const stamp=t=>new Date(t).toLocaleString('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
-function renderBoard(){const B=document.getElementById('cBoard');if(!B||!CAMP)return;if(document.activeElement&&B.contains(document.activeElement)&&document.activeElement.tagName=='TEXTAREA')return;
-  const ms=allIt().filter(i=>i.kind=='msg').sort((a,b)=>(a.at||0)-(b.at||0)),seen=+(LS.get(msgSeenK())||0),nw=ms.filter(m=>(m.at||0)>seen&&!(m.uid&&m.uid==FBU)).length,last=ms[ms.length-1];
+function renderBoard(){const B=document.getElementById('cBoard'),h=activeHunt();if(!B||!h)return;
+  const ms=allIt().filter(i=>i.kind=='msg').sort((a,b)=>(a.at||0)-(b.at||0)),seen=+(LS.get(msgSeenK())||0),nw=ms.filter(m=>(m.at||0)>seen&&!(m.uid&&m.uid==FBU)).length;
   if(BOARDOPEN&&nw)LS.set(msgSeenK(),String(Date.now()));{TABNEW=BOARDOPEN?0:nw;const tb=document.querySelector('#tabBar .tbN');if(tb){tb.textContent=TABNEW>9?'9+':TABNEW;tb.hidden=!TABNEW}}
-  B.innerHTML=`<button type="button" class="cbBar" id="cbTog" aria-expanded="${BOARDOPEN}">💬 <b>Camp board</b>${nw&&!BOARDOPEN?`<span class="cbNew">${nw} new</span>`:''}<span class="pv note">${last?esc((last.by||'Someone')+': '+last.text)+' · '+ago(last.at):'No messages yet'}</span><span aria-hidden="true">${BOARDOPEN?'▴':'▾'}</span></button>
-   ${BOARDOPEN?`<div class="cbP"><div class="cbL" id="cbL">${ms.slice(-60).map(m=>{const mine=m.uid?m.uid==FBU:m.by==myName();return `<div class="msg${mine?' me':''}"><div class="mh"><b>${esc(m.by||'Someone')}</b><span>${stamp(m.at)}</span>${mine?`<button class="lbtn" data-mdel="${esc(m.id)}" aria-label="Delete message" style="margin-left:auto;min-height:24px;padding:0 6px">✕</button>`:''}</div><div class="mt">${esc(m.text)}</div></div>`}).join('')||'<p class="note" style="margin:4px">Post updates, plans and questions for everyone in the camp.</p>'}</div>
-     <div class="hbtn" style="margin:8px 0 0;align-items:flex-end"><textarea id="cbIn" maxlength="1000" rows="2" placeholder="Write a message to the camp" style="${INP};flex:1;min-width:180px;resize:vertical"></textarea><button class="btn pri" id="cbSend" type="button">Send</button></div></div>`:''}`;
-  $('#cbTog').onclick=()=>{BOARDOPEN=!BOARDOPEN;if(BOARDOPEN)LS.set(msgSeenK(),String(Date.now()));renderBoard();if(BOARDOPEN){const l=$('#cbL');if(l)l.scrollTop=l.scrollHeight}};
-  if(BOARDOPEN){const l=$('#cbL');if(l)l.scrollTop=l.scrollHeight;const send=()=>{const t=$('#cbIn').value.trim();if(!t)return;if(grpOn()&&!canEdit()){roToast();return}$('#cbIn').value='';itAdd({kind:'msg',text:t});LS.set(msgSeenK(),String(Date.now()+1000));$('#cbIn').blur();setTimeout(renderBoard,200)};
-    $('#cbSend').onclick=send;$('#cbIn').onkeydown=e=>{if(e.key=='Enter'&&(e.metaKey||e.ctrlKey)){e.preventDefault();send()}};
-    B.querySelectorAll('[data-mdel]').forEach(b=>b.onclick=()=>{if(confirm('Delete this message?'))itDel(b.dataset.mdel)})}}
-
+  if(!BOARDOPEN)return;if(document.activeElement&&B.contains(document.activeElement)&&document.activeElement.tagName=='TEXTAREA'){const l=$('#cbL');if(l&&l.dataset.n==String(ms.length))return}
+  const what=CAMP?'camp':'hunt';const t=$('#bdTitle');if(t)t.textContent=CAMP?'Camp board':'Hunt board';
+  const sb=$('#bdSub');if(sb)sb.textContent=h.sandbox||!h.code?'Messages stay on this device until you share the hunt with partners.':`Messages for everyone in “${h.name}”. Newest at the bottom.`;
+  let lastDay='';const day=t=>new Date(t).toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'});
+  const list=ms.slice(-200).map(m=>{const mine=m.uid?m.uid==FBU:m.by==myName();const d=day(m.at||0),sep=d!=lastDay?`<div class="mday">${d}</div>`:'';lastDay=d;
+    return `${sep}<div class="msg${mine?' me':''}"><div class="mh"><b>${esc(mine?'You':m.by||'Someone')}</b><span>${new Date(m.at).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'})}</span>${mine?`<button class="lbtn" data-mdel="${esc(m.id)}" aria-label="Delete message" style="margin-left:auto;min-height:24px;padding:0 6px">✕</button>`:''}</div><div class="mt">${esc(m.text)}</div></div>`}).join('');
+  const keep=$('#cbIn')?$('#cbIn').value:'';
+  B.innerHTML=`<div class="cbL bdL" id="cbL" data-n="${ms.length}" aria-live="polite">${list||`<p class="note" style="margin:8px 4px">No messages yet. Post updates, plans and questions for everyone in the ${what}.</p>`}</div>
+   <div class="bdIn"><textarea id="cbIn" maxlength="1000" rows="1" placeholder="Message the ${what}" aria-label="Message the ${what}" style="${INP};flex:1;min-width:0;resize:none"></textarea><button class="btn pri" id="cbSend" type="button">Send</button></div>`;
+  const inp=$('#cbIn');inp.value=keep;const grow=()=>{inp.style.height='auto';inp.style.height=Math.min(140,inp.scrollHeight+2)+'px'};inp.oninput=grow;grow();
+  requestAnimationFrame(()=>window.scrollTo(0,document.body.scrollHeight));
+  const send=()=>{const t=inp.value.trim();if(!t)return;if(grpOn()&&!canEdit()){roToast();return}inp.value='';itAdd({kind:'msg',text:t});LS.set(msgSeenK(),String(Date.now()+1000));setTimeout(renderBoard,200)};
+  $('#cbSend').onclick=send;inp.onkeydown=e=>{if(e.key=='Enter'&&(e.metaKey||e.ctrlKey)){e.preventDefault();send()}};
+  B.querySelectorAll('[data-mdel]').forEach(b=>b.onclick=()=>{if(confirm('Delete this message?'))itDel(b.dataset.mdel)})}
 /* ---------- group to-do list (logistics) ---------- */
 const todos=()=>allIt().filter(i=>!i.kind&&i.text).sort((a,b)=>(a.done?1:0)-(b.done?1:0)||String(a.due||'9999').localeCompare(String(b.due||'9999'))||(a.at||0)-(b.at||0));
 function todoAdd(text,due,who){if(!needEdit())return;itAdd({text,done:false,...(due?{due}:{}),...(who&&who!='any'?{who}:{})})}
@@ -2576,7 +2597,7 @@ function campBar(){let bn=document.getElementById('campBar');if(!CAMP||document.
   const uw=UNW[STK]||'Unit',arch=CYEAR<HYR,mg=(()=>{try{return canManage()}catch(e){return false}})();
   bn.innerHTML=`<div class="cbRow"><label class="cbY">⛺ Season <select id="cbYr">${ys.map(y=>`<option value="${y}"${y==CYEAR?' selected':''}>${y}${y==HYR?' (this year)':y<HYR?' (archived)':''}</option>`).join('')}<option value="older">Earlier year…</option></select></label>
     <span class="cbU">${CAMP.units.map(u=>`<a class="lbtn${V&&V.id==u?' on':''}" href="#gmu-${u}">${uw} ${u}</a>`).join('')}<button class="lbtn" id="cbEd" type="button" title="Change the camp’s units">Edit units</button>${CAMP.base?'<button class="lbtn" id="cbBase" type="button" title="Centre the map on base camp">⛺ Base camp</button>':''}</span></div>${!CAMP.base&&campCanBase()?'<div class="cbA" style="color:var(--mute)">Set base camp: tap its spot on the map and choose “Set as base camp”. The map then opens centred there for everyone.</div>':''}
-    <div id="cBoard"></div>${arch?`<div class="cbA">📦 The ${CYEAR} season is archived${CUNLOCK?' and unlocked for editing.':': plans, the hunt log and season pins are read-only.'} ${CUNLOCK?'<button class="lbtn" id="cbLock" type="button">Lock it again</button>':mg?'<button class="lbtn" id="cbUnl" type="button">Unlock to edit</button>':''}</div>`:''}`;
+    ${arch?`<div class="cbA">📦 The ${CYEAR} season is archived${CUNLOCK?' and unlocked for editing.':': plans, the hunt log and season pins are read-only.'} ${CUNLOCK?'<button class="lbtn" id="cbLock" type="button">Lock it again</button>':mg?'<button class="lbtn" id="cbUnl" type="button">Unlock to edit</button>':''}</div>`:''}`;
   bn.querySelector('#cbYr').onchange=e=>{let y=e.target.value;if(y=='older'){const v=prompt('Which hunting year? (e.g. '+(ymin-1)+')',String(ymin-1));y=parseInt(v,10);if(!(y>1950&&y<=HYR)){e.target.value=CYEAR;return}if(y<ymin)LS.set('elkCampYmin:'+CAMP.id,String(y))}
     y=+y;if(y==HYR)LS.set('elkCampYr:'+CAMP.id,null);else LS.set('elkCampYr:'+CAMP.id,String(y));location.reload()};
   {const bb=bn.querySelector('#cbBase');if(bb)bb.onclick=()=>{const u=CAMP.units.find(x=>G[x]);if(location.hash!='#gmu-'+u&&!$('#unit').classList.contains('on')){location.hash='#gmu-'+u;return}campView();drawUnit()}}
@@ -2778,8 +2799,8 @@ function kml(){const pts=[...wpPts(),...exportPts()];return `<?xml version="1.0"
 function gpx(){return `<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="Big Game Atlas" xmlns="http://www.topografix.com/GPX/1/1">\n`+[...wpPts(),...exportPts()].map(p=>`<wpt lat="${p.lat.toFixed(5)}" lon="${p.lng.toFixed(5)}"><name>${xml(p.n)}</name><desc>${xml(p.d)}</desc></wpt>`).join('\n')+'\n</gpx>'}
 async function copyOut(t,label){$('#cpOut').value=t;if(!stars.length){$('#cpMsg').textContent='Shortlist some units first.';return}try{await navigator.clipboard.writeText(t);$('#cpMsg').textContent=label+' copied. Paste it into a text file and save it as .'+label.toLowerCase()+'.'}catch(e){$('#cpOut').select();$('#cpMsg').textContent='Copy was blocked here; the text is selected below, press Ctrl/Cmd+C.'}}
 /* ---------- routing ---------- */
-function show(v,noScroll){for(const id of ['state','unit','compare','plan','tables','hunt','home'])$('#'+id).classList.toggle('on',id==v);document.body.classList.toggle('homeV',v=='home');document.body.classList.toggle('notState',v!='state');if(v!='home')huntHeader();if(v!='home'&&!activeId()){location.hash='#home';return}$('#ctrl').style.display=v=='state'?'':'none';$('#back').style.display=v=='state'?'none':'';if(v!='state'&&!noScroll)window.scrollTo(0,0)}
-function route(){const h=location.hash;if(h=='#home'||!activeId()){home();return}if(CAMP&&!isHunt()&&CAMP.units.some(u=>G[u])&&(h==''||h=='#'||h=='#map-view'||h=='#compare')){location.replace(location.pathname+location.search+'#gmu-'+CAMP.units.find(u=>G[u]));return}const m=h.match(/^#gmu-(\d+)$/);if(m&&G[+m[1]])unitSheet(+m[1]);else if(h=='#hunt'||(isHunt()&&(h==''||h=='#'||h=='#map-view')))hunt();else if(h=='#statewide'){show('state');drawState()}else if(h=='#compare')compare();else if(h=='#plan')plan();else if(h=='#log'){plan();setTimeout(()=>{const d=document.querySelector('#plan details[data-k=log]');if(d){d.open=true;d.scrollIntoView({block:'start'})}},60)}else if(h=='#board'&&CAMP){BOARDOPEN=true;const u=CAMP.units.find(x=>G[x])??CAMP.units[0];unitSheet(u);try{renderBoard()}catch(e){}setTimeout(()=>{const b=document.getElementById('cBoard');if(b)b.scrollIntoView({block:'start'})},60)}else if(h=='#tables')tables();else show('state')}
+function show(v,noScroll){for(const id of ['state','unit','compare','plan','tables','hunt','home','board'])$('#'+id).classList.toggle('on',id==v);document.body.classList.toggle('homeV',v=='home');document.body.classList.toggle('notState',v!='state');if(v!='home')huntHeader();if(v!='home'&&!activeId()){location.hash='#home';return}$('#ctrl').style.display=v=='state'?'':'none';$('#back').style.display=v=='state'?'none':'';if(v!='state'&&!noScroll)window.scrollTo(0,0)}
+function route(){const h=location.hash;if(h=='#home'||!activeId()){home();return}if(CAMP&&!isHunt()&&CAMP.units.some(u=>G[u])&&(h==''||h=='#'||h=='#map-view'||h=='#compare')){location.replace(location.pathname+location.search+'#gmu-'+CAMP.units.find(u=>G[u]));return}const m=h.match(/^#gmu-(\d+)$/);if(m&&G[+m[1]])unitSheet(+m[1]);else if(h=='#hunt'||(isHunt()&&(h==''||h=='#'||h=='#map-view')))hunt();else if(h=='#statewide'){show('state');drawState()}else if(h=='#compare')compare();else if(h=='#plan')plan();else if(h=='#log'){plan();setTimeout(()=>{const d=document.querySelector('#plan details[data-k=log]');if(d){d.open=true;d.scrollIntoView({block:'start'})}},60)}else if(h=='#board'){BOARDOPEN=true;show('board');try{renderBoard()}catch(e){}}else if(h=='#tables')tables();else show('state')}
 
 /* ---------- Map first: compact header, bottom tab bar, More sheet (Nov 2026) ---------- */
 const TABI={map:'<path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z M9 3v15 M15 6v15"/>',plan:'<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4h6v3H9z M8 12h8 M8 16h5"/>',
@@ -2789,9 +2810,9 @@ let TABNEW=0;
 function tabBar(){const n=document.getElementById('tabBar');if(!n)return;const h=activeHunt(),home=document.body.classList.contains('homeV');
   if(!h||home){n.hidden=true;document.body.classList.remove('tabV');return}
   document.body.classList.add('tabV');n.hidden=false;msInit();
-  const hs=location.hash,cur=hs=='#plan'?'plan':hs=='#compare'?'star':hs=='#log'?'log':hs=='#board'?'board':(hs=='#tables'||hs=='#hunt')?'more':'map';
+  const hs=location.hash,cur=hs=='#plan'?'plan':hs=='#compare'?'star':hs=='#log'?(CAMP?'log':'plan'):hs=='#board'?'board':(hs=='#tables'||hs=='#hunt')?'more':'map';
   const T=CAMP?[['map','Map','#map-view'],['plan','Logistics','#plan'],['log','Log','#log'],['board','Board','#board'],['more','More','#more']]
-    :[['map','Map','#map-view'],['plan','Trip plan','#plan'],['star','Compare','#compare'],['log','Log','#log'],['more','More','#more']];
+    :[['map','Map','#map-view'],['plan','Trip plan','#plan'],['star','Compare','#compare'],['board','Board','#board'],['more','More','#more']];
   n.innerHTML=T.map(([k,l,href])=>`<a href="${href}" data-tab="${k}"${k==cur?' aria-current="page"':''}><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">${TABI[k]}</svg><span>${l}</span>${k=='board'?`<i class="nb tbN"${TABNEW&&cur!='board'?'':' hidden'}>${TABNEW>9?'9+':TABNEW}</i>`:''}${k=='star'&&stars.length?`<i class="tbC">${stars.length}</i>`:''}</a>`).join('');
   n.querySelector('[data-tab=more]').onclick=e=>{e.preventDefault();msOpen()};
   const st=(h&&h.state)||'CO',t=document.getElementById('ttlH');if(t)t.textContent=h.sandbox?'Exploring '+(STATES[st]||{}).name:h.name;
@@ -2804,7 +2825,7 @@ function msInit(){const b=document.getElementById('msBody');if(!b||b.dataset.ok)
   document.addEventListener('keydown',e=>{if(e.key=='Escape'&&!S.hidden)msClose()})}
 function msOpen(){const S=document.getElementById('moreSheet');S.hidden=false;document.body.classList.add('msOn');const f=S.querySelector('.msBox .btn');if(f)f.focus()}
 function msClose(){const S=document.getElementById('moreSheet');if(S.hidden)return;S.hidden=true;document.body.classList.remove('msOn');const m=document.querySelector('#tabBar [data-tab=more]');if(m)m.focus()}
-{const _ro=route;route=function(){if(location.hash=='#more'){history.replaceState(null,'',location.pathname+location.search+'#map-view');msOpen()}_ro.apply(this,arguments);try{tabBar()}catch(e){console.warn(e)}}}
+{const _ro=route;route=function(){BOARDOPEN=location.hash=='#board';document.body.classList.toggle('boardV',BOARDOPEN);if(location.hash=='#more'){history.replaceState(null,'',location.pathname+location.search+'#map-view');msOpen()}_ro.apply(this,arguments);try{tabBar()}catch(e){console.warn(e)}}}
 {const _ho=home;home=function(){_ho.apply(this,arguments);try{tabBar()}catch(e){}}}
 function refresh(){metrics();drawState();save();if($('#unit').classList.contains('on'))unitSheet(V.id)}
 async function init(){
