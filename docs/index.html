@@ -265,6 +265,8 @@ body.homeV #acctBox .lcard{border-radius:12px;padding:8px 10px 8px 12px}
  #unit .ugrid{align-items:start}
  #unit .ugrid>div:first-child{position:sticky;top:96px;max-height:calc(100dvh - 196px);overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
  body.tabV #unit .cv:not(.full) canvas{height:calc(100dvh - 300px);min-height:420px}
+ /* full-screen map: drop the sticky column so the map covers the header and tab bar */
+ body.cvFullOn #unit .ugrid>div:first-child{position:static;max-height:none;overflow:visible}
 }
 /* Map first (option C) */
 .bgaHome{display:flex;flex:none;text-decoration:none}.ttlTx{min-width:0;display:flex;flex-direction:column}.ttlMeta,.ttlSt{display:none}
@@ -1140,7 +1142,7 @@ function bindUnit(){const cv=$('#cv');
   $('#zmeas').onclick=()=>{if(PIN)setPin(false);if(RP)rpClose();setMeas(!MEAS)};$('#mDone').onclick=()=>setMeas(false);
   $('#mUndo').onclick=()=>{MPTS.pop();updMeas();drawUnit()};$('#mClr').onclick=()=>{MPTS=[];updMeas();drawUnit()};
   $('#mGpx').onclick=async()=>{if(MPTS.length<2)return;const t=measGpx(),o=$('#mOut');try{await navigator.clipboard.writeText(t);$('#measTxt').insertAdjacentHTML('beforeend',' <b style="color:var(--forest)">GPX copied</b>: paste into a .gpx file for onX or Gaia.')}catch(e){o.value=t;o.hidden=false;o.select()}};
-  const cvw=cv.parentElement;fsLegInit(cvw);const setFull=on=>{cvw.classList.toggle('full',on);$('#zfull').setAttribute('aria-pressed',on);document.body.style.overflow=on?'hidden':''};
+  const cvw=cv.parentElement;fsLegInit(cvw);const setFull=on=>{cvw.classList.toggle('full',on);$('#zfull').setAttribute('aria-pressed',on);document.body.style.overflow=on?'hidden':'';document.body.classList.toggle('cvFullOn',on)};
   $('#zfull').onclick=()=>setFull(!cvw.classList.contains('full'));
   $('#zfld').onclick=()=>{const f=$('#field');const on=f.style.display!='block';f.style.display=on?'block':'none';$('#zfld').setAttribute('aria-pressed',on);if(on)renderField()};
   $('#zloc').onclick=()=>{if(GPSW!=null){if(REC){const pk=$('#pick');pk.textContent='Stop the track recording first (field tools).';pk.style.display='block';return}navigator.geolocation.clearWatch(GPSW);GPSW=null;GPS=null;$('#zloc').setAttribute('aria-pressed',false);drawUnit();return}
