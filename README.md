@@ -107,6 +107,15 @@ Montana data lives in `docs/states/mt/` and is built by `tools/mt_build.py` (sta
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
+    function isAdmin() {
+      return request.auth != null
+        && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+    }
+    // A hunt or camp that was deleted (guest cleanup or by an admin) leaves a note here
+    match /deleted/{code} {
+      allow read: if request.auth != null;
+      allow create, update: if isAdmin();
+    }
     match /users/{uid} {
       allow read, write: if request.auth != null && request.auth.uid == uid;
     }
@@ -120,10 +129,6 @@ service cloud.firestore {
       allow write: if false;
     }
     match /suggestions/{id} {
-      function isAdmin() {
-        return request.auth != null
-          && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
-      }
       allow create: if request.auth != null
         && request.resource.data.uid == request.auth.uid
         && request.resource.data.keys().hasOnly(['uid', 'name', 'text', 'at', 'where', 'ver'])
@@ -166,20 +171,25 @@ service cloud.firestore {
       match /members/{uid} {
         allow read: if signedIn();
         allow write: if signedIn() && request.auth.uid == uid;
+        allow delete: if isAdmin();
       }
       match /claims/{uid} {
         allow read, write: if signedIn() && request.auth.uid == uid;
+        allow read, delete: if isAdmin();
       }
       match /items/{id} {
         allow read: if signedIn();
         allow write: if canEdit();
+        allow delete: if isAdmin();
       }
       match /photos/{id} {
         allow read: if signedIn();
         allow write: if canEdit();
+        allow delete: if isAdmin();
       }
       match /meta/{doc} {
         allow read: if signedIn();
+        allow delete: if isAdmin();
         allow create: if signedIn();
         allow update: if doc == 'trip' ? canEdit()
           : role() == 'owner'
@@ -404,3 +414,14 @@ Pins live in each person's member doc, so each app copies its own "only for this
 ## Trail-camera import (Nov 2026)
 
 Hunt log → Field log → "Import trail-camera photos", or "Import this camera’s photos" on a Trail camera pin. Up to 60 photos per batch. Each checked photo becomes a hunt-log pin (`seen` by default; the type and count can be changed per photo). The pin's id is the time the photo was taken, so the entry is dated by the camera. In camps, the photo's date also picks its season. The spot comes from the photo's EXIF GPS; without GPS, the photo goes on the chosen camera pin. EXIF is read in the browser (`exifRead`: DateTimeOriginal and GPS). Photos are stored at 800 px to save space.
+
+### Guest cleanup and deleting hunts (Nov 2026)
+
+Each daily run of the Admin stats job deletes every hunt or camp where **nobody has an account** and **nobody has been active for 7 days**. Activity counts any write (member doc, items) and any guest opening the app online (Auth refresh time). It also deletes those groups' guest logins, plus guest logins that aren't in any remaining group. Groups with any account holder are never deleted automatically. Safeguards:
+- At most 50 groups are deleted per run.
+- A run deletes nothing when at least 6 groups, and more than half of all groups, qualify. To allow one such run, set the repository variable `CLEANUP_FORCE=1`.
+- The repository variable `CLEANUP_DAYS` changes the 7 days; set it to 0 to turn cleanup off.
+
+A deleted group leaves `deleted/{code}` behind. When a member's app opens it, the app turns it into a personal plan on that phone (its pins and notes stay) and explains why. Guests with a shared hunt see the 7-day rule on the Home sign-in card.
+
+Admins can tap a hunt or camp on the dashboard to see its size, what's in it and who's in it, and delete it (they confirm by typing its name). The Firestore rules let admins delete group documents.

@@ -1,6 +1,15 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
+    function isAdmin() {
+      return request.auth != null
+        && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+    }
+    // A hunt or camp that was deleted (guest cleanup or by an admin) leaves a note here
+    match /deleted/{code} {
+      allow read: if request.auth != null;
+      allow create, update: if isAdmin();
+    }
     match /users/{uid} {
       allow read, write: if request.auth != null && request.auth.uid == uid;
     }
@@ -14,10 +23,6 @@ service cloud.firestore {
       allow write: if false;
     }
     match /suggestions/{id} {
-      function isAdmin() {
-        return request.auth != null
-          && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
-      }
       allow create: if request.auth != null
         && request.resource.data.uid == request.auth.uid
         && request.resource.data.keys().hasOnly(['uid', 'name', 'text', 'at', 'where', 'ver'])
@@ -60,20 +65,25 @@ service cloud.firestore {
       match /members/{uid} {
         allow read: if signedIn();
         allow write: if signedIn() && request.auth.uid == uid;
+        allow delete: if isAdmin();
       }
       match /claims/{uid} {
         allow read, write: if signedIn() && request.auth.uid == uid;
+        allow read, delete: if isAdmin();
       }
       match /items/{id} {
         allow read: if signedIn();
         allow write: if canEdit();
+        allow delete: if isAdmin();
       }
       match /photos/{id} {
         allow read: if signedIn();
         allow write: if canEdit();
+        allow delete: if isAdmin();
       }
       match /meta/{doc} {
         allow read: if signedIn();
+        allow delete: if isAdmin();
         allow create: if signedIn();
         allow update: if doc == 'trip' ? canEdit()
           : role() == 'owner'

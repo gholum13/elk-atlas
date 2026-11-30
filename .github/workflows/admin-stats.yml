@@ -24,6 +24,8 @@ jobs:
         env:
           FIREBASE_SA: ${{ secrets.FIREBASE_SA }}
           ADMIN_EMAILS: ${{ secrets.ADMIN_EMAILS }}
+          CLEANUP_DAYS: ${{ vars.CLEANUP_DAYS || '7' }}
+          CLEANUP_FORCE: ${{ vars.CLEANUP_FORCE }}
           GH_TOKEN: ${{ github.token }}
         run: |
           export PAGES_BYTES=$(du -sb ../../docs | cut -f1)

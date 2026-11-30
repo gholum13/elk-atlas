@@ -15,6 +15,8 @@ const sa = JSON.parse(process.env.FIREBASE_SA || '{}');
 if (!sa.project_id) { console.error('FIREBASE_SA secret is missing or not a service-account key'); process.exit(1); }
 const app = initializeApp({ credential: cert(sa) });
 const auth = getAuth(app), db = getFirestore(app);
+const DAYS = Number(process.env.CLEANUP_DAYS ?? 7);  // guest-only groups idle this long are deleted (0 = never)
+const MAX_DEL = 50;                                    // at most this many groups per run
 const admins = (process.env.ADMIN_EMAILS || '').split(',').map(s => s.trim().toLowerCase()).filter(Boolean);
 
 // ---- Firestore size estimate (https://firebase.google.com/docs/firestore/storage-size)
@@ -100,6 +102,45 @@ async function main() {
   const out = { size: {}, docs: [], reads: 0 };
   await walk(out);
 
+  // ---- Cleanup: a hunt or camp where nobody has an account and nobody has been active for
+  // DAYS days is deleted, with its guests' logins. Groups with any account holder are never touched.
+  const day = 864e5, now = Date.now() + Number(process.env.STATS_SHIFT_DAYS || 0) * day; // shift is for testing only
+  const authBy = new Map(users.map(u => [u.uid, u]));
+  const isAcct = uid => { const u = authBy.get(uid); return !!(u && (u.providerData || []).length); };
+  const seenOf = uid => { const u = authBy.get(uid); if (!u) return 0; const m = u.metadata; return Math.max(Date.parse(m.lastRefreshTime || 0) || 0, Date.parse(m.lastSignInTime || 0) || 0, Date.parse(m.creationTime || 0) || 0); };
+  const codes = new Set(out.docs.filter(d => d.path.startsWith('groups/')).map(d => d.path.split('/')[1]));
+  const ginfo = new Map();
+  for (const code of codes) {
+    const docs = out.docs.filter(d => d.path.startsWith('groups/' + code + '/'));
+    const mem = docs.filter(d => /\/members\/[^/]+$/.test(d.path)).map(d => d.path.split('/')[3]);
+    const meta = docs.find(d => d.path.endsWith('/meta/hunt'));
+    let last = Number(meta?.data.created) || 0;
+    for (const d of docs) { const t = Number(d.data.at) || 0; if (t < now + day && t > last) last = t; }
+    for (const uid of mem) last = Math.max(last, seenOf(uid));
+    ginfo.set(code, { code, mem, last, acct: mem.some(isAcct), name: String(meta?.data.name || ''), camp: !!meta?.data.camp });
+  }
+  const stale = DAYS > 0 ? [...ginfo.values()].filter(g => !g.acct && now - g.last > DAYS * day).sort((a, b) => a.last - b.last) : [];
+  const cleanup = { at: now, days: DAYS, groups: [], guests: 0, paused: '' };
+  if (stale.length > MAX_DEL) cleanup.paused = `${stale.length} groups qualified; only the ${MAX_DEL} oldest were deleted this run`;
+  if (stale.length >= 6 && stale.length > ginfo.size / 2 && process.env.CLEANUP_FORCE !== '1') { cleanup.paused = `Skipped: ${stale.length} of ${ginfo.size} groups qualified, which looks wrong. Nothing was deleted. If it's right, set the repository variable CLEANUP_FORCE to 1 for one run.`; stale.length = 0; }
+  for (const g of stale.slice(0, MAX_DEL)) {
+    await db.recursiveDelete(db.doc('groups/' + g.code));
+    await db.doc('deleted/' + g.code).set({ at: now, why: 'guest', days: DAYS });
+    cleanup.groups.push({ name: g.name, camp: g.camp, members: g.mem.length, last: g.last });
+    out.docs = out.docs.filter(d => !d.path.startsWith('groups/' + g.code + '/'));
+    ginfo.delete(g.code);
+  }
+  // Guest logins idle that long and not in any remaining group (a returning guest just gets a new one)
+  const inGroup = new Set([...ginfo.values()].flatMap(g => g.mem));
+  const goneGuests = DAYS > 0 ? users.filter(u => !(u.providerData || []).length && now - seenOf(u.uid) > DAYS * day && !inGroup.has(u.uid)).map(u => u.uid) : [];
+  for (let i = 0; i < goneGuests.length; i += 1000) await auth.deleteUsers(goneGuests.slice(i, i + 1000));
+  for (const uid of goneGuests) { await db.doc('users/' + uid).delete().catch(() => {}); }
+  cleanup.guests = goneGuests.length;
+  if (goneGuests.length) { const gs = new Set(goneGuests); for (let i = users.length - 1; i >= 0; i--) if (gs.has(users[i].uid)) users.splice(i, 1); out.docs = out.docs.filter(d => !(d.path.startsWith('users/') && gs.has(d.path.split('/')[1]))); }
+  // size per kind, recomputed without the deleted docs
+  out.size = {};
+  for (const d of out.docs) { const name = nameSz(d.path), k = kindOf(d.path), x = out.size[k] || (out.size[k] = { docs: 0, bytes: 0, idx: 0 }); x.docs++; x.bytes += name + valSz(d.data) + 32; x.idx += idxSz(name, d.data); }
+
   const meta = out.docs.filter(d => /^groups\/[^/]+\/meta\/hunt$/.test(d.path));
   const members = out.docs.filter(d => /^groups\/[^/]+\/members\/[^/]+$/.test(d.path));
   const isCamp = new Map(meta.map(d => [d.path.split('/')[1], !!d.data.camp]));
@@ -111,14 +152,15 @@ async function main() {
     groupsByUid.set(uid, g);
     if (m.data.name) (namesByUid.get(uid) || namesByUid.set(uid, new Set()).get(uid)).add(String(m.data.name));
   }
-  const day = 864e5, now = Date.now();
   const rows = users.map(u => userRow(u, groupsByUid, namesByUid)).sort((a, b) => (b.created || 0) - (a.created || 0));
-  const groups = meta.map(d => {
-    const code = d.path.split('/')[1], D = d.data;
-    const mem = members.filter(m => m.path.startsWith('groups/' + code + '/')).length;
-    const items = out.docs.filter(x => x.path.startsWith('groups/' + code + '/items/')).length;
-    const photos = out.docs.filter(x => x.path.startsWith('groups/' + code + '/photos/')).length;
-    return { name: String(D.name || ''), camp: !!D.camp, state: D.state || 'CO', created: D.created || null, members: mem, items, photos, demo: /demo/i.test(String(D.name || '')) };
+  const groups = [...ginfo.values()].map(g => {
+    const code = g.code, D = (meta.find(d => d.path.split('/')[1] === code) || { data: {} }).data;
+    const docs = out.docs.filter(x => x.path.startsWith('groups/' + code + '/'));
+    const by = {}; let bytes = 0;
+    for (const x of docs) { const n = nameSz(x.path), b = n + valSz(x.data) + 32 + idxSz(n, x.data), k = kindOf(x.path); bytes += b; const o = by[k] || (by[k] = { docs: 0, bytes: 0 }); o.docs++; o.bytes += b; }
+    const kinds = {}; for (const x of docs) if (/\/items\//.test(x.path)) { const k = String(x.data.kind || 'todo'); kinds[k] = (kinds[k] || 0) + 1; }
+    const who = g.mem.map(uid => { const m = members.find(x => x.path === 'groups/' + code + '/members/' + uid); return { n: String(m?.data.name || ''), acct: isAcct(uid), pins: (m?.data.wps || []).length }; });
+    return { code, name: String(D.name || g.name || ''), camp: !!D.camp, state: D.state || 'CO', created: D.created || null, members: g.mem.length, items: by.items?.docs || 0, photos: by.photos?.docs || 0, bytes, by, kinds, who, last: g.last || null, acct: g.acct, demo: /demo/i.test(String(D.name || '')), nometa: !D.name && !D.created };
   }).sort((a, b) => (b.created || 0) - (a.created || 0));
 
   let fsDocs = 0, fsBytes = 0, fsIdx = 0;
@@ -147,8 +189,10 @@ async function main() {
     },
     groups: {
       hunts: groups.filter(g => !g.camp).length, camps: groups.filter(g => g.camp).length,
-      list: groups.slice(0, 300),
+      list: groups.slice(0, 500),
     },
+    cleanup,
+    cleanupDays: DAYS,
     storage: {
       firestore: { docs: fsDocs, bytes: fsBytes, idx: fsIdx, limit: SPARK_FIRESTORE, plan: 'Firebase Spark (free)', by: out.size },
       pages: { bytes: pages, limit: PAGES_SITE, plan: 'GitHub Pages' },
@@ -161,6 +205,11 @@ async function main() {
   await batch.commit();
   const h = await db.doc('admin/history').get(), pts = (h.data()?.pts || []).sort((a, b) => a.t - b.t);
   if (pts.length > 120) await db.doc('admin/history').set({ pts: pts.slice(-120) });
+  if (cleanup.groups.length || cleanup.guests || cleanup.paused) {
+    await db.doc('admin/cleanup').set({ runs: FieldValue.arrayUnion({ at: now, groups: cleanup.groups.length, guests: cleanup.guests, paused: cleanup.paused, list: cleanup.groups.map(g => ({ n: g.name, camp: g.camp, m: g.members, last: g.last })) }) }, { merge: true });
+  }
+  { const c = await db.doc('admin/cleanup').get(), r = (c.data()?.runs || []).sort((a, b) => a.at - b.at); if (r.length > 60) await db.doc('admin/cleanup').set({ runs: r.slice(-60) }); }
+  console.log(`cleanup: ${cleanup.groups.length} guest-only groups and ${cleanup.guests} guest logins deleted${cleanup.paused ? ' (' + cleanup.paused + ')' : ''}`);
   console.log(`users ${users.length} (${stats.users.accounts} accounts), hunts ${stats.groups.hunts}, camps ${stats.groups.camps}, firestore ~${((fsBytes + fsIdx) / 1048576).toFixed(1)} MiB in ${fsDocs} docs, admins ${adminUids.length}`);
 }
 main().catch(e => { console.error(e); process.exit(1); });
