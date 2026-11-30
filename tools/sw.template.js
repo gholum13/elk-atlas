@@ -46,11 +46,22 @@ async function networkFirst(req) {
   }
 }
 
+async function shellFirst(req) {
+  const c = await caches.open(CORE_CACHE);
+  const hit = (await c.match(req, { ignoreSearch: true })) || (await c.match('index.html')) || (await c.match('./'));
+  if (hit) return hit;
+  return networkFirst(req);
+}
+
 self.addEventListener('fetch', e => {
   const req = e.request;
   if (req.method !== 'GET') return;
   const u = new URL(req.url);
-  if (req.mode === 'navigate') { e.respondWith(networkFirst(req)); return; }
+  // the app page opens straight from this phone's copy (no waiting on a weak signal); a new release installs a new worker,
+  // which brings a fresh copy, and the page offers a reload ("The atlas has been updated")
+  if (req.mode === 'navigate') { e.respondWith(shellFirst(req)); return; }
+  // Firebase's libraries are versioned URLs: keep them so shared hunts and camps open with no signal
+  if (u.hostname === 'www.gstatic.com' && u.pathname.startsWith('/firebasejs/')) { e.respondWith(cacheFirst(req, 'elk-fb')); return; }
   if (u.origin === location.origin && u.searchParams.has('v')) { e.respondWith(cacheFirst(req, ASSET_CACHE)); return; }
   if (u.hostname === 'fonts.googleapis.com' || u.hostname === 'fonts.gstatic.com') { e.respondWith(cacheFirst(req, FONT_CACHE)); return; }
   if (u.hostname === 'gis.blm.gov' && u.pathname.includes('/MapServer/tile/')) { e.respondWith((async () => { const hit = await caches.match(req.url, { cacheName: 'elk-tiles' }); return hit || fetch(req); })()); return; }
