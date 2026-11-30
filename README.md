@@ -345,3 +345,8 @@ The **Import pins** button next to the unit map reads a GPX or KML file and adds
 - **Message reactions** on hunt and camp boards (👍 ❤️ 😂 😮 🦌 🎯), stored on the message as `rx["<emoji #>|<user>"]`.
 - **Pins are the hunt log**: pin types are grouped into Places (stand, blind, camera, food, water, camp, parking, gate, hazard) and Hunt log (deer/elk seen, buck/bull seen, rub or scrape, tracks, bedding, shot, animal down, field note). Hunt-log pins are dated, signed, carry an optional count and note (synced through the member doc), and are what Hunt log → Field log lists; "Log here" and "Log a sighting" drop one. Older `kind:'log'` entries still show.
 - **Camp tiles** on the map page are rebuilt when shared trails, partners' pins, harvests or members arrive, and include season sightings with a link to the field log.
+- **Board**: reply to a message (quoted above yours, tap to jump to it) and pin messages to a strip at the top.
+- **Photos on pins**: a ~120 px thumbnail syncs with the pin; the full photo is stored like harvest photos and opens from the pin or the field log.
+- **Hunt-log pin layer** (Layers → Hunt-log pins): show only hunt-log pins, filter by type and time (this season, 7 or 30 days, all seasons), heatmap of sign and sightings. Legend: "Your pins" plus a Pin symbols fold-out.
+- **Season recap** (Hunt log → Stats → Season recap): harvests, sightings by week, sign, busiest stands and blinds, leaderboard; share as text or print / save as PDF.
+- **Early access** badge next to the title on every page and the splash screen.
