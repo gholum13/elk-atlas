@@ -109,6 +109,11 @@ async function main() {
   const isAcct = uid => { const u = authBy.get(uid); return !!(u && (u.providerData || []).length); };
   const seenOf = uid => { const u = authBy.get(uid); if (!u) return 0; const m = u.metadata; return Math.max(Date.parse(m.lastRefreshTime || 0) || 0, Date.parse(m.lastSignInTime || 0) || 0, Date.parse(m.creationTime || 0) || 0); };
   const codes = new Set(out.docs.filter(d => d.path.startsWith('groups/')).map(d => d.path.split('/')[1]));
+  // Account holders also keep a list of their hunts (users/{uid}.hunts). A group in any account's
+  // list counts as having an account holder, even if that person's member doc is under a guest login
+  // from another device or an older install.
+  const acctCodes = new Map();
+  for (const d of out.docs) { const p = d.path.split('/'); if (p[0] !== 'users' || p.length !== 2 || !isAcct(p[1])) continue; for (const h of d.data.hunts || []) if (h && h.code) (acctCodes.get(h.code) || acctCodes.set(h.code, new Set()).get(h.code)).add(p[1]); }
   const ginfo = new Map();
   for (const code of codes) {
     const docs = out.docs.filter(d => d.path.startsWith('groups/' + code + '/'));
@@ -117,7 +122,9 @@ async function main() {
     let last = Number(meta?.data.created) || 0;
     for (const d of docs) { const t = Number(d.data.at) || 0; if (t < now + day && t > last) last = t; }
     for (const uid of mem) last = Math.max(last, seenOf(uid));
-    ginfo.set(code, { code, mem, last, acct: mem.some(isAcct), name: String(meta?.data.name || ''), camp: !!meta?.data.camp });
+    const listed = [...(acctCodes.get(code) || [])];
+    for (const uid of listed) last = Math.max(last, seenOf(uid));
+    ginfo.set(code, { code, mem, listed, last, acct: mem.some(isAcct) || listed.length > 0, name: String(meta?.data.name || ''), camp: !!meta?.data.camp });
   }
   const stale = DAYS > 0 ? [...ginfo.values()].filter(g => !g.acct && now - g.last > DAYS * day).sort((a, b) => a.last - b.last) : [];
   const cleanup = { at: now, days: DAYS, groups: [], guests: 0, paused: '' };
@@ -159,7 +166,7 @@ async function main() {
     const by = {}; let bytes = 0;
     for (const x of docs) { const n = nameSz(x.path), b = n + valSz(x.data) + 32 + idxSz(n, x.data), k = kindOf(x.path); bytes += b; const o = by[k] || (by[k] = { docs: 0, bytes: 0 }); o.docs++; o.bytes += b; }
     const kinds = {}; for (const x of docs) if (/\/items\//.test(x.path)) { const k = String(x.data.kind || 'todo'); kinds[k] = (kinds[k] || 0) + 1; }
-    const who = g.mem.map(uid => { const m = members.find(x => x.path === 'groups/' + code + '/members/' + uid); return { n: String(m?.data.name || ''), acct: isAcct(uid), pins: (m?.data.wps || []).length }; });
+    const who = [...g.mem, ...g.listed.filter(u => !g.mem.includes(u))].map(uid => { const m = members.find(x => x.path === 'groups/' + code + '/members/' + uid); const u = authBy.get(uid); return { n: String(m?.data.name || u?.displayName || u?.email || ''), acct: isAcct(uid), pins: (m?.data.wps || []).length, ...(m ? {} : { listOnly: true }) }; });
     return { code, name: String(D.name || g.name || ''), camp: !!D.camp, state: D.state || 'CO', created: D.created || null, members: g.mem.length, items: by.items?.docs || 0, photos: by.photos?.docs || 0, bytes, by, kinds, who, last: g.last || null, acct: g.acct, demo: /demo/i.test(String(D.name || '')), nometa: !D.name && !D.created };
   }).sort((a, b) => (b.created || 0) - (a.created || 0));
 
