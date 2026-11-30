@@ -226,3 +226,7 @@ A camp is a shared hunt that's permanent: land a group owns or a spot it hunts e
 - **What moves:** a point only moves where the stripe is clear and beats the drawn line's spot, over at least 24 m. Everything else eases back to the drawn line, and ends touching a road stay put.
 - **Preview and undo:** results are previewed (green = snapped, orange = as drawn). Keeping a result stores the previous geometry in `orig`, and "Undo snap" restores it.
 - **Tests:** OSM two-tracks pushed 6–9 m off came back to about 1 m. Unmoved lines stayed within about 1 m.
+
+## Home screen
+
+Hunts and camps are listed as cards: tap the name to open it, the state outline sits beside it, and ⋯ holds Edit, Invite and Delete/Leave. A blaze bubble on a card counts new expenses, board messages and to-dos that other people added since you last opened it (9+ above nine). The account bar at the top shows who is signed in, sync status and Sign out. Every page ends with the version, credits and last-updated date (stamped by `tools/build.py`).
