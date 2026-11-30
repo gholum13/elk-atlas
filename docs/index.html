@@ -319,7 +319,7 @@ body.campV details[data-k=u_grp],body.campV details[data-k=u_rent]{display:none!
 .eaTag{display:inline-block;align-self:flex-start;font:700 10.5px/1 Barlow,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--forest);border:1.5px solid currentColor;border-radius:20px;padding:3px 8px;margin:3px 0 1px;white-space:nowrap;background:color-mix(in srgb,var(--blaze) 8%,transparent)}
 .spEa{margin:8px auto 0;display:table;color:#f2702a}
 body.tabV .eaTag{font-size:9px;padding:2px 6px;margin:2px 0 0}
-#uLandCamp #uLandH h3{margin-top:0}
+#uLandCamp #uLandH h3{margin-top:0}#uLandCamp #uLandH{margin-bottom:12px}#uHab h3.lcH{margin:0}
 /* Map first (option C) */
 .bgaHome{display:flex;flex:none;text-decoration:none}.ttlTx{min-width:0;display:flex;flex-direction:column}.ttlMeta,.ttlSt{display:none}
 body.tabV header{padding:10px 12px 8px;border-bottom:1px solid var(--line);align-items:center;flex-wrap:nowrap}
@@ -1353,7 +1353,7 @@ function habStats(id){if(HABC[id])return HABC[id];const g=G[id];const st=.005,ve
 function renderHab(id){const box=$('#uHab');if(!box)return;if(!EX||!RD||!VEG||!ELKB){box.innerHTML='<p class="note">Loading habitat, roads, fire and snow data…</p>';return}
   const g=G[id],h=habStats(id),T=D.terrStats[id],c=g.c;
   const order=[5,4,6,7,8,3,9,10,2,1];
-  const vb=`<div class="minibar">${order.map(k=>`<span title="${VEGN[k][0]} ${Math.round(h.veg[k]*100)}%" style="width:${h.veg[k]*100}%;background:${VEGN[k][1]}"></span>`).join('')}</div><div class="klegend" style="margin:0 0 8px">${order.filter(k=>h.veg[k]>=.02).map(k=>`<span><span class="sw" style="background:${VEGN[k][1]}"></span>${VEGN[k][0]} ${Math.round(h.veg[k]*100)}%</span>`).join('')}</div>`;
+  const vb=`<div class="bars">${order.map(k=>`<span title="${VEGN[k][0]} ${Math.round(h.veg[k]*100)}%" style="width:${h.veg[k]*100}%;background:${VEGN[k][1]}"></span>`).join('')}</div><div class="klegend">${order.filter(k=>h.veg[k]>=.01).map(k=>`<span><span class="sw" style="background:${VEGN[k][1]}"></span>${VEGN[k][0]} ${Math.round(h.veg[k]*100)}%</span>`).join('')}</div>`;
   const ek=[0,1,2,3,4,5,6].filter(i=>h.elk[i]>.005).map(i=>`<div><span>${ELKC[i][0]}</span><b>${Math.round(h.elk[i]*100)}% of unit</b></div>`).join('')||'<div><span>No CPW elk range mapped here</span><b>—</b></div>';
   const rd=[[1,'Roads open to side-by-sides'],[0,'Roads for highway-legal vehicles only'],[2,'Trails open to side-by-sides'],[3,'ATV trails (50 in or less)'],[4,'Motorcycle-only trails'],[5,'Closed to motor vehicles in late Oct'],[6,'Hiking and horse trails'],[9,'County and local roads'],[8,'Highways and main roads'],[7,'Interstates and major highways'],[10,'Other roads and 4WD tracks (rules not published)']].map(([k,n])=>`<div><span>${n}</span><b>${h.rd[k]>=.05?mi1(h.rd[k])+' mi':'—'}</b></div>`).join('');
   const fr=h.fires.length?h.fires.slice(0,6).map(f=>`<div><span>${esc(f.n)} (${f.y})</span><b>${f.ac.toLocaleString()} ac</b></div>`).join(''):'<div><span>No burns of 200+ acres since 2005</span><b>—</b></div>';
@@ -1363,7 +1363,7 @@ function renderHab(id){const box=$('#uHab');if(!box)return;if(!EX||!RD||!VEG||!E
   const towns=EX.towns.map(t=>[t,miBetween(c[0],c[1],t[1],t[2])]).sort((a,b)=>a[1]-b[1]).slice(0,4).map(([t,d])=>`${esc(t[0])} (${Math.round(d)} mi)`).join(', ');
   const U=D.ux&&D.ux[id];
   const acc=U?`<p class="note" style="margin:10px 0 2px">Access and remoteness</p><div class="hab"><div><span>Public land over 1 mi from any open road or trailhead</span><b>${U.remA.toLocaleString()} ac (${Math.round(U.rem*100)}% of public)</b></div><div><span>Landlocked public land (no mapped access)</span><b>${U.ll?U.ll.toLocaleString()+' ac':'none found'}</b></div><div><span>Side-by-side road and trail miles per 10 sq mi</span><b>${U.sxs.toFixed(1)}</b></div><div><span>${WOLFL}</span><b>${Math.round(U.wolf*100)}% of unit</b></div></div>`:'';
-  box.innerHTML=`<p class="note" style="margin:0">Land cover (NLCD 2021)</p>${vb}${acc}
+  box.innerHTML=`<h3 class="lcH">Land cover</h3>${vb}<p class="note" style="margin:2px 0 8px">National Land Cover Database, 2021.</p>${acc}
   <p class="note" style="margin:6px 0 2px">Elk range (CPW)</p><div class="hab">${ek}</div>
   <p class="note" style="margin:10px 0 2px">Roads and trails inside the unit (OpenStreetMap roads and trails, with Forest Service and BLM routes as open in late October)</p><div class="hab">${rd}</div>
   <p class="note" style="margin:10px 0 2px">Terrain</p><div class="hab"><div><span>Slopes steeper than 30°</span><b>${T?Math.round(T[5]*100)+'%':'—'}</b></div><div><span>Above 11,500 ft</span><b>${T?Math.round(T[4]*100)+'%':'—'}</b></div></div>
