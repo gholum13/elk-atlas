@@ -295,6 +295,8 @@ body.batt .cv canvas{filter:brightness(.7) contrast(1.05)}body.batt #zfld::after
 .rxAdd{color:var(--mute);opacity:.75;padding:1px 6px}.rxAdd b{font-size:11px;margin-left:-1px}.rxAdd:hover,.msg:hover .rxAdd{opacity:1}
 .rxPick{display:inline-flex;gap:2px;border:1px solid var(--line);background:var(--panel);border-radius:16px;padding:2px 4px;box-shadow:0 4px 14px #0002}.rxPick[hidden]{display:none}
 .rxPick button{border:0;background:none;font-size:20px;line-height:1;padding:3px 4px;border-radius:10px;cursor:pointer}.rxPick button:hover{background:color-mix(in srgb,var(--blaze) 14%,transparent)}
+body.campV details[data-k=u_grp],body.campV details[data-k=u_rent]{display:none!important}
+.kv>div.kvCamp{background:color-mix(in srgb,var(--blaze) 9%,var(--panel))}
 /* Map first (option C) */
 .bgaHome{display:flex;flex:none;text-decoration:none}.ttlTx{min-width:0;display:flex;flex-direction:column}.ttlMeta,.ttlSt{display:none}
 body.tabV header{padding:10px 12px 8px;border-bottom:1px solid var(--line);align-items:center;flex-wrap:nowrap}
@@ -3849,9 +3851,25 @@ function kvSrcRow(label){const rows=SRC&&SRC[STK]&&SRC[STK].rows||[];const mule=
     if(!deerish&&!DEERS){const e=cand.filter(r=>!/deer/i.test(r.name));if(e.length)return e[0];if(/taken|harvest|bulls/i.test(label))return rows.find(r=>r.k.includes('succ'))||null;return null}
     return cand[0]||null}return null}
 function kvSrcTag(){const kv=document.getElementById('uKv');if(!kv||!SRC)return;const b=SRC[STK]&&SRC[STK].built;const bt=b?new Date(b+'T12:00:00').toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}):'';
-  for(const d of kv.children){if(d.querySelector('.kvS'))continue;const sp=d.querySelector('span');if(!sp)continue;const r=kvSrcRow(sp.textContent);if(!r)continue;
+  for(const d of kv.children){if(d.querySelector('.kvS')||d.classList.contains('kvCamp'))continue;const sp=d.querySelector('span');if(!sp)continue;const r=kvSrcRow(sp.textContent);if(!r)continue;
     const a=document.createElement('a');a.className='kvS';a.href=r.url;a.target='_blank';a.rel='noopener';a.title=r.src+(bt?' · data in the app last rebuilt '+bt:'');a.textContent=`${r.name}, ${r.yr}${bt?' · updated '+bt:''}`;d.appendChild(a)}}
-{const kvO=()=>{const kv=document.getElementById('uKv');if(!kv)return false;new MutationObserver(()=>{if(SRC)kvSrcTag();else srcLoad().then(kvSrcTag)}).observe(kv,{childList:true});return true};if(!kvO())document.addEventListener('DOMContentLoaded',kvO)}
+/* camps: swap planning numbers (public-land share, draw and lottery odds) for numbers about your own camp */
+function campKv(){const kv=document.getElementById('uKv');if(!kv||!CAMP||kv.querySelector('.kvCamp'))return;
+  for(const d of [...kv.children]){const sp=d.querySelector('span');if(sp&&/public|walk-in|plots|ihap|federal land|draw|odds|lottery|chance|applicants|tag at \d+ pts|antlered .*pts|points that drew/i.test(sp.textContent))d.remove()}
+  const key=w=>(w.n||'')+'|'+(+w.lo).toFixed(5)+'|'+(+w.la).toFixed(5),seen=new Set(),pins=[];for(const w of WP)if(wpOn(w)&&!seen.has(key(w))){seen.add(key(w));pins.push(w)}
+  try{if(FB&&MEMB)for(const [id,m] of Object.entries(MEMB)){if(id==FBU)continue;for(const w of m.wps||[])if(wpOn(w)&&!seen.has(key(w))){seen.add(key(w));pins.push(w)}}}catch(e){}
+  const stands=pins.filter(w=>w.ic=='stand'||w.ic=='blind'),cams=pins.filter(w=>w.ic=='cam');
+  let tmi=0,tn=0;try{for(const t of myTrails()){const q=shpPts(t);if(q.length<2)continue;tn++;for(let i=1;i<q.length;i++)tmi+=miBetween(q[i-1][0],q[i-1][1],q[i][0],q[i][1])}}catch(e){}
+  let hv=[],hvAllN=0;try{const A2=hvAll();hvAllN=A2.length;hv=A2.filter(h=>hvYr(h)==CYEAR)}catch(e){}
+  let ppl=0;try{ppl=people().length}catch(e){}
+  let op=null;try{const t=todayISO(),L=keyDates().filter(e=>e.d2&&/firearm|rifle|gun|shotgun/i.test(e.t)&&!/youth|point|on sale|results|application|deadline/i.test(e.t)).sort((a,b)=>a.d<b.d?-1:1);const cur=L.find(e=>t>=e.d&&t<=e.d2),nx=L.find(e=>e.d>t);
+    const dd=x=>Math.round((new Date(x+'T12:00:00')-new Date(t+'T12:00:00'))/864e5);if(cur)op=[dd(cur.d2)+1+' days left',cur.t+' is open'];else if(nx)op=[dd(nx.d)+' days',`To ${nx.t.replace(/\s*\(.*$/,'')}${nx.est?' (estimated)':''}`]}catch(e){}
+  const ns=stands.filter(w=>w.ic=='stand').length,nb=stands.length-ns;
+  const T=[[String(stands.length),stands.length?`Stands and blinds (${ns} stand${ns==1?'':'s'}, ${nb} blind${nb==1?'':'s'})`:'Stands and blinds (pin type Tree stand or Ground blind)'],
+    [String(cams.length),'Trail cameras'],[tn?tmi.toFixed(tmi<10?1:0)+' mi':'0',tn?`Camp trails (${tn} drawn)`:'Camp trails (draw them with Draw → Trail)'],
+    [String(hv.length),`Harvested in ${CYEAR}${hvAllN>hv.length?` · ${hvAllN} all seasons`:''}`],...(op?[op]:[]),...(ppl?[[String(ppl),'In this camp']]:[])];
+  kv.insertAdjacentHTML('afterbegin',T.map(([b,a])=>`<div class="kvCamp"><b>${esc(b)}</b><span>${esc(a)}</span></div>`).join(''))}
+{const kvO=()=>{const kv=document.getElementById('uKv');if(!kv)return false;new MutationObserver(()=>{if(CAMP&&!kv.querySelector('.kvCamp')&&kv.children.length){campKv();return}if(SRC)kvSrcTag();else srcLoad().then(kvSrcTag)}).observe(kv,{childList:true});return true};if(!kvO())document.addEventListener('DOMContentLoaded',kvO)}
 let SRC=null;const srcLoad=()=>SRC?Promise.resolve(SRC):fetch('sources.json'+(AV['sources.json']?'?v='+AV['sources.json']:'')).then(r=>r.json()).then(j=>SRC=j).catch(()=>null);
 const srcRow=k=>{const st=SRC&&SRC[STK];return st?st.rows.find(r=>r.k.includes(k)):null};
 const fmtBuilt=d=>d?new Date(d+'T12:00:00').toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}):'';
