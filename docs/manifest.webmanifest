@@ -1,7 +1,7 @@
 {
-  "name": "Hunting Atlas",
-  "short_name": "Hunting Atlas",
-  "description": "Hunting maps and planning: units, draw odds, public land, roads, terrain and trip planning for your hunts and camps.",
+  "name": "Big Game Atlas",
+  "short_name": "Big Game Atlas",
+  "description": "Big game hunting maps and planning: units, draw odds, public land, roads, terrain and trip planning for your hunts and camps.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
@@ -12,8 +12,8 @@
       "auto"
     ]
   },
-  "background_color": "#f7f3ec",
-  "theme_color": "#1f4d3a",
+  "background_color": "#0d0d0d",
+  "theme_color": "#0d0d0d",
   "icons": [
     {
       "src": "icons/icon-192.png",

@@ -1,4 +1,4 @@
-# Hunting Atlas (elk-atlas)
+# Big Game Atlas (elk-atlas)
 
 An installable web app for planning a Colorado elk hunt: statewide GMU map shaded by draw odds, success, public land, access and habitat; a page per unit with land ownership, roads and trails, terrain, cover, elk ranges, burns, snow, wolves, cabins and waypoints; hunt-code tables; and 2027 planning tools.
 

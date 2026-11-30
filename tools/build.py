@@ -20,6 +20,8 @@ avs = {a: (ROOT / a).stat().st_size for a in ASSETS}
 idx = (ROOT / 'index.html').read_text()
 idx = re.sub(r'const AV=\{.*?\}/\*AV\*/;', 'const AV=' + json.dumps(av, separators=(',', ':')) + '/*AV*/;', idx, count=1, flags=re.S)
 idx = re.sub(r'const AVS=\{.*?\}/\*AVS\*/;', 'const AVS=' + json.dumps(avs, separators=(',', ':')) + '/*AVS*/;', idx, count=1, flags=re.S)
+import datetime
+idx = re.sub(r'<span id="bDate">[^<]*</span>', '<span id="bDate">' + datetime.date.today().strftime('%b %-d, %Y') + '</span>', idx, count=1)
 (ROOT / 'index.html').write_text(idx)
 ver = hashlib.sha1((idx + json.dumps(av)).encode()).hexdigest()[:10]
 urls = [f'{a}?v={v}' for a, v in av.items()]
