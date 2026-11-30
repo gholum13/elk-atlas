@@ -31,10 +31,18 @@ def esri(url,out,where):
     import urllib.parse
     q={"where":where,"outFields":"NAME,INTPTLON,INTPTLAT","returnGeometry":"false","f":"json"}
     r=subprocess.run(["curl","-s","-m","180",url+"/query?"+urllib.parse.urlencode(q)],capture_output=True);open(out,'wb').write(r.stdout);print(out,len(json.loads(r.stdout).get('features',[])))
+def ihap():
+    u="https://programs.iowadnr.gov/geospatial/rest/services/Recreation/Recreation/MapServer/9"
+    dl(u,O+"hunt.geojson",fields="AREA_NAME,MANAGE,OWNER,DEER,Acres,NOTES,County",off="0.00005",page=200,bbox=False)
+    d=json.load(open(O+"hunt.geojson"));f=[x for x in d['features'] if (x['properties'].get('AREA_NAME') or '').startswith('IHAP')]
+    for x in f:x['properties']['NAME']=x['properties']['AREA_NAME'].title().replace('Ihap','IHAP')
+    json.dump({"type":"FeatureCollection","features":f},open(O+"ihap.geojson",'w'));print('ihap',len(f))
 J={
  'padus':lambda:dl("https://services.arcgis.com/v01gqwM5QqNysAAi/ArcGIS/rest/services/Manager_Name_PADUS/FeatureServer/0",O+"padus.geojson",fields="Mang_Type,Mang_Name,Unit_Nm,Pub_Access,Des_Tp,FeatClass",off="0.00005",page=50),
  'units_nd':lambda:dl("https://ndgishub.nd.gov/ArcGIS/rest/services/Applications/GNF_GeneralInformation/MapServer/33",O+"units.geojson",off="0.0001",page=20,bbox=False),
  'plots':lambda:dl("https://services1.arcgis.com/GOcSXpzwBHyk2nog/ArcGIS/rest/services/NDGISHUB_PLOTS_Lands/FeatureServer/0",O+"plots.geojson",fields="Unit_Name,Unit_Type,County_Name,Access_Acres,Total_Acres,StartDate,EndDate,Status,Review_Year",off="0.00005",page=500,bbox=False),
+ 'units_ia':lambda:dl(TW+"/State_County/MapServer/1",O+"units.geojson",where="STATE='19'",fields="BASENAME,COUNTY,NAME",bbox=False,off="0.0002",page=20),
+ 'ihap':lambda:ihap(),
  'state':lambda:dl(TW+"/State_County/MapServer/0",O+"state.geojson",where=f"STUSAB='{CFG['ab']}'",bbox=False,off="0.0002",page=5),
  'places':lambda:[esri(TW+"/Places_CouSub_ConCity_SubMCD/MapServer/4",O+"places.json",f"STATE='{CFG['fips']}'"),esri(TW+"/Places_CouSub_ConCity_SubMCD/MapServer/5",O+"cdp.json",f"STATE='{CFG['fips']}'")],
  'tprim':lambda:dl(TW+"/Transportation/MapServer/2",O+"tprim.geojson",fields="NAME,RTTYP,MTFCC",off="0.00002",page=500),

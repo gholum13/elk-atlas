@@ -40,6 +40,12 @@ S = {
   ([], 'Seasons', 'NDGF 2026 Deer Hunting Guide', '2026', 'https://gf.nd.gov/gnf/regulations/docs/deer/2026-Deer-Guide.pdf'),
   (['pub', 'remote'], 'Public and walk-in land', 'USGS PAD-US 4.1 and NDGF PLOTS lands', '2026', 'https://gf.nd.gov/plots/guide'),
  ],
+ 'IA': [
+  (['bsq', 'tsq', 'btr'], 'Deer harvest by county', 'Iowa DNR real-time deer harvest report (hunter-reported, all seasons)', '2015–2026', 'https://gooutdoorsiowa.com/RealTimeHarvestReport.aspx'),
+  (['nrg', 'nrb'], 'Nonresident draw', 'Iowa DNR nonresident deer drawing statistics and zone quotas (IAC 571—106.7)', '2026', 'https://www.iowadnr.gov/nonresidenthunting'),
+  ([], 'Seasons', 'Iowa DNR 2026–27 hunting season dates', '2026', 'https://www.iowadnr.gov/hunting/hunting-season-dates'),
+  (['pub', 'remote'], 'Public and walk-in land', 'USGS PAD-US 4.1, Iowa DNR public hunting areas and IHAP tracts', '2026', 'https://www.iowadnr.gov/ihap'),
+ ],
 }
 COMMON = [(['burn'],) + FIRE[:1] + (FIRE[1], 'Last 10 years', FIRE[2]), (['snow'],) + SNOW[:1] + (SNOW[1], 'Station history', SNOW[2]), (['drive'],) + DRIVE[:1] + (DRIVE[1], 'Live', DRIVE[2]),
           ([],) + OSM[:1] + (OSM[1], '2026', OSM[2]), ([],) + NAIP[:1] + (NAIP[1], '2024–25', NAIP[2])]

@@ -24,7 +24,7 @@ def polys(geom):
 def raster(shapes,cs,fill=0,dtype='uint8',all_touched=False):
     from rasterio import features
     return features.rasterize(shapes,out_shape=(round(H/cs),round(W/cs)),transform=T(cs),fill=fill,dtype=dtype,all_touched=all_touched)
-UIDF={'ND':'UNIT_ID'}.get(ST,'UNIT_ID')
+UIDF={'ND':'UNIT_ID','IA':'BASENAME'}.get(ST,'UNIT_ID')
 def ukey(s):
     return [int(t) if t.isdigit() else t for t in re.findall(r'\d+|[A-Za-z]+',str(s))]
 def ulabels():
@@ -380,14 +380,14 @@ def harv(fn):
         if (area,k) in H and k not in('NR','TOT'):continue
         H[(area,k)]=(num(m.group(2)),num(m.group(3)),num(m.group(7)))
     return H
-SEAS={'ND':{'arch':'Sept. 4 to Jan. 3, 2027','gun':'Nov. 6 to Nov. 22, 2026','youth':'Sept. 18 to Sept. 27, 2026','muzz':'Nov. 27 to Dec. 13, 2026'}}
+SEAS={'IA':{'arch':'Oct. 1 to Dec. 4, 2026 and Dec. 21, 2026 to Jan. 10, 2027','gun':'Shotgun 1: Dec. 5 to 9; shotgun 2: Dec. 12 to 20, 2026','youth':'Sept. 19 to Oct. 4, 2026','muzz':'Early (residents): Oct. 17 to 25; late: Dec. 21, 2026 to Jan. 10, 2027'},'ND':{'arch':'Sept. 4 to Jan. 3, 2027','gun':'Nov. 6 to Nov. 22, 2026','youth':'Sept. 18 to Sept. 27, 2026','muzz':'Nov. 27 to Dec. 13, 2026'}}
 def codes():
     G=districts();codes=[];desc={};names={};hp={}
     for a in sorted(G):
-        lab=G[a]['properties']['lab'];hc=f"GEN-{lab}"
+        lab=G[a]['properties']['lab'];hc=f"GEN-{lab}" if ST!='IA' else f"GEN-{lab.upper().replace(' ','').replace("'",'')}"
         codes.append([hc,'E','O',1,'R','G',[a],None,None,None,0,None,None,None]);hp[hc]=["0:100"]*6
-        names[str(a)]=f"Deer unit {lab}"
-        desc[hc]=f"{CFG['name']} deer unit {lab} (2026)."
+        names[str(a)]=f"Deer unit {lab}" if ST!='IA' else f"{lab} County"
+        desc[hc]=f"{CFG['name']} deer unit {lab} (2026)." if ST!='IA' else f"{lab} County, Iowa (2026)."
     dsave({'codes':codes,'hp':hp,'hpS':{},'hpG':None,'hp0':2021,'drawYr':2026,'hist':{},'uharv':{'1':{}},'uyrs':[],'succYr':2025,'nrh':{},'cdesc':desc,'hdn':names,'wyreg':{str(a):'N' for a in G},'dau':{},'pops':{},'otc':{},'maps':[],'cabins':[]})
     print('codes',len(codes))
 TYPES=[('Any Antlered Deer','aa'),('Any Antlerless Deer','al'),('Antlered Whitetail','wa'),('Antlerless Whitetail','wl'),('Antlered Mule Deer','ma'),('Antlerless Mule Deer','ml')]
@@ -396,7 +396,26 @@ def tkey(t):
     for n,k in TYPES:
         if t.startswith(n.replace(' Deer','')) or t==n:return k
     return None
+def nrstats(fn):
+    """Iowa nonresident draw statistics PDF text: successful applicants by preference points, per zone, gun and bow."""
+    import re
+    out={};sec=None;L=open(fn).read().split('\n')
+    for i,l in enumerate(L):
+        t=l.strip()
+        if 'Successful Applicants' in t:sec='gun' if sec is None else 'bow';continue
+        if sec is None:continue
+        m=re.match(r'(?:GUN|BOW)?\s*(\d)\+?\s+([\d\s]+)$',t)
+        if m and len(m.group(2).split())==10:
+            for z,v in enumerate(m.group(2).split()):out.setdefault(str(z+1),{}).setdefault(sec,{'pts':{}})['pts'][m.group(1)]=int(v)
+            continue
+        for key,lab in (('q','Quota'),('apps','Applications'),('won','Total Licenses Awarded'),('p0','% Successful with 0 Points')):
+            if t.startswith(lab):
+                vals=re.findall(r'\d+',t[len(lab):])
+                if len(vals)==10:
+                    for z,v in enumerate(vals):out[str(z+1)][sec][key]=int(v)
+    return out
 def deer():
+    if ST=='IA':return deer_ia()
     """North Dakota: deer gun licenses by unit and type, resident and nonresident lottery odds by bonus points, 2019-2026 (nd_deer.py)."""
     G=districts();inv={G[u]['properties']['lab']:u for u in G};dj=json.load(open(D+'deer.json'))
     def conv(tab):
@@ -420,6 +439,32 @@ def deer():
         des[u]='2026 gun licenses: '+(', '.join(f"{r[k][0]:,} {nm[k]}" for k in ('aa','wa','ma','al','wl','ml') if k in r and r[k][0]) or 'none')
     dsave({'deer':{'st':ST,'des':des,'q':{},'seas':seas,'harv':{},'lot':{},'lic':res,'nr':nr,'yrs':sorted(int(y) for y in res)}})
     print('deer',len(des),'years',sorted(res),'e.g.',des.get(inv.get('3A1')))
+
+def deer_ia():
+    """Iowa: county deer harvest 2015-2026 (ia_deer.py), nonresident zones and 2026 draw statistics."""
+    from shapely.geometry import shape
+    G=districts();nk=lambda t:re.sub(r'[^A-Z]','',t.upper());inv={nk(G[u]['properties']['lab']):u for u in G};hj=json.load(open(D+'harv.json'))
+    harv={}
+    for y,cs in hj.items():
+        o={}
+        for code,v in cs.items():
+            u=inv.get(nk(v[6]))
+            if u is None:print('no county',v[6]);continue
+            o[u]=v[:6]
+        harv[y]=o
+    Z=[(int(f['properties']['NR_Deer']),shape(f['geometry']).buffer(0)) for f in gj('nrz.geojson') if f['geometry'] and f['properties'].get('NR_Deer')]
+    nrz={}
+    for u in G:
+        g=shape(G[u]['geometry']).buffer(0);a={}
+        for z,zg in Z:
+            if g.intersects(zg):a[z]=a.get(z,0)+g.intersection(zg).area
+        tot=sum(a.values()) or 1;nrz[u]=sorted([z for z,v in a.items() if v/tot>.08],key=lambda z:-a[z])
+    nr=nrstats(D+'nrstat.txt')
+    S=SEAS[ST];seas={u:[S['arch'],S['gun'],S['youth'],S['muzz']] for u in G}
+    ys=sorted(harv);last=[y for y in ys if y!='2026'][-1]
+    des={u:(f"{last}: {harv[last][u][2]:,} antlered bucks, {harv[last][u][5]:,} deer reported" if u in harv[last] else '')+f" · nonresident zone {'/'.join(map(str,nrz[u]))}" for u in G}
+    dsave({'deer':{'st':ST,'des':des,'q':{},'seas':seas,'harv':harv,'lot':{},'nr':nr,'nrz':nrz,'nrYr':2026,'yrs':[int(y) for y in ys],'part':2026}})
+    print('deer IA',len(des),ys,des[1],nr['4'])
 
 # ---------------------------------------------------------------- de-duplicate overlapping sources
 def _dp(a,tol=3/111320,K=.69):
@@ -815,7 +860,9 @@ def ux():
         if cl in(1,2):segs.append(p)
     acc=raster(lines,CS,all_touched=True)
     for ln in d['pts'].split('\n'):
-        q=ln.split('|');x=int((float(q[1])-X0)/CS);y=int((Y0-float(q[2]))/CS)
+        q=ln.split('|')
+        if len(q)<3:continue
+        x=int((float(q[1])-X0)/CS);y=int((Y0-float(q[2]))/CS)
         if 0<=x<NX and 0<=y<NY:acc[y,x]=1
     for p in e['th2']:
         x=int((p[2]-X0)/CS);y=int((Y0-p[3])/CS)

@@ -203,6 +203,14 @@ All 38 NDGF deer gun units (`docs/states/nd/`), built by the generic deer-state 
 - Deer (`deer` in data.json, `st:'ND'`): gun licenses by unit and type for 2019–2026, with drawn and applied counts by bonus points for the resident and nonresident lotteries (`lic`, `nr`), from gf.nd.gov's lottery summaries. Seasons come from the 2026 Deer Hunting Guide.
 - Statewide map shading: gun licenses per sq mi, buck licenses per sq mi, license trend, buck-tag chance at your bonus points (resident or nonresident), public and PLOTS land, remote land and drive time. NDGF doesn't publish harvest by unit, so the unit sheet gives the statewide success rates and says so.
 
+## Iowa (whitetail)
+
+All 99 Iowa counties (`docs/states/ia/`) are the units, built by the same pipeline: `ST=IA tools/deer_dl.py units_ia ihap state places hosp urban padus tprim tsec tcty`, `tools/ia_deer.py` (county harvest), then `ST=IA tools/deer_build.py land gmu elev veg elk terr msp codes deer roads pois snow fires ux`. Counties are numbered 1–99 in alphabetical order (the Iowa county codes); `ulab` holds the names and the app reads "Allamakee County". Hunt-mode codes are `GEN-<COUNTY>` (GEN-ALLAMAKEE, GEN-VANBUREN).
+
+- Harvest (`deer.harv[year][county]` = does, doe fawns, antlered, button bucks, shed-antler bucks, total) comes from the Iowa DNR real-time harvest report for 2015 onwards; `deer.part` marks the season in progress.
+- Nonresident draw: `deer.nrz` lists the nonresident zones that cover each county (from the Hunting Atlas zone layer, zones with more than 8% of the county), and `deer.nr[zone]` holds the 2026 drawing statistics for gun and bow (quota, applicants, licenses won by preference points, % drawn at 0 points). Iowa doesn't publish applicants by points, so the pool where the draw ran out is shown as "Partial".
+- Land: USGS PAD-US 4.1 for public land and Iowa DNR IHAP walk-in tracts as the teal access layer. Resident zone A/B boundaries aren't published as data and aren't drawn.
+
 Species per state live in `STATES[x].species`; the new hunt and new camp forms only offer species that have data for the chosen state.
 
 ## Camps
