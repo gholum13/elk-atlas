@@ -4527,8 +4527,15 @@ function carryFrom(newId,state){const sel=$('#nhFrom');if(!sel||!sel.value)retur
 let ROUTEPICK=null;const ROUTE_MAX_MI=10;
 function routeTime(h){const m=Math.round(h*60);return m<60?m+' min':Math.floor(m/60)+' h '+String(m%60).padStart(2,'0')+' min'}
 function routeTo(dest,label){const pk=$('#pick');
-  if(GPS&&miBetween(GPS.lo,GPS.la,dest[0],dest[1])<=ROUTE_MAX_MI){routeRun([GPS.lo,GPS.la],dest,label,'your location');return}
-  ROUTEPICK={dest,label};pk.innerHTML=`<b>Route to ${esc(label)}</b><br>${GPS?'You’re more than '+ROUTE_MAX_MI+' miles away. ':''}Tap the map where you’ll start walking (a trailhead, parking spot or camp). <button class="lbtn" id="rtX">Cancel</button>`;pk.style.display='block';$('#rtX').onclick=()=>{ROUTEPICK=null;pk.style.display='none'}}
+  /* pick the start: base camp (camps), your current location, or tap the map (always on while this box is open) */
+  ROUTEPICK={dest,label};const hasB=!!(CAMP&&CAMP.base),far=q=>miBetween(q[0],q[1],dest[0],dest[1])>ROUTE_MAX_MI;
+  pk.innerHTML=`<b>Route to ${esc(label)}</b><div class="note" style="margin:2px 0 6px">Start from:</div><div class="hbtn" style="margin:0 0 6px;display:flex;flex-wrap:wrap;gap:6px">${hasB?`<button class="lbtn" id="rtB" type="button"><i class="ic ic-tent" aria-hidden="true"></i> Base camp</button>`:''}<button class="lbtn" id="rtG" type="button"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" style="vertical-align:-3px"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg> My location</button><button class="lbtn" id="rtX" type="button">Cancel</button></div><span class="note" id="rtM">Or tap the map where you’ll start walking (a trailhead, parking spot or camp). Routes work up to ${ROUTE_MAX_MI} miles.</span>`;pk.style.display='block';
+  const msg=t=>{const m=$('#rtM');if(m)m.textContent=t;else{pk.textContent=t;pk.style.display='block'}};
+  $('#rtX').onclick=()=>{ROUTEPICK=null;pk.style.display='none'};
+  if(hasB)$('#rtB').onclick=()=>{const b=CAMP.base;if(far(b)){msg(`Base camp is ${miBetween(b[0],b[1],dest[0],dest[1]).toFixed(1)} miles away in a straight line; routes work up to ${ROUTE_MAX_MI} miles. Tap a closer start on the map.`);return}ROUTEPICK=null;routeRun([b[0],b[1]],dest,label,'base camp')};
+  $('#rtG').onclick=async()=>{const go=()=>{if(far([GPS.lo,GPS.la])){msg(`You’re ${miBetween(GPS.lo,GPS.la,dest[0],dest[1]).toFixed(1)} miles away in a straight line; routes work up to ${ROUTE_MAX_MI} miles. Tap a start on the map instead.`);return}ROUTEPICK=null;routeRun([GPS.lo,GPS.la],dest,label,'your location')};
+    if(GPS){go();return}msg('Finding your location…');try{ensureGPS()}catch(e){}const t0=Date.now();while(!GPS&&Date.now()-t0<15000){await new Promise(r=>setTimeout(r,400));if(!ROUTEPICK)return}
+    if(GPS)go();else msg('Couldn’t get your location (location may be turned off for this site). Tap the map where you’ll start instead.')}}
 async function routeRun(a,b,label,fromLbl){const pk=$('#pick'),D=miBetween(a[0],a[1],b[0],b[1]);
   if(D>ROUTE_MAX_MI){pk.innerHTML=`That start is ${D.toFixed(1)} miles in a straight line from ${esc(label)}; routing works up to ${ROUTE_MAX_MI} miles. Tap a closer start.`;pk.style.display='block';ROUTEPICK={dest:b,label};return}
   pk.textContent='Finding the best walking route…';pk.style.display='block';
