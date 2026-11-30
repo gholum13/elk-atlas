@@ -333,3 +333,13 @@ Route-finding builds a walking network from the roads and trails around the star
 ## Importing pins (onX, Gaia, Garmin)
 
 The **Import pins** button next to the unit map reads a GPX or KML file and adds its waypoints as pins on the active hunt or camp (tracks, lines and shapes are skipped; duplicates by name and position are skipped). onX exports GPX from the Hunt app (My Content → Select → Export) and GPX or KML from the web map. The **i** button next to it shows these steps in the app.
+
+## Field features (Nov 30, 2026)
+
+- **Get ready for the trip** (Trip plan / Logistics page, also in Field tools): one download for the state data and terrain for your units, roads and trails around them (so routing works offline), map tiles for each unit, detailed maps around base camp, and weather forecasts; shows a checklist and a "Ready for offline" badge. Routing warns when it runs offline without the roads saved.
+- **Back to truck**: truck button on the map goes to the Truck pin, else base camp, else the start of your track, in a big full-screen compass view (tap the navigation bar to switch). Recording keeps the screen on; iPhone pauses web apps when the screen locks.
+- **Battery saver** (Field tools): GPS handled every 10 s or 15 m, no map redraw per compass tick, location shared at most once a minute, dimmer map.
+- **Location sharing** is per hunt or camp, off by default, and turns itself off the day after the season ends (two weeks if the season isn't known). Field tools lists where everyone is, with Show and Go to.
+- **Search** also finds partners' pins, partners' locations and base camp. Long-press the map for lat/long, UTM and USNG, with Copy coordinates.
+- **Sources on the unit sheet**: each number is tagged with its dataset, years and the date the state's data was last rebuilt, linked to the agency page. Numbers we can't match confidently get no tag.
+- **Message reactions** on hunt and camp boards (👍 ❤️ 😂 😮 🦌 🎯), stored on the message as `rx["<emoji #>|<user>"]`.
