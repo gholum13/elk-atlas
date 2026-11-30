@@ -215,3 +215,14 @@ A camp is a shared hunt that's permanent: land a group owns or a spot it hunts e
 
 - Every camp page has a Camp board in the camp bar: messages are items `kind:'msg'` (kept across seasons) with name and time; unread count is per device (`elkMsgSeen:<camp>`).
 - Logistics has a Group to-do list (untyped items with `text`, `done`, optional `who` and `due`, per season) and a calendar on the dashboard showing season dates, group events (`kind:'date'`), to-dos by due date and the days at camp; tap a day to add an event or a to-do.
+
+## ✨ Snap to imagery (beta)
+
+`snapTrail(pts, D)` moves one of your trails onto a track visible in the USDA NAIP photo:
+- **Imagery:** the photo is fetched for the area around the trail. Pixels are kept square in degrees, because otherwise the service widens the box and the photo is shifted under the line.
+- **Bare-ground map:** each pixel is scored as luminance − 0.8 × excess green, standardised.
+- **Scoring:** every 4 m, offsets up to D metres are scored for a stripe 2.5–6 m wide that is brighter than both sides, along the trail's direction.
+- **Path choice:** dynamic programming picks a smooth path, penalising sideways jumps and distance from the drawn line.
+- **What moves:** a point only moves where the stripe is clear and beats the drawn line's spot, over at least 24 m. Everything else eases back to the drawn line, and ends touching a road stay put.
+- **Preview and undo:** results are previewed (green = snapped, orange = as drawn). Keeping a result stores the previous geometry in `orig`, and "Undo snap" restores it.
+- **Tests:** OSM two-tracks pushed 6–9 m off came back to about 1 m. Unmoved lines stayed within about 1 m.
