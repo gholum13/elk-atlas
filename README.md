@@ -329,3 +329,7 @@ Home → "See how a hunt works" opens a demo Colorado elk hunt (partners Jake an
 Left out of routes: interstates, and roads OpenStreetMap tags as private (`(private)` in the road note). US and state highways are walkable. OSM local roads all carry the note "public or private, check", so the check matches only the exact `(private)` tag.
 
 Route-finding builds a walking network from the roads and trails around the start and finish (a padded box, at least about 1.4 miles beyond each) plus your own trails. Because the roads come from several sources (Forest Service MVUM, BLM, OpenStreetMap) that rarely share points, it joins: line ends within 15 m of another line (30 m for your trails), any end or trail point that lands part-way along a segment (the segment is split there), and every place two lines cross. If the start and finish are still on separate pieces, it bridges the gaps with off-trail links of up to 2 km (counted as off-trail and costed at a third of trail speed); only if that fails does it fall back to a straight line. Tested with your trails that end mid-road, stop 20 m short, or cross a road: all now route along them.
+
+## Importing pins (onX, Gaia, Garmin)
+
+The **Import pins** button next to the unit map reads a GPX or KML file and adds its waypoints as pins on the active hunt or camp (tracks, lines and shapes are skipped; duplicates by name and position are skipped). onX exports GPX from the Hunt app (My Content → Select → Export) and GPX or KML from the web map. The **i** button next to it shows these steps in the app.
