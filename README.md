@@ -251,7 +251,7 @@ Photos are shrunk to about 1000 px JPEG (under ~600 KB). The entry carries only 
 
 ## Who's coming (camps)
 
-In a camp, Logistics → **Who's coming** replaces the hunt-code and tag-status table. Each person sets one or more stays (arrive and leave dates) for the season (`members/{uid}.sched[year]`). The section shows a camp calendar: one row per person, filled nights, and a headcount for each night. The treasurer can set a **nightly fee** on the Money page (`meta/hunt.night.amt`). The treasurer's phone keeps one "camp nights" charge per season in step with everyone's dates: each person owes the camp fund nights × fee.
+In a camp, Logistics → **Who's coming** replaces the hunt-code and tag-status table. Each person sets one or more stays (arrive and leave dates; `members/{uid}.sched[year]`). Each stay is filed under the year of its arrive date, so past seasons can be filled in from any season, and your own dates stay editable in archived seasons. The section shows a camp calendar: one row per person, filled nights, and a headcount for each night. The treasurer can set a **nightly fee** on the Money page (`meta/hunt.night.amt`). The treasurer's phone keeps one "camp nights" charge per season in step with everyone's dates: each person owes the camp fund nights × fee.
 
 ## Legal shooting hours
 

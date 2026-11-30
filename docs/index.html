@@ -2047,17 +2047,20 @@ setInterval(()=>{try{lglRender()}catch(e){}},30000);
 const SCHK=()=>'elkSched:'+activeId();
 function schedAll(){const out={};if(grpOn()){for(const [id,m] of Object.entries(MEMB)){const s=m.sched&&m.sched[CYEAR];if(Array.isArray(s))out[id]=s}return out}
   try{const o=JSON.parse(localStorage.getItem(SCHK())||'{}');for(const id in o){const s=o[id][CYEAR];if(Array.isArray(s))out[id]=s}}catch(e){}return out}
-function schedSave(arr){arr=arr.filter(x=>x.a&&x.l&&x.l>=x.a).sort((p,q)=>p.a<q.a?-1:1);if(grpOn()){writeMine({sched:{[CYEAR]:arr}});if(MEMB[FBU]){MEMB[FBU].sched={...(MEMB[FBU].sched||{}),[CYEAR]:arr}}return}
-  let o={};try{o=JSON.parse(localStorage.getItem(SCHK())||'{}')}catch(e){}(o[myId()]=o[myId()]||{})[CYEAR]=arr;localStorage.setItem(SCHK(),JSON.stringify(o))}
+function schedRaw(id){if(grpOn())return (MEMB[id]&&MEMB[id].sched)||{};try{return (JSON.parse(localStorage.getItem(SCHK())||'{}')[id])||{}}catch(e){return {}}}
+function schedSave(arr){arr=arr.filter(x=>x.a&&x.l&&x.l>=x.a);const raw=schedRaw(myId()),by={[CYEAR]:[]};for(const x of arr){const y=+x.a.slice(0,4);if(!by[y])by[y]=(raw[y]||[]).filter(q=>!arr.some(z=>z.a==q.a&&z.l==q.l));by[y].push(x)}
+  for(const y in by)by[y].sort((p,q)=>p.a<q.a?-1:1);
+  if(grpOn()){writeMine({sched:by});if(MEMB[FBU])MEMB[FBU].sched={...(MEMB[FBU].sched||{}),...by};return Object.keys(by).map(Number).filter(y=>y!=CYEAR)}
+  let o={};try{o=JSON.parse(localStorage.getItem(SCHK())||'{}')}catch(e){}o[myId()]={...(o[myId()]||{}),...by};localStorage.setItem(SCHK(),JSON.stringify(o));return Object.keys(by).map(Number).filter(y=>y!=CYEAR)}
 const dNum=s=>Math.round(Date.UTC(+s.slice(0,4),+s.slice(5,7)-1,+s.slice(8,10))/864e5),dStr=n=>new Date(n*864e5).toISOString().slice(0,10);
 function nightSet(arr){const S=new Set();for(const x of arr||[]){if(!x.a||!x.l)continue;for(let d=dNum(x.a);d<dNum(x.l);d++)S.add(d)}return S}
 const fmtSD=s=>new Date(dNum(s)*864e5).toLocaleDateString('en-US',{month:'short',day:'numeric',timeZone:'UTC'});
 const stayTxt=x=>{const a=fmtSD(x.a),l=fmtSD(x.l);return a.split(' ')[0]==l.split(' ')[0]?`${a}–${l.split(' ')[1]}`:`${a}–${l}`};
 const nightCfg=()=>{const n=HMETA&&HMETA.night;return n&&+n.amt>0?n:null};
 let SCHED_ED=false,SCHED_ROWS=null;
-function renderSched(){const B=document.getElementById('pSched');if(!B)return;if(!CAMP){B.innerHTML='';return}
+function renderSched(force){const B=document.getElementById('pSched');if(!B)return;if(!CAMP){B.innerHTML='';return}
   const sec=B.closest('details');if(sec){const t=sec.querySelector('.pst');if(t)t.textContent='Who’s coming'}
-  if(document.activeElement&&B.contains(document.activeElement)&&document.activeElement.tagName=='INPUT')return;
+  if(!force&&document.activeElement&&B.contains(document.activeElement)&&document.activeElement.tagName=='INPUT')return;if(force&&document.activeElement&&B.contains(document.activeElement))document.activeElement.blur();
   const ppl=people().map(([id,n])=>[id,n]),all=schedAll(),mine=myId(),my=(all[mine]||[]).slice(),nf=nightCfg();
   const nights=Object.fromEntries(ppl.map(([id])=>[id,nightSet(all[id])]));const days=[...new Set(Object.values(nights).flatMap(s=>[...s]))].sort((a,b)=>a-b);
   let h=`<p class="note" style="margin:0 0 8px">Set when you’ll be at camp for the ${CYEAR} season. Everyone sees the calendar${nf?`, and the treasurer’s nightly fee (${money2(+nf.amt)} a night) uses it`:''}.</p>`;
@@ -2066,21 +2069,21 @@ function renderSched(){const B=document.getElementById('pSched');if(!B)return;if
     const rows=ppl.filter(([id])=>nights[id].size||id==mine).map(([id,n])=>`<div class="scR"><b>${id==mine?'You':esc(n)}</b><span class="scG" style="grid-template-columns:repeat(${cols.length},1fr)">${cols.map(d=>`<span class="${nights[id].has(d)?'on':''}${nights[id].has(d)&&!nights[id].has(d-1)?' st':''}${nights[id].has(d)&&!nights[id].has(d+1)?' en':''}" title="${nights[id].has(d)?esc(id==mine?'You':n)+' at camp the night of '+fmtSD(dStr(d)):''}"></span>`).join('')}</span></div>`).join('');
     const cnt=cols.map(d=>ppl.filter(([id])=>nights[id].has(d)).length);
     h+=`<div class="scCal"><div class="scR scH"><b></b><span class="scG" style="grid-template-columns:repeat(${cols.length},1fr)">${head}</span></div>${rows}<div class="scR scN"><b>At camp</b><span class="scG" style="grid-template-columns:repeat(${cols.length},1fr)">${cnt.map(c=>`<span>${c||''}</span>`).join('')}</span></div></div><p class="note" style="margin:4px 0 10px">Filled squares are nights at camp. Most at once: ${Math.max(...cnt)} on ${fmtSD(dStr(cols[cnt.indexOf(Math.max(...cnt))]))}.</p>`}
-  h+=`<div class="scList">${ppl.map(([id,n])=>{const s=all[id]||[],nn=nights[id].size,drv=grpOn()&&MEMB[id]&&MEMB[id].drive;return `<div class="prow"><span style="flex:1;min-width:0"><b>${id==mine?'You':esc(n)}</b><br><span class="note">${s.length?s.map(stayTxt).join(', '):'Not set yet'}${drv?' · '+esc(drv):''}</span></span><span class="scNt">${nn?nn+' night'+(nn==1?'':'s'):''}${nf&&nn?`<br><span class="note">${money2(nn*nf.amt)}</span>`:''}</span></div>`}).join('')}</div>`;
-  const ro=campArch();
+  h+=`<div class="scList">${ppl.map(([id,n])=>{const s=all[id]||[],nn=nights[id].size;return `<div class="prow"><span style="flex:1;min-width:0"><b>${id==mine?'You':esc(n)}</b><br><span class="note">${s.length?s.map(stayTxt).join(', '):'Not set yet'}</span></span><span class="scNt">${nn?nn+' night'+(nn==1?'':'s'):''}${nf&&nn?`<br><span class="note">${money2(nn*nf.amt)}</span>`:''}</span></div>`}).join('')}</div>`;
+  const ro=false;
   if(!ro)h+=SCHED_ED?`<div class="scEd"><b>Your ${CYEAR} stays</b>${(SCHED_ROWS||(my.length?my:[{a:'',l:''}])).map((x,i)=>`<div class="scS" data-i="${i}"><label>Arrive<input type="date" data-k="a" value="${x.a||''}"></label><label>Leave<input type="date" data-k="l" value="${x.l||''}"></label><button class="lbtn" type="button" data-rm="${i}" aria-label="Remove this stay">✕</button></div>`).join('')}
-      <div class="hbtn" style="margin:4px 0 0"><button class="lbtn" type="button" id="scAdd">+ Another stay</button></div>${grpOn()?`<label class="note" style="display:flex;flex-direction:column;gap:3px;margin-top:6px">Driving / seats (optional)<input id="scDrv" maxlength="40" value="${esc((MEMB[FBU]||{}).drive||'')}" placeholder="e.g. Truck, 2 seats" style="${INP}"></label>`:''}
+      <div class="hbtn" style="margin:4px 0 0"><button class="lbtn" type="button" id="scAdd">+ Another stay</button></div>
       <div class="hbtn"><button class="btn pri" type="button" id="scSave">Save</button><button class="btn" type="button" id="scX">Cancel</button><span class="note" id="scMsg"></span></div></div>`
     :`<div class="hbtn"><button class="btn" type="button" id="scEdit">${my.length?'Change my dates':'Set my dates'}</button></div>`;
   B.innerHTML=h;B.oninput=()=>{if(SCHED_ED)SCHED_ROWS=coll()};
   const coll=()=>[...B.querySelectorAll('.scS')].map(r=>({a:r.querySelector('[data-k=a]').value,l:r.querySelector('[data-k=l]').value}));
-  const e=$('#scEdit');if(e)e.onclick=()=>{if(!needEdit())return;SCHED_ED=true;SCHED_ROWS=null;renderSched()};
-  const x=$('#scX');if(x)x.onclick=()=>{SCHED_ED=false;SCHED_ROWS=null;renderSched()};
-  const ad=$('#scAdd');if(ad)ad.onclick=()=>{const c=coll();const last=c[c.length-1];c.push({a:last&&last.l||'',l:''});SCHED_ROWS=c;renderSched()};
-  B.querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{const c=coll();c.splice(+b.dataset.rm,1);SCHED_ROWS=c.length?c:[{a:'',l:''}];renderSched()});
+  const e=$('#scEdit');if(e)e.onclick=()=>{if(grpOn()&&!canEdit()){roToast();return}SCHED_ED=true;SCHED_ROWS=null;renderSched(1)};
+  const x=$('#scX');if(x)x.onclick=()=>{SCHED_ED=false;SCHED_ROWS=null;renderSched(1)};
+  const ad=$('#scAdd');if(ad)ad.onclick=()=>{const c=coll();const last=c[c.length-1];c.push({a:last&&last.l||'',l:''});SCHED_ROWS=c;renderSched(1)};
+  B.querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{const c=coll();c.splice(+b.dataset.rm,1);SCHED_ROWS=c.length?c:[{a:'',l:''}];renderSched(1)});
   B.querySelectorAll('.scS [data-k=a]').forEach(inp=>inp.onchange=()=>{const l=inp.closest('.scS').querySelector('[data-k=l]');if(inp.value&&(!l.value||l.value<inp.value))l.value=dStr(dNum(inp.value)+2)});
   const sv=$('#scSave');if(sv)sv.onclick=()=>{const c=coll().filter(q=>q.a||q.l);if(c.some(q=>!q.a||!q.l)){$('#scMsg').textContent='Each stay needs an arrive and a leave date.';return}if(c.some(q=>q.l<q.a)){$('#scMsg').textContent='Leave can’t be before arrive.';return}
-    if(!needEdit())return;const dv=$('#scDrv');schedSave(c);if(dv&&grpOn())writeMine({drive:dv.value.trim()});SCHED_ED=false;SCHED_ROWS=null;renderSched();try{nightEnsure()}catch(err){}}}
+    if(!canEdit()&&grpOn()){roToast();return}const oy=schedSave(c);SCHED_ED=false;SCHED_ROWS=null;renderSched(1);const sm=document.querySelector('#pSched .scList');if(sm){sm.insertAdjacentHTML('afterend',`<p class="note" id="scOk" style="color:#2e7d32;font-weight:600">Saved.${oy.length?' Dates in '+oy.join(' and ')+' went to that season; pick it with the Season button to see them.':''}</p>`);setTimeout(()=>{const o=document.getElementById('scOk');if(o)o.remove()},oy.length?8000:2500)}try{nightEnsure()}catch(err){}}}
 /* the treasurer's device keeps one "camp nights" charge per season in step with everyone's schedule */
 function nightShares(){const nf=nightCfg();if(!nf)return null;const all=schedAll(),o={};for(const [id] of people()){const n=nightSet(all[id]).size;if(n)o[id]=Math.round(n*nf.amt*100)/100}return o}
 function nightEnsure(){if(!CAMP||!grpOn()||!isTreas()||campArch())return;const nf=nightCfg(),cur=allIt().find(i=>i.kind=='exp'&&!i.pay&&i.nightly==CYEAR);
