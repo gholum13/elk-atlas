@@ -230,3 +230,7 @@ A camp is a shared hunt that's permanent: land a group owns or a spot it hunts e
 ## Home screen
 
 Hunts and camps are listed as cards: tap the name to open it, the state outline sits beside it, and ⋯ holds Edit, Invite and Delete/Leave. A blaze bubble on a card counts new expenses, board messages and to-dos that other people added since you last opened it (9+ above nine). The account bar at the top shows who is signed in, sync status and Sign out. Every page ends with the version, credits and last-updated date (stamped by `tools/build.py`).
+
+## Hunt and camp pages (map first)
+
+Inside a hunt or camp the header is compact: the logo (tap it for the home screen), the name, species and state, and the state outline. A bottom tab bar switches sections. Hunts: Map, Trip plan, Compare, Log, More. Camps: Map, Logistics, Log, Board (with a new-message count), More. More holds the rest: statewide or whole-state map, Planning/On the hunt, Tables, the agency link, the display setting and Share. `#log` opens the plan with the hunt log open; `#board` opens a camp's board.
