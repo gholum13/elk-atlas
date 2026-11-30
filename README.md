@@ -211,6 +211,8 @@ All 99 Iowa counties (`docs/states/ia/`) are the units, built by the same pipeli
 - Nonresident draw: `deer.nrz` lists the nonresident zones that cover each county (from the Hunting Atlas zone layer, zones with more than 8% of the county), and `deer.nr[zone]` holds the 2026 drawing statistics for gun and bow (quota, applicants, licenses won by preference points, % drawn at 0 points). Iowa doesn't publish applicants by points, so the pool where the draw ran out is shown as "Partial".
 - Land: USGS PAD-US 4.1 for public land and Iowa DNR IHAP walk-in tracts as the teal access layer. Resident zone A/B boundaries aren't published as data and aren't drawn.
 
+Statewide species: states with more than one species (North Dakota) show a Species dropdown on the statewide page. A hunt or camp offers only its own species; an Explore view from the Home map offers all of the state's species and starts on the one picked there (`sp0`). The choice is stored per hunt (`elkSp`). In North Dakota a species' measures use only that species' license types (wa/wl or ma/ml); any-deer licenses (aa/al), which are good for either species, have their own measures and are never added in.
+
 Species per state live in `STATES[x].species`; the new hunt and new camp forms only offer species that have data for the chosen state.
 
 ## Camps
