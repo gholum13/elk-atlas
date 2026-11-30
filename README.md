@@ -233,7 +233,7 @@ Hunts and camps are listed as cards: tap the name to open it, the state outline 
 
 ## Hunt and camp pages (map first)
 
-Inside a hunt or camp the header is compact: the logo (tap it for the home screen), the name, species and state, and the state outline. A bottom tab bar switches sections. Hunts: Map, Trip plan, Compare, Board, More (the hunt log is in More). Camps: Map, Logistics, Money, Board, More (the hunt log is in More for both). Board is a full page of messages for everyone in the hunt or camp, with a new-message count on its tab. More holds the rest: statewide or whole-state map, Planning/On the hunt, Tables, the agency link, the display setting and Share. The header sticks to the top as you scroll. `#log` opens the plan with the hunt log open; `#board` opens the board.
+Inside a hunt or camp the header is compact: the logo (tap it for the home screen), the name, species and state, and the state outline. A bottom tab bar switches sections. Hunts: Trip plan, Compare, Map, Board, More; in On the hunt mode, Log takes Compare's place (otherwise the hunt log is in More). Camps: Logistics, Money, Map, Board, More (the hunt log is in More). Map is the centre tab and the default page. Camp units are edited by the owner from the camp's ⋯ → Edit on the home screen. Board is a full page of messages for everyone in the hunt or camp, with a new-message count on its tab. More holds the rest: statewide or whole-state map, Planning/On the hunt, Tables, the agency link, the display setting and Share. The header sticks to the top as you scroll. `#log` opens the plan with the hunt log open; `#board` opens the board.
 
 ## Settings
 
