@@ -403,7 +403,8 @@ body.boardV.kbOpen #tabBar{display:none}
 
 .demoCard{display:flex;gap:12px;align-items:center;width:100%;text-align:left;margin:8px 0;padding:12px 14px;border:1.5px dashed color-mix(in srgb,var(--blaze) 55%,var(--line));border-radius:14px;background:color-mix(in srgb,var(--blaze) 7%,transparent);color:var(--ink);font:inherit;cursor:pointer}
 .demoCard .ic{width:28px;height:28px;color:var(--forest)}.demoCard>span:nth-child(2){flex:1}.demoCard b{display:block;font:700 16px Barlow,sans-serif}.demoCard span span{display:block;font-size:13px;color:var(--mute)}.demoCard>span:last-child{font-size:24px;color:var(--mute)}
-#tour{position:fixed;inset:0;z-index:90}.tBack{position:absolute;inset:0;background:#0006}
+#tour{position:fixed;inset:0;z-index:90}#tour.tSp{z-index:100001;color-scheme:dark;--bg:#1f1d1b;--ink:#f4efe4;--chip:#2c2925;--line:#3a3631}
+.tBub p b,.tBub li b{font:inherit;font-weight:700}.tBub .tAct{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 0}.tBub ol{margin:6px 0 0;padding-left:20px;font-size:14px;line-height:1.45}.tBack{position:absolute;inset:0;background:#0006}
 .tRing{position:absolute;border-radius:22px;box-shadow:0 0 0 3px var(--blaze),0 0 0 9999px #0000;pointer-events:none;transition:all .2s}
 .tBub{position:absolute;background:var(--bg);color:var(--ink);border-radius:16px;padding:14px 14px 12px;box-shadow:0 12px 36px #0008}.tBub b{font:700 20px "Barlow Condensed",sans-serif}.tBub p{margin:4px 0 0;font-size:14.5px;line-height:1.4}
 .tBub .btn{min-height:40px}
@@ -2534,12 +2535,13 @@ async function acctSignIn(msg,em){const say=t=>{if(msg)msg.textContent=t};say(em
 let BOOTRES;const BOOTP=new Promise(r=>BOOTRES=r);
 const GLOGO='<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.4h6.5a5.6 5.6 0 0 1-2.4 3.6v3h3.9c2.3-2.1 3.5-5.2 3.5-8.7z"/><path fill="#34A853" d="M12 24c3.2 0 6-1.1 8-2.9l-3.9-3c-1.1.7-2.5 1.2-4.1 1.2-3.1 0-5.8-2.1-6.7-5H1.3v3.1A12 12 0 0 0 12 24z"/><path fill="#FBBC05" d="M5.3 14.3a7.2 7.2 0 0 1 0-4.6V6.6H1.3a12 12 0 0 0 0 10.8l4-3.1z"/><path fill="#EA4335" d="M12 4.8c1.8 0 3.3.6 4.6 1.8l3.4-3.4A12 12 0 0 0 1.3 6.6l4 3.1c.9-2.9 3.6-4.9 6.7-4.9z"/></svg>';
 async function splashBoot(){const sp=document.getElementById('splash');if(!sp)return;const quick=sp.classList.contains('quick');
-  const known=()=>LS.get('elkGuest')||LS.get('elkAcctC')||JOINC||(huntList().some(h=>h.sandbox)&&activeHunt()&&activeHunt().sandbox);
+  const known=()=>LS.get('elkGuest')||LS.get('elkAcctC')||(JOINC&&LS.get('elkAuthTour'))||(huntList().some(h=>h.sandbox)&&activeHunt()&&activeHunt().sandbox);
   if(quick&&known()){spGone(sp);return}
   const slow=setTimeout(()=>{const m=document.getElementById('spMsg');if(m)m.textContent=navigator.onLine?'Still loading. Slow connection…':'Offline. Loading what’s saved on this phone…'},5000);
   const auth=Promise.race([acctState().then(a=>({a,ok:true}),()=>({a:null,ok:false})),new Promise(r=>setTimeout(()=>r({a:null,ok:false}),quick?2000:5000))]);
   const [au]=await Promise.all([auth,Promise.race([BOOTP,new Promise(r=>setTimeout(r,12000))]),new Promise(r=>setTimeout(r,quick?0:1400))]);clearTimeout(slow);
-  if(au.a||(!au.ok&&LS.get('elkAcctC'))||LS.get('elkGuest')||JOINC){spExit();return}
+  /* an invite skips the login screen, except on a first visit, when the tour shows how to carry the invite into the Home Screen app */
+  if(au.a||(!au.ok&&LS.get('elkAcctC'))||LS.get('elkGuest')||(JOINC&&(LS.get('elkAuthTour')||isStandalone()))){spExit();return}
   sp.classList.remove('quick');spAuth()}
 function spGone(sp){try{sessionStorage.setItem('elkSpSeen','1')}catch(e){}sp.remove();document.body.classList.remove('spOn');if(SPTQ){const q=SPTQ;SPTQ=null;setTimeout(()=>tourRun(q),300)}}
 function spExit(){const sp=document.getElementById('splash');if(!sp)return;
@@ -2557,11 +2559,22 @@ function spExit(){const sp=document.getElementById('splash');if(!sp)return;
       setTimeout(()=>{th.style.visibility='';tt.animate([{opacity:1},{opacity:0}],{duration:160,fill:'forwards'})},680)}}
   const pg=[...document.querySelectorAll('body > main.view.on, #tabBar')];pg.forEach(e=>e.animate([{opacity:0,transform:'translateY(18px)'},{opacity:1,transform:'none'}],{duration:600,delay:300,easing:'cubic-bezier(.2,.8,.2,1)',fill:'backwards'}));
   setTimeout(()=>spGone(sp),880)}
+/* first visit to the login screen: Home Screen install, carrying an invite into the app, and what each sign-in choice means */
+function authTour(force){if(document.getElementById('tour'))return;if(!force&&LS.get('elkAuthTour'))return;LS.set('elkAuthTour','1');const box=document.getElementById('spAuth');if(!box)return;
+  const q=s=>()=>box.querySelector(s),inApp=isStandalone(),ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform=='MacIntel'&&navigator.maxTouchPoints>1),link=JOINC?inviteUrl(JOINC,JOINAS)+(JOINI?'&i='+JOINI:''):'';
+  const steps=[[()=>document.querySelector('#splash .spBrand'),'Welcome to Big Game Atlas','Maps, draw odds and trip planning for your hunts and camps. Here’s a quick look at getting set up. It takes about 30 seconds.']];
+  if(!inApp)steps.push([q('.spPane'),'Add it to your Home Screen',`It works best as an app on your Home Screen: full screen, quicker to open, and maps you save work with no signal.<ol>${ios?'<li>Tap the <b>Share</b> button (the square with an arrow) in Safari’s toolbar.</li><li>Scroll down and tap <b>Add to Home Screen</b>, then <b>Add</b>.</li><li>Open Big Game Atlas from your Home Screen and sign in there.</li>':'<li>Open your browser’s menu (⋮).</li><li>Tap <b>Install app</b> or <b>Add to Home screen</b>.</li><li>Open Big Game Atlas from your Home Screen and sign in there.</li>'}</ol>`]);
+  if(!inApp&&JOINC)steps.push([q('.spPane'),'Bring your invite with you',`You opened an invite to a ${JOINK=='camp'?'camp':'hunt'} (code <b>${esc(JOINC)}</b>). The Home Screen app doesn’t share this browser’s data, so copy the invite now, then in the app tap <b>Join</b> on the home screen and <b>Paste invite</b>.<div class="tAct"><button class="btn" type="button" id="tCopy">Copy invite link</button></div>`,b=>{const c=b.querySelector('#tCopy');if(c)c.onclick=async e=>{e.stopPropagation();try{await navigator.clipboard.writeText(link);c.textContent='✓ Copied'}catch(x){prompt('Copy this invite link:',link)}}}]);
+  steps.push([q('[data-go=new]'),'Create account','Make a free account with Google or an email and password. Your hunts, camps, pins and plans are kept in your account, so they show up on every phone you sign in on, and you can invite your party to share them.'],
+    [q('[data-go=in]'),'Sign in','Already have an account? Sign in and everything you’ve saved comes back, including camps you’ve joined.'],
+    [q('#spGuest'),'Continue as guest','Look around without an account. Everything you make stays on this phone only. You can sign in later from the home screen; if you create an account then, what you made as a guest comes with you.'],
+    [q('#spHelp'),'See this again','Tap here any time to replay this tour.']);
+  tourRun(steps,{splash:true})}
 function spAuth(){const sp=document.getElementById('splash'),box=document.getElementById('spAuth');box.hidden=false;
   const pane=(v)=>{if(v=='pick'){box.innerHTML=`<div class="spPane"><h2>Welcome</h2><p>Sign in to keep your hunts and camps on every device and share them with your party.</p>
       <button class="spB pri" type="button" data-go="new">Create account</button><button class="spB" type="button" data-go="in">Sign in</button>
-      <button class="spG" type="button" id="spGuest">Continue as guest</button><p style="margin:0;font-size:12.5px;text-align:center">As a guest, your plans stay on this phone. You can sign in later from the home screen.</p></div>`;
-      box.querySelector('#spGuest').onclick=()=>{LS.set('elkGuest','1');spExit()}}
+      <button class="spG" type="button" id="spGuest">Continue as guest</button><p style="margin:0;font-size:12.5px;text-align:center">As a guest, your plans stay on this phone. You can sign in later from the home screen.</p><button class="spLk" type="button" id="spHelp" style="display:block;margin:2px auto 0;padding:6px 4px 0">How this works</button></div>`;
+      box.querySelector('#spGuest').onclick=()=>{LS.set('elkGuest','1');spExit()};box.querySelector('#spHelp').onclick=()=>authTour(true);setTimeout(()=>authTour(),450)}
     else{const nw=v=='new';box.innerHTML=`<div class="spPane"><button class="spLk" type="button" data-go="pick" style="padding:0 0 8px">‹ Back</button><h2>${nw?'Create your account':'Sign in'}</h2><p>${nw?'Your hunts and camps on this phone move into the new account.':'Your hunts and camps come back on this phone.'}</p>
       <button class="spB" type="button" id="spGoo">${GLOGO}${nw?'Sign up':'Sign in'} with Google</button><div class="spOr">or with email</div>
       <form id="spF" onsubmit="return false"><input id="spE" type="email" autocomplete="username" placeholder="Email" inputmode="email" autocapitalize="off"><input id="spP" type="password" autocomplete="${nw?'new-password':'current-password'}" placeholder="Password${nw?' (6+ characters)':''}">${nw?'<input id="spP2" type="password" autocomplete="new-password" placeholder="Password again">':''}
@@ -3707,10 +3720,10 @@ function homeTour(force){if(!document.body.classList.contains('homeV')||HOMEV!='
     ['.hmore','More options','Each card’s ⋯ menu holds Edit, Invite and Delete or Leave. Tap a card’s name to open it.'],
     ['#setBtn','Settings','Light or dark, low-light modes, offline maps, reminders, backups and sharing the app.']];
   tourRun(st.filter(x=>{const e=document.querySelector(x[0]);return e&&e.offsetParent}).map(x=>[()=>document.querySelector(x[0]),x[1],x[2]]))}
-let SPTQ=null;function tourRun(steps){if(!steps.length)return;if(document.getElementById('splash')){SPTQ=steps;return}let i=0;const ov=document.createElement('div');ov.id='tour';ov.innerHTML='<div class="tBack"></div><div class="tBub" role="dialog" aria-live="polite"></div><div class="tRing"></div>';document.body.appendChild(ov);
-  const show=()=>{const [get,t,d]=steps[i],el=get();if(!el){i++;return i<steps.length?show():end()}el.scrollIntoView({block:'center'});const r=el.getBoundingClientRect(),b=ov.querySelector('.tBub'),ring=ov.querySelector('.tRing');
+let SPTQ=null;function tourRun(steps,o={}){if(!steps.length)return;if(document.getElementById('splash')&&!o.splash){SPTQ=steps;return}let i=0;const ov=document.createElement('div');ov.id='tour';if(o.splash)ov.classList.add('tSp');ov.innerHTML='<div class="tBack"></div><div class="tBub" role="dialog" aria-live="polite"></div><div class="tRing"></div>';document.body.appendChild(ov);
+  const show=()=>{const [get,t,d,hook]=steps[i],el=get();if(!el){i++;return i<steps.length?show():end()}el.scrollIntoView({block:'center'});const r=el.getBoundingClientRect(),b=ov.querySelector('.tBub'),ring=ov.querySelector('.tRing');
     ring.style.cssText=`left:${r.left-5}px;top:${r.top-5}px;width:${r.width+10}px;height:${r.height+10}px;border-radius:14px`;
-    b.innerHTML=`<b>${t}</b><p>${d}</p><div class="hbtn" style="margin:8px 0 0;justify-content:space-between;align-items:center"><span class="note">${i+1} of ${steps.length}</span><span style="display:flex;gap:6px"><button class="btn" data-t="x">Skip</button><button class="btn pri" data-t="n">${i==steps.length-1?'Done':'Next'}</button></span></div>`;
+    b.innerHTML=`<b>${t}</b><p>${d}</p><div class="hbtn" style="margin:8px 0 0;justify-content:space-between;align-items:center"><span class="note">${i+1} of ${steps.length}</span><span style="display:flex;gap:6px"><button class="btn" data-t="x">Skip</button><button class="btn pri" data-t="n">${i==steps.length-1?'Done':'Next'}</button></span></div>`;if(hook)try{hook(b)}catch(e){}
     const bw=Math.min(320,innerWidth-24);b.style.width=bw+'px';b.style.left=Math.max(12,Math.min(innerWidth-bw-12,r.left+r.width/2-bw/2))+'px';
     if(r.bottom+190<innerHeight){b.style.top=(r.bottom+14)+'px';b.style.bottom=''}else{b.style.bottom=(innerHeight-r.top+14)+'px';b.style.top=''}b.querySelector('[data-t=n]').focus()};
   const end=()=>{ov.remove();window.scrollTo(0,0)};ov.addEventListener('click',e=>{const t=e.target.closest('[data-t]');if(!t)return;if(t.dataset.t=='x')return end();i++;if(i>=steps.length)end();else show()});
