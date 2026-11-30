@@ -343,3 +343,5 @@ The **Import pins** button next to the unit map reads a GPX or KML file and adds
 - **Search** also finds partners' pins, partners' locations and base camp. Long-press the map for lat/long, UTM and USNG, with Copy coordinates.
 - **Sources on the unit sheet**: each number is tagged with its dataset, years and the date the state's data was last rebuilt, linked to the agency page. Numbers we can't match confidently get no tag.
 - **Message reactions** on hunt and camp boards (👍 ❤️ 😂 😮 🦌 🎯), stored on the message as `rx["<emoji #>|<user>"]`.
+- **Pins are the hunt log**: pin types are grouped into Places (stand, blind, camera, food, water, camp, parking, gate, hazard) and Hunt log (deer/elk seen, buck/bull seen, rub or scrape, tracks, bedding, shot, animal down, field note). Hunt-log pins are dated, signed, carry an optional count and note (synced through the member doc), and are what Hunt log → Field log lists; "Log here" and "Log a sighting" drop one. Older `kind:'log'` entries still show.
+- **Camp tiles** on the map page are rebuilt when shared trails, partners' pins, harvests or members arrive, and include season sightings with a link to the field log.
