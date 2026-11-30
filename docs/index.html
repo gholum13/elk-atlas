@@ -319,6 +319,7 @@ body.campV details[data-k=u_grp],body.campV details[data-k=u_rent]{display:none!
 .eaTag{display:inline-block;align-self:flex-start;font:700 10.5px/1 Barlow,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--forest);border:1.5px solid currentColor;border-radius:20px;padding:3px 8px;margin:3px 0 1px;white-space:nowrap;background:color-mix(in srgb,var(--blaze) 8%,transparent)}
 .spEa{margin:8px auto 0;display:table;color:#f2702a}
 body.tabV .eaTag{font-size:9px;padding:2px 6px;margin:2px 0 0}
+#uLandCamp #uLandH h3{margin-top:0}
 /* Map first (option C) */
 .bgaHome{display:flex;flex:none;text-decoration:none}.ttlTx{min-width:0;display:flex;flex-direction:column}.ttlMeta,.ttlSt{display:none}
 body.tabV header{padding:10px 12px 8px;border-bottom:1px solid var(--line);align-items:center;flex-wrap:nowrap}
@@ -652,8 +653,8 @@ body.spOn{overflow:hidden}#splash.quick{opacity:0;pointer-events:none}
       <p class="note" id="mapnote"></p>
     </div>
     <div>
-      <h3>Public land</h3>
-      <div class="bars" id="uBars"></div><div class="klegend" id="uBarKey"></div>
+      <div id="uLandH"><h3>Public land</h3>
+      <div class="bars" id="uBars"></div><div class="klegend" id="uBarKey"></div></div><span id="uLandHome" hidden></span>
       <div class="kv" id="uKv"></div>
       <div id="uPack" style="margin-top:10px"></div><div id="uArea" style="margin-top:10px"></div>
 <details class="psec usec mnOnly" data-k="u_deer" open><summary><span class="pst">Whitetail: seasons, harvest and antlerless lottery</span><span class="psum" id="usum_deer"></span></summary><div class="pbody"><div id="uDeer"></div></div></details>
@@ -670,7 +671,7 @@ body.spOn{overflow:hidden}#splash.quick{opacity:0;pointer-events:none}
 
 </div></details>
 <details class="psec usec" data-k="u_hab"><summary><span class="pst">Habitat, access and conditions</span><span class="psum" id="usum_hab"></span></summary><div class="pbody">
-<div id="uHab"><p class="note">Loading habitat, roads, fire and snow data…</p></div>
+<div id="uLandCamp"></div><div id="uHab"><p class="note">Loading habitat, roads, fire and snow data…</p></div>
 </div></details>
 <details class="psec usec" data-k="u_sun"><summary><span class="pst">Sun and legal shooting hours</span><span class="psum" id="usum_sun"></span></summary><div class="pbody">
 <div id="uSun"></div>
@@ -3961,6 +3962,8 @@ function kvSrcTag(){const kv=document.getElementById('uKv');if(!kv||!SRC)return;
   for(const d of kv.children){if(d.querySelector('.kvS')||d.classList.contains('kvCamp'))continue;const sp=d.querySelector('span');if(!sp)continue;const r=kvSrcRow(sp.textContent);if(!r)continue;
     const a=document.createElement('a');a.className='kvS';a.href=r.url;a.target='_blank';a.rel='noopener';a.title=r.src+(bt?' · data in the app last rebuilt '+bt:'');a.textContent=`${r.name}, ${r.yr}${bt?' · updated '+bt:''}`;d.appendChild(a)}}
 /* camps: swap planning numbers (public-land share, draw and lottery odds) for numbers about your own camp */
+/* camps: the land-ownership bar lives in Habitat, access and conditions instead of at the top of the unit sheet */
+function landBarPlace(){const L=document.getElementById('uLandH'),home=document.getElementById('uLandHome'),cp=document.getElementById('uLandCamp');if(!L||!home||!cp)return;if(CAMP){if(L.parentElement!==cp)cp.appendChild(L)}else if(L.nextElementSibling!==home)home.before(L)}
 function campKv(){const kv=document.getElementById('uKv');if(!kv||!CAMP||kv.querySelector('.kvCamp'))return;
   for(const d of [...kv.children]){const sp=d.querySelector('span');if(sp&&/public|walk-in|plots|ihap|federal land|draw|odds|lottery|chance|applicants|tag at \d+ pts|antlered .*pts|points that drew/i.test(sp.textContent))d.remove()}
   const key=w=>(w.n||'')+'|'+(+w.lo).toFixed(5)+'|'+(+w.la).toFixed(5),seen=new Set(),pins=[];for(const w of WP)if(wpOn(w)&&!seen.has(key(w))){seen.add(key(w));pins.push(w)}
@@ -3983,7 +3986,7 @@ let CKT=0;function campKvRefresh(){if(!CAMP)return;clearTimeout(CKT);CKT=setTime
 try{const _rp=renderPlanX;renderPlanX=function(){const r=_rp.apply(this,arguments);try{campKvRefresh()}catch(e){}return r}}catch(e){}
 {const _rg=renderGroup;renderGroup=function(){const r=_rg.apply(this,arguments);try{campKvRefresh()}catch(e){}return r}}
 
-{const kvO=()=>{const kv=document.getElementById('uKv');if(!kv)return false;new MutationObserver(()=>{if(CAMP&&!kv.querySelector('.kvCamp')&&kv.children.length){campKv();return}if(SRC)kvSrcTag();else srcLoad().then(kvSrcTag)}).observe(kv,{childList:true});return true};if(!kvO())document.addEventListener('DOMContentLoaded',kvO)}
+{const kvO=()=>{const kv=document.getElementById('uKv');if(!kv)return false;new MutationObserver(()=>{try{landBarPlace()}catch(e){}if(CAMP&&!kv.querySelector('.kvCamp')&&kv.children.length){campKv();return}if(SRC)kvSrcTag();else srcLoad().then(kvSrcTag)}).observe(kv,{childList:true});return true};if(!kvO())document.addEventListener('DOMContentLoaded',kvO)}
 let SRC=null;const srcLoad=()=>SRC?Promise.resolve(SRC):fetch('sources.json'+(AV['sources.json']?'?v='+AV['sources.json']:'')).then(r=>r.json()).then(j=>SRC=j).catch(()=>null);
 const srcRow=k=>{const st=SRC&&SRC[STK];return st?st.rows.find(r=>r.k.includes(k)):null};
 const fmtBuilt=d=>d?new Date(d+'T12:00:00').toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}):'';
