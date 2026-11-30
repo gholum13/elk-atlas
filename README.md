@@ -235,6 +235,16 @@ Hunts and camps are listed as cards: tap the name to open it, the state outline 
 
 Inside a hunt or camp the header is compact: the logo (tap it for the home screen), the name, species and state, and the state outline. A bottom tab bar switches sections. Hunts: Trip plan, Compare, Map, Board, More; in On the hunt mode, Log takes Compare's place (otherwise the hunt log is in More). Camps: Logistics, Money, Map, Board, More (the hunt log is in More). Map is the centre tab and the default page. Camp units are edited by the owner from the camp's ⋯ → Edit on the home screen. Board is a full page of messages for everyone in the hunt or camp, with a new-message count on its tab. More holds the rest: statewide or whole-state map, Planning/On the hunt, Tables, the agency link, the display setting and Share. The header sticks to the top as you scroll. `#log` opens the plan with the hunt log open; `#board` opens the board.
 
+## Hunt log
+
+Its own page, opened from **More → Hunt log** (and the Log tab in On the hunt mode). It replaced the log section that used to sit in Trip plan and Logistics.
+
+- **Harvests**: log who took it (anyone in the group, or "Someone else" by name), the sex (buck/doe, bull/cow and so on, by species), antler points, weight, date and time, a photo, notes and where. The spot comes from your GPS, a saved pin (yours, partners' or base camp), or a tap on the map. In camps, harvests are kept across seasons and file under the year of their date, so you can backfill past seasons. Harvests show on the map as harvest pins for the season you're viewing. Tap an entry to edit or delete it.
+- **Field log**: the sightings, sign and shots logged from the map's field tools.
+- **Stats & leaderboard**: totals, the camp record buck, heaviest animal, the hunter leaderboard (ranked by animals taken, then antler points, then weight), and charts: harvest by season, bucks by antler points, time of day and average weight by season. You can filter to one season, and copy everything as spreadsheet rows.
+
+Photos are shrunk to about 1000 px JPEG (under ~600 KB) and stored with the entry.
+
 ## Title screen and sign-in
 
 The app opens on a title screen (charcoal, like the app icon) while it loads the map data and checks whether you're signed in. Signed in, or already chose guest: the logo and title fly into the page header and the page slides in. Not signed in: the logo moves up and a sign-in card slides up with **Create account**, **Sign in** (Google or email, with Forgot password) and **Continue as guest**. Guests keep everything on the phone and can sign in later from the home screen; signing out shows the sign-in screen again on the next launch. Invite links skip the sign-in card. Reloads within a session (switching hunts) skip the title screen. Respects Reduce Motion. Offline, a phone that was signed in before goes straight in.
