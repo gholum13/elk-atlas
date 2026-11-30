@@ -239,9 +239,9 @@ body.homeV #homeBody{max-width:640px}
 .nb[hidden]{display:none}
 .hsub{font:700 18px "Barlow Condensed",sans-serif;margin:20px 0 4px}
 .usSpL{display:flex;align-items:center;gap:10px;font-weight:700;margin:6px 0 10px}.usSpL select{flex:1;max-width:280px;margin:0}
-.usMap{display:block;width:100%;height:auto;margin:4px 0 6px}.usMap path{fill:var(--chip);stroke:var(--bg);stroke-width:1.2;stroke-linejoin:round}
-.usMap path.usOn{fill:var(--blaze);cursor:pointer;transition:filter .15s}.usMap path.usOn:hover,.usMap path.usOn:focus-visible{filter:brightness(1.12);outline:none;stroke:var(--ink);stroke-width:2.5}
-.usMap text{font:700 22px Barlow,sans-serif;fill:#fff;text-anchor:middle;dominant-baseline:middle;pointer-events:none;paint-order:stroke;stroke:rgba(0,0,0,.25);stroke-width:2px}
+.usMap{display:block;width:100%;height:auto;margin:4px 0 6px}.usMap path{fill:color-mix(in srgb,var(--ink) 7%,var(--bg));stroke:var(--bg);stroke-width:1.2;stroke-linejoin:round}
+.usMap path.usOn{fill:color-mix(in srgb,var(--tan) 30%,var(--bg));stroke:var(--tan);stroke-width:3.5;cursor:pointer;transition:fill .15s}.usMap path.usOn:hover,.usMap path.usOn:focus-visible{fill:color-mix(in srgb,var(--tan) 45%,var(--bg));outline:none;stroke-width:5}
+.usMap text{font:800 22px Barlow,sans-serif;fill:var(--tan);text-anchor:middle;dominant-baseline:middle;pointer-events:none}
 .hmoreRow{gap:6px;margin:6px 0}.hmoreRow .lbtn{display:inline-flex;align-items:center;gap:6px;min-height:40px}
 .stOut.sm{width:22px;height:22px}
 body.homeV #acctBox .lcard{border-radius:12px;padding:8px 10px 8px 12px}
@@ -2679,7 +2679,7 @@ const USMAP={"w":960,"h":610,"s":{"NC":{"d":"M712,361L717,358L716,355L721,351L72
 const usSpecies=()=>SPECIES.filter(([k])=>Object.values(STATES).some(v=>v.ready&&(v.species||[]).includes(k)));
 const usSp=()=>{const ok=usSpecies().map(x=>x[0]),v=LS.get('elkUsSp');return ok.includes(v)?v:ok[0]};
 function usSvg(sp){const on=k=>STATES[k]&&STATES[k].ready&&(STATES[k].species||[]).includes(sp);const S=USMAP.s;
-  return `<svg class="usMap" viewBox="0 0 ${USMAP.w} ${USMAP.h}" role="group" aria-label="United States map">${Object.entries(S).map(([k,v])=>on(k)?`<path class="usOn" d="${v.d}" data-browse="${k}" tabindex="0" role="button" aria-label="Explore ${esc(STATES[k].name)} ${esc((SPECIES.find(x=>x[0]==sp)||[0,sp])[1].toLowerCase())}"><title>${esc(STATES[k].name)}</title></path>`:`<path d="${v.d}"/>`).join('')}${Object.entries(S).filter(([k])=>on(k)).map(([k,v])=>`<text x="${v.c[0]}" y="${v.c[1]}">${k}</text>`).join('')}</svg>`}
+  return `<svg class="usMap" viewBox="0 0 ${USMAP.w} ${USMAP.h}" role="group" aria-label="United States map">${Object.entries(S).sort((a,b)=>on(a[0])-on(b[0])).map(([k,v])=>on(k)?`<path class="usOn" d="${v.d}" data-browse="${k}" tabindex="0" role="button" aria-label="Explore ${esc(STATES[k].name)} ${esc((SPECIES.find(x=>x[0]==sp)||[0,sp])[1].toLowerCase())}"><title>${esc(STATES[k].name)}</title></path>`:`<path d="${v.d}"/>`).join('')}${Object.entries(S).filter(([k])=>on(k)).map(([k,v])=>`<text x="${v.c[0]}" y="${v.c[1]}">${k}</text>`).join('')}</svg>`}
 function usPick(){const sp=usSp(),names=Object.entries(STATES).filter(([,v])=>v.ready&&(v.species||[]).includes(sp)).map(([,v])=>v.name);
   return `<div class="usPick"><label class="usSpL">Species <select id="usSp" class="msel">${usSpecies().map(([k,n])=>`<option value="${k}"${k==sp?' selected':''}>${n}</option>`).join('')}</select></label>
     <div id="usBox">${usSvg(sp)}<p class="note" id="usNote">${names.length} state${names.length==1?'':'s'} with ${esc((SPECIES.find(x=>x[0]==sp)||[0,sp])[1].toLowerCase())} data: ${names.join(', ')}. Tap a highlighted state to explore it.</p></div></div>`}
