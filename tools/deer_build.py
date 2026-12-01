@@ -6,7 +6,8 @@ from PIL import Image
 ST=os.environ.get('ST','ND');STC=ST
 CFG={'ND':dict(g=(-104.1,49.05,7.6,3.15),lat=47.5,name='North Dakota',ab='ND'),
      'SD':dict(g=(-104.1,46.0,7.75,3.55),lat=44.2,name='South Dakota',ab='SD'),
-     'IA':dict(g=(-96.65,43.55,6.55,3.2),lat=42.0,name='Iowa',ab='IA')}[ST]
+     'IA':dict(g=(-96.65,43.55,6.55,3.2),lat=42.0,name='Iowa',ab='IA'),
+     'WI':dict(g=(-92.95,47.1,6.2,4.65),lat=44.7,name='Wisconsin',ab='WI')}[ST]
 X0,Y0,W,H=CFG['g']
 OCS,RCS,ECS,VCS,WCS,GCS=.002,.02,.004,.004,.005,.003
 LAT=CFG['lat']
@@ -24,7 +25,7 @@ def polys(geom):
 def raster(shapes,cs,fill=0,dtype='uint8',all_touched=False):
     from rasterio import features
     return features.rasterize(shapes,out_shape=(round(H/cs),round(W/cs)),transform=T(cs),fill=fill,dtype=dtype,all_touched=all_touched)
-UIDF={'ND':'UNIT_ID','IA':'BASENAME','SD':'UNIT'}.get(ST,'UNIT_ID')
+UIDF={'ND':'UNIT_ID','IA':'BASENAME','SD':'UNIT','WI':'UNIT'}.get(ST,'UNIT_ID')
 def ukey(s):
     return [(0,int(t),'') if t.isdigit() else (1,0,t) for t in re.findall(r'\d+|[A-Za-z]+',str(s))]
 def ulabels():
@@ -74,7 +75,7 @@ def land():
     ras[stm==0]=6
     # access bit: FWP WMAs, Block Management, other access programs
     elkok=lambda f:True
-    ACCF=[fn for fn in ('plots.geojson','wia.geojson','ihap.geojson') if os.path.exists(D+fn)]
+    ACCF=[fn for fn in ('plots.geojson','wia.geojson','ihap.geojson','vpa.geojson','dnrl.geojson','cfor.geojson') if os.path.exists(D+fn)]
     acc=[(f['geometry'],1) for fn in ACCF for f in gj(fn) if f['geometry']]
     am=raster(acc,OCS)
     ras=ras|(am.astype(np.uint8)<<3)
@@ -117,7 +118,7 @@ def land():
         for p in r:
             X=round((p[0]-X0)*1e5);Y=round((Y0-p[1])*1e5);t.append(f'{X-x},{Y-y}');x,y=X,Y
         return ' '.join(t)
-    for fn,typ,nk,ak,uk in [x for x in (('plots.geojson','PLOTS','Unit_Name','Access_Acres',None),('wia.geojson','WIA','NAME',None,None),('ihap.geojson','IHAP','NAME',None,None)) if os.path.exists(D+x[0])]:
+    for fn,typ,nk,ak,uk in [x for x in (('plots.geojson','PLOTS','Unit_Name','Access_Acres',None),('wia.geojson','WIA','NAME',None,None),('ihap.geojson','IHAP','NAME',None,None),('vpa.geojson','VPA','COUNTY_NAME','PROPERTY_ACRE_AMT','PDF_MAP'),('dnrl.geojson','DNR','PROP_NAME','PROP_ACRES',None),('cfor.geojson','CFOR','FR_PROP_NAME',None,None)) if os.path.exists(D+x[0])]:
         for f in gj(fn):
             p=f['properties'];ps=polys(f['geometry'])
             if not ps or not elkok(f):continue
@@ -126,6 +127,8 @@ def land():
             if typ=='PLOTS':nm=f"PLOTS tract ({p.get('County_Name') or ''} County, {p.get('Unit_Type') or 'walk-in'})".replace(' ( County, ','(')
             if typ=='WIH':nm=f"{nm} Walk-In Area"+(f" ({p.get('AccessDates')})" if p.get('AccessDates') else '')
             if typ=='HMA':nm=f"{nm} HMA (permission slip required)"
+            if typ=='VPA':nm=f"VPA lease ({str(nm).title()} County)"
+            if typ=='CFOR' and 'forest' not in str(nm).lower():nm=f"{str(nm).title()} County Forest"
             big=max(ps,key=lambda q:len(q[0]))[0];cx=sum(q[0] for q in big)/len(big);cy=sum(q[1] for q in big)/len(big)
             from shapely.geometry import shape
             ac=round(shape(f['geometry']).area*(111320**2)*math.cos(math.radians(cy))/4046.86)
@@ -386,14 +389,14 @@ def harv(fn):
         if (area,k) in H and k not in('NR','TOT'):continue
         H[(area,k)]=(num(m.group(2)),num(m.group(3)),num(m.group(7)))
     return H
-SEAS={'IA':{'arch':'Oct. 1 to Dec. 4, 2026 and Dec. 21, 2026 to Jan. 10, 2027','gun':'Shotgun 1: Dec. 5 to 9; shotgun 2: Dec. 12 to 20, 2026','youth':'Sept. 19 to Oct. 4, 2026','muzz':'Early (residents): Oct. 17 to 25; late: Dec. 21, 2026 to Jan. 10, 2027'},'ND':{'arch':'Sept. 4 to Jan. 3, 2027','gun':'Nov. 6 to Nov. 22, 2026','youth':'Sept. 18 to Sept. 27, 2026','muzz':'Nov. 27 to Dec. 13, 2026'}}
+SEAS={'WI':{'arch':'Sept. 12, 2026 to Jan. 3, 2027 (to Jan. 31 in metro subunits and extended-season counties)','gun':'Nov. 21 to 29, 2026 (metro subunits to Dec. 9); antlerless-only Dec. 10 to 13','youth':'Oct. 10 to 11, 2026','muzz':'Nov. 30 to Dec. 9, 2026'},'IA':{'arch':'Oct. 1 to Dec. 4, 2026 and Dec. 21, 2026 to Jan. 10, 2027','gun':'Shotgun 1: Dec. 5 to 9; shotgun 2: Dec. 12 to 20, 2026','youth':'Sept. 19 to Oct. 4, 2026','muzz':'Early (residents): Oct. 17 to 25; late: Dec. 21, 2026 to Jan. 10, 2027'},'ND':{'arch':'Sept. 4 to Jan. 3, 2027','gun':'Nov. 6 to Nov. 22, 2026','youth':'Sept. 18 to Sept. 27, 2026','muzz':'Nov. 27 to Dec. 13, 2026'}}
 def codes():
     G=districts();codes=[];desc={};names={};hp={}
     for a in sorted(G):
-        lab=G[a]['properties']['lab'];hc=f"GEN-{lab}" if ST!='IA' else f"GEN-{lab.upper().replace(' ','').replace("'",'')}"
+        lab=G[a]['properties']['lab'];hc=f"GEN-{lab}" if ST not in('IA','WI') else f"GEN-{lab.upper().replace(' ','').replace("'",'')}"
         codes.append([hc,'E','O',1,'R','G',[a],None,None,None,0,None,None,None]);hp[hc]=["0:100"]*6
-        names[str(a)]=f"Deer unit {lab}" if ST!='IA' else f"{lab} County"
-        desc[hc]=f"{CFG['name']} deer unit {lab} (2026)." if ST!='IA' else f"{lab} County, Iowa (2026)."
+        names[str(a)]=(f"DMU {lab}" if lab.isdigit() else f"{lab} DMU") if ST=='WI' else f"Deer unit {lab}" if ST!='IA' else f"{lab} County"
+        desc[hc]=f"Wisconsin {names[str(a)]} (2026)." if ST=='WI' else f"{CFG['name']} deer unit {lab} (2026)." if ST!='IA' else f"{lab} County, Iowa (2026)."
     dsave({'codes':codes,'hp':hp,'hpS':{},'hpG':None,'hp0':2021,'drawYr':2026,'hist':{},'uharv':{'1':{}},'uyrs':[],'succYr':2025,'nrh':{},'cdesc':desc,'hdn':names,'wyreg':{str(a):'N' for a in G},'dau':{},'pops':{},'otc':{},'maps':[],'cabins':[]})
     print('codes',len(codes))
 TYPES=[('Any Antlered Deer','aa'),('Any Antlerless Deer','al'),('Antlered Whitetail','wa'),('Antlerless Whitetail','wl'),('Antlered Mule Deer','ma'),('Antlerless Mule Deer','ml')]
@@ -422,6 +425,7 @@ def nrstats(fn):
     return out
 def deer():
     if ST=='IA':return deer_ia()
+    if ST=='WI':return deer_wi()
     if ST=='SD':return deer_sd()
     """North Dakota: deer gun licenses by unit and type, resident and nonresident lottery odds by bonus points, 2019-2026 (nd_deer.py)."""
     G=districts();inv={G[u]['properties']['lab']:u for u in G};dj=json.load(open(D+'deer.json'))
@@ -446,6 +450,38 @@ def deer():
         des[u]='2026 gun licenses: '+(', '.join(f"{r[k][0]:,} {nm[k]}" for k in ('aa','wa','ma','al','wl','ml') if k in r and r[k][0]) or 'none')
     dsave({'deer':{'st':ST,'des':des,'q':{},'seas':seas,'harv':{},'lot':{},'lic':res,'nr':nr,'yrs':sorted(int(y) for y in res)}})
     print('deer',len(des),'years',sorted(res),'e.g.',des.get(inv.get('3A1')))
+
+def deer_wi():
+    """Wisconsin: DMU deer registrations 2014-2025 (DNR Deer Metrics) and 2026 so far (DNR harvest summary), from wi_deer.py.
+    Northern Forest units were redrawn on habitat lines in 2025 and several Central Forest units shrank, so their history starts in 2025."""
+    G=districts();nk=lambda t:re.sub(r'[^A-Z0-9]','',t.upper().replace('DMU','').replace('RESERVATION','').replace('COUNTY',''))
+    inv={nk(G[u]['properties']['lab']):u for u in G};hj=json.load(open(D+'harv.json'))
+    NEW=set(u for u in G if G[u]['properties']['lab'][:1] in '12' and G[u]['properties']['lab'].isdigit())
+    harv={}
+    for y,cs in hj['hist'].items():
+        if int(y)<2014:continue
+        o={}
+        for lab,v in cs.items():
+            u=inv.get(nk(lab))
+            if u is None:print('no unit',lab);continue
+            if u in NEW and int(y)<2025:continue
+            o[u]=v
+        harv[y]=o
+    p={}
+    for lab,v in hj['p2026'].items():
+        if lab=='Total Harvest':continue
+        base=re.sub(r' Metro Subunit$','',lab);u=inv.get(nk(base))
+        if u is None:print('no unit 2026',lab);continue
+        a=p.setdefault(u,[0,0]);a[0]+=v[0];a[1]+=v[1]
+    harv['2026']=p
+    S=SEAS[ST];seas={u:[S['arch'],S['gun'],S['youth'],S['muzz']] for u in G}
+    zone={};metro={}
+    for f in gj('units.geojson'):
+        u=inv.get(nk(str(f['properties']['UNIT'])));zone[u]=f['properties'].get('ZONE','');metro[u]=f['properties'].get('METRO','')
+    des={u:(f"2025: {harv['2025'][u][0]:,} antlered, {harv['2025'][u][1]:,} antlerless registered" if u in harv['2025'] else '')+f" · {zone.get(u,'')}"+(f" · {metro[u]} metro subunit" if metro.get(u) else '') for u in G}
+    ys=sorted(harv)
+    dsave({'deer':{'st':ST,'des':des,'q':{},'seas':seas,'harv':harv,'lot':{},'zone':zone,'metro':metro,'new25':sorted(NEW),'yrs':[int(y) for y in ys],'part':2026,'pulled':hj.get('pulled')}})
+    print('deer WI',len(des),ys[0],ys[-1],len(harv['2025']),len(p),des[1])
 
 def deer_ia():
     """Iowa: county deer harvest 2015-2026 (ia_deer.py), nonresident zones and 2026 draw statistics."""

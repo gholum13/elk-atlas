@@ -64,6 +64,12 @@ S = {
   ([], 'Seasons', 'Iowa DNR 2026–27 hunting season dates', '2026', 'https://www.iowadnr.gov/hunting/hunting-season-dates'),
   (['pub', 'remote'], 'Public and walk-in land', 'USGS PAD-US 4.1, Iowa DNR public hunting areas and IHAP tracts', '2026', 'https://www.iowadnr.gov/ihap'),
  ],
+ 'WI': [
+  (['bsq', 'tsq', 'btr'], 'Deer registrations by DMU', 'Wisconsin DNR Deer Metrics harvest history (registration data) and the current-season harvest summary', '2014–2026', 'https://apps.dnr.wi.gov/deermetrics/DeerStats.aspx?R=HarvestHistory'),
+  ([], 'Units and zones', 'Wisconsin DNR deer management zones, units and metro subunits (2025 boundaries)', '2025', 'https://data-wi-dnr.opendata.arcgis.com/datasets/wi-dnr::deer-management-zones-units-and-metro-subunits'),
+  ([], 'Seasons and licenses', 'Wisconsin DNR 2026 deer season dates and license fees', '2026', 'https://dnr.wisconsin.gov/topic/hunt/deer'),
+  (['pub', 'remote'], 'Public and access land', 'USGS PAD-US 4.1, DNR-managed lands, county forests and Voluntary Public Access leases', '2026', 'https://dnr.wisconsin.gov/topic/WildlifeHabitat/VPA'),
+ ],
  'SD': [
   (['bsq', 'tsq', 'btr', 'app', 'succ', 'nrapp', 'nrl'], 'Deer harvest and licenses', 'SD GFP East River, West River and Black Hills firearm deer harvest projections (by unit and license type)', '2021–2025', 'https://gfp.sd.gov/harvest-reports/'),
   ([], 'Seasons and licenses', 'SD GFP 2026 East River, West River and Black Hills deer applications', '2026', 'https://gfp.sd.gov/deer/'),
