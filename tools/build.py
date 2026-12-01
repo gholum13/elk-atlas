@@ -40,7 +40,7 @@ idx = re.sub(r'<span id="bDate">[^<]*</span>', '<span id="bDate">' + datetime.da
 (ROOT / 'index.html').write_text(idx)
 ver = hashlib.sha1((idx + json.dumps(av)).encode()).hexdigest()[:10]
 urls = [f'{a}?v={v}' for a, v in av.items()]
-core = ['./', 'index.html', 'firebase-config.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png', 'icons/favicon-32.png', 'icons/favicon-48.png', 'icons/favicon-96.png', 'icons/icon-192-round.png', 'vendor/fonts/barlow/Barlow-400-latin.woff2', 'vendor/fonts/barlow/Barlow-500-latin.woff2', 'vendor/fonts/barlow/Barlow-600-latin.woff2', 'vendor/fonts/barlow/BarlowCondensed-600-latin.woff2', 'vendor/fonts/barlow/BarlowCondensed-700-latin.woff2']
+core = ['./', 'index.html', 'firebase-config.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/touch-180.png', 'favicon.ico', 'icons/tab-32.png', 'icons/tab-48.png', 'icons/tab-96.png', 'icons/tab-192.png', 'vendor/fonts/barlow/Barlow-400-latin.woff2', 'vendor/fonts/barlow/Barlow-500-latin.woff2', 'vendor/fonts/barlow/Barlow-600-latin.woff2', 'vendor/fonts/barlow/BarlowCondensed-600-latin.woff2', 'vendor/fonts/barlow/BarlowCondensed-700-latin.woff2']
 first = [u for u in urls if u.split('?')[0] in ('data.json', 'gmuhr.txt', 'cpwacc.txt', 'extra.json', 'veg.png', 'elkrange.png', 'own.png', 'wolf.png', 'elev2.png') or (u.startswith('roads/') and not u.split('?')[0].endswith('m.json'))]
 sw = (pathlib.Path(__file__).parent / 'sw.template.js').read_text()
 sw = sw.replace('__VERSION__', ver).replace('__CORE__', json.dumps(core)).replace('__ASSETS__', json.dumps(urls)).replace('__FIRST__', json.dumps(first))
