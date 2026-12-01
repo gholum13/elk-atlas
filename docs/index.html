@@ -2881,7 +2881,9 @@ function forgetHunt(id){saveHunts(huntList().filter(h=>h.id!=id));for(const k of
 let FBC=null;
 async function fbCore(){if(FBC)return FBC;const cfg=window.FIREBASE_CONFIG;if(!cfg||!cfg.apiKey)throw new Error('Sharing isn’t set up');const B=`https://www.gstatic.com/firebasejs/${FBV}/`;
   FBC=(async()=>{const [app,auth,fs]=await Promise.all([import(B+'firebase-app.js'),import(B+'firebase-auth.js'),import(B+'firebase-firestore.js')]);
-    const a=app.initializeApp(cfg);const au=auth.getAuth(a);if(au.authStateReady)await au.authStateReady();const user=au.currentUser||(await auth.signInAnonymously(au)).user;let db;try{db=fs.initializeFirestore(a,{localCache:fs.persistentLocalCache()})}catch(e){db=fs.getFirestore(a)}return {fs,db,uid:user.uid,auth,au,app,a,cfg}})();
+    const a=app.initializeApp(cfg);const au=auth.getAuth(a);if(au.authStateReady)await au.authStateReady();const user=au.currentUser||(await auth.signInAnonymously(au)).user;
+    // the guest clean-up job deletes guest (anonymous) users idle for 7 days; Firebase then signs this device out, so start a fresh guest session
+    try{auth.onAuthStateChanged(au,u=>{if(!u&&!window.__acctOut&&!window.__anonBusy)auth.signInAnonymously(au).catch(e=>console.warn('anon',e))})}catch(e){}let db;try{db=fs.initializeFirestore(a,{localCache:fs.persistentLocalCache()})}catch(e){db=fs.getFirestore(a)}return {fs,db,uid:user.uid,auth,au,app,a,cfg}})();
   try{return await FBC}catch(e){FBC=null;throw e}}
 const inviteUrl=(code,who)=>location.origin+location.pathname+'?join='+code+(who?'&as='+encodeURIComponent(who):'');
 async function shareInvite(h,btn,who){let url=inviteUrl(h.code,who);if(who&&h.code){const e=Object.values(tokStore(h.code)).find(v=>v&&v.n==who);if(e)url+='&i='+e.t}const txt=`${who?'Hi '+who+', j':'J'}oin our ${h.camp?'camp':'hunt'} "${h.name}" in Big Game Atlas: ${url}`;
@@ -2933,7 +2935,7 @@ let SYNCST=null;async function syncHunts(){if(!ACCT)return;try{const {fs,db}=awa
     if(changed&&typeof renderHome=='function'&&document.body.classList.contains('homeV'))renderHome()}catch(e){console.warn('sync',e);SYNCST={err:(e&&(e.code||e.message))||String(e)};try{acctBox()}catch(x){}}}
 let SYNCT=null;function syncSoon(){clearTimeout(SYNCT);SYNCT=setTimeout(syncHunts,1200)}
 async function acctSignIn(msg,em){const say=t=>{if(msg)msg.textContent=t};say(em?(em.create?'Creating your account…':'Signing in…'):'Opening Google sign-in…');
-  try{const C=await fbCore();const {auth,au,fs,db}=C;const u0=au.currentUser;let ecred=null;
+  try{const C=await fbCore();const {auth,au,fs,db}=C;const u0=await liveUser(C);let ecred=null;
     try{if(em){ecred=auth.EmailAuthProvider.credential(em.email,em.pw);if(!em.create){const e=new Error('existing');e.code='auth/email-already-in-use';throw e}await auth.linkWithCredential(u0,ecred)}
       else{const prov=new auth.GoogleAuthProvider();prov.setCustomParameters({prompt:'select_account'});await auth.linkWithPopup(u0,prov)}}   // first device: this anonymous user becomes the account (same uid, nothing moves)
     catch(e){if(e.code!='auth/credential-already-in-use'&&e.code!='auth/email-already-in-use')throw e;
@@ -3013,7 +3015,12 @@ function spAuth(){const sp=document.getElementById('splash'),box=document.getEle
       setTimeout(()=>{const e=box.querySelector('#spE');if(e&&matchMedia('(pointer:fine)').matches)e.focus()},350)}
     box.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>pane(b.dataset.go))};
   pane('pick');requestAnimationFrame(()=>requestAnimationFrame(()=>sp.classList.add('auth')))}
-async function acctSignOut(){try{const C=await fbCore();await C.auth.signOut(C.au)}catch(e){}ACCT=null;LS.set('elkAcctC',null);LS.set('elkGuest',null);try{sessionStorage.removeItem('elkSpSeen')}catch(e){}location.reload()}
+/* the signed-in user, checked with the server: a guest deleted by the 7-day clean-up still looks signed in on the phone
+   (or shows no user at all), and linking an account to it fails, so start a fresh guest session first */
+async function liveUser(C){const {auth,au}=C;let u=au.currentUser;
+  if(u){try{await u.getIdToken(true)}catch(e){if(['auth/user-token-expired','auth/user-not-found','auth/invalid-refresh-token','auth/user-disabled','auth/invalid-user-token'].includes(e&&e.code)){window.__anonBusy=1;try{await auth.signOut(au)}catch(x){}u=null}}}
+  if(!u){window.__anonBusy=1;try{u=(await auth.signInAnonymously(au)).user}finally{window.__anonBusy=0}}window.__anonBusy=0;return u}
+async function acctSignOut(){window.__acctOut=1;try{const C=await fbCore();await C.auth.signOut(C.au)}catch(e){}ACCT=null;LS.set('elkAcctC',null);LS.set('elkGuest',null);try{sessionStorage.removeItem('elkSpSeen')}catch(e){}location.reload()}
 {const _rh=renderHome;renderHome=function(){_rh.apply(this,arguments);try{acctBox()}catch(e){}}}
 function acctBox(){const b=document.getElementById('acctBox');if(!b)return;
   if(ACCT){const solo=huntList().filter(h=>h.solo&&!h.sandbox);
