@@ -79,7 +79,7 @@ ol.rank b{font:700 20px "Barlow Condensed"}
 .cv{position:relative;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#fff;touch-action:none}
 .cv canvas{display:block;width:100%;height:580px;cursor:grab}
 .cv .seg button{min-height:34px;padding:4px 10px;font-size:14px;background:#fffffff0;color:#222;border-color:#0002}.cv .seg button[aria-pressed=true],.seg button[aria-selected=true]{background:var(--forest);color:var(--bg)}
-#ml{position:absolute;inset:0;z-index:1}#ml .maplibregl-ctrl-bottom-left{bottom:6px;left:6px}.cv.full #ml .maplibregl-ctrl-bottom-left{bottom:calc(env(safe-area-inset-bottom) + 18px);left:calc(env(safe-area-inset-left) + 12px)}.tbar,.zoom,#pick,#lyr,#srch,#gpsBan,#drawBar,#fsLeg{z-index:2}
+#ml{position:absolute;inset:0;z-index:1}#ml .maplibregl-ctrl-bottom-left{bottom:6px;left:6px}.cv.full #ml .maplibregl-ctrl-bottom-left{bottom:calc(env(safe-area-inset-bottom) + 18px);left:calc(env(safe-area-inset-left) + 12px)}.tbar,.zoom,#pick,#lyr,#srch,#gpsBan,#drawBar,#fsLeg{z-index:2}#imgYr{position:absolute;right:8px;bottom:8px;z-index:2;background:rgba(255,255,255,.86);color:#222;font:600 11.5px Barlow,sans-serif;padding:3px 8px;border-radius:6px;pointer-events:none;max-width:60%}#imgYr[hidden]{display:none}.cv.full #imgYr{bottom:calc(18px + env(safe-area-inset-bottom))}
 .zoom{position:absolute;right:8px;top:8px;display:flex;flex-direction:column;gap:4px}
 .zoom button{width:40px;height:40px;font-size:22px;border-radius:8px;border:1px solid #0003;background:#fff;color:#222;cursor:pointer}
 .tbar{position:absolute;left:8px;top:8px;right:56px;display:flex;flex-wrap:wrap;gap:4px;align-items:flex-start;pointer-events:none}.tbar>*{pointer-events:auto}
@@ -88,7 +88,10 @@ ol.rank b{font:700 20px "Barlow Condensed"}
 #lyr b{display:block;font:700 15px 'Barlow Condensed',sans-serif;letter-spacing:.03em;text-transform:uppercase;margin:8px 0 2px;color:#c2510f}
 #lyr label{display:flex;align-items:center;gap:8px;min-height:30px;cursor:pointer}#lyr input{width:18px;height:18px;accent-color:#c2510f}
 #lyr select{font:500 14px Barlow,sans-serif;padding:3px 4px;border-radius:6px;border:1px solid #0003;background:#fff;color:#222}
-#lyr .note{display:block;font-size:12.5px;color:#555;margin:2px 0 0;line-height:1.35}
+#lyr .note{display:block;font-size:12.5px;color:#555;margin:2px 0 0;line-height:1.35}#lyr{overscroll-behavior:contain;padding-bottom:0}#lyr .note[hidden]{display:none}#lyr .othL .note{display:inline}
+#lyr .lyI{flex:none;margin-left:auto;width:26px;height:26px;border-radius:13px;border:1px solid #0002;background:#fff;color:#555;font:700 13px Barlow,sans-serif;cursor:pointer;padding:0}#lyr .lyI[aria-expanded=true]{background:#c2510f;color:#fff;border-color:#c2510f}
+#lyr .lyPre b{margin-top:2px}#lyr .lyPB{display:flex;flex-wrap:wrap;gap:5px;margin:2px 0 4px}#lyr .lyPB button{font:600 13px Barlow,sans-serif;min-height:32px;padding:0 10px;border-radius:16px;border:1px solid #0002;background:#fff;color:#222;cursor:pointer}#lyr .lyPB button[aria-pressed=true]{background:#c2510f;border-color:#c2510f;color:#fff}
+#lyr .lyFoot{margin:8px -12px 0;padding:8px 12px 10px;border-top:1px solid #0001;display:flex;flex-direction:column;gap:6px;align-items:flex-start}
 .zoom button svg{width:22px;height:22px;display:block;margin:auto}.zoom button[aria-pressed=true]{background:var(--forest);color:var(--bg)}
 #hud{position:absolute;right:8px;bottom:8px;background:#ffffffd9;color:#222;border-radius:6px;padding:3px 8px;font:500 12.5px Barlow,sans-serif;pointer-events:none;display:none}
 #campBar{background:var(--panel);color:var(--ink);border-bottom:1px solid var(--line);padding:8px 14px;font:500 15px Barlow,sans-serif}.cbRow{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center}.cbY select{font:600 15px Barlow,sans-serif;padding:4px 6px;border-radius:8px;border:1px solid #0003;margin-left:4px;background:#fff;color:#222}.cbU{display:flex;flex-wrap:wrap;gap:6px}.cbU a.lbtn{text-decoration:none}.cbU .lbtn.on{background:var(--forest);color:var(--panel)}.cbA{margin-top:6px;font-size:14px;color:light-dark(#6b5418,#e0c27a)}.campV #back,.campV #cmpBtn{display:none!important}.ncU{max-height:240px;overflow:auto;border:1px solid #0002;border-radius:8px;padding:6px;margin:4px 0}.ncU .chip.sel{background:var(--forest);color:var(--bg)}.ncU .chip.sel .note{color:#fffc}
@@ -638,37 +641,35 @@ body.admV #tabBar{display:none}
   <div class="uhead"><div><h2 id="uTitle"></h2><span class="note" id="uSub"></span><span class="lgl" id="uLegal" aria-live="off"></span><p class="disc" id="discU" hidden></p></div><button class="btn star planOnly" id="uStar" aria-pressed="false"><i class="ic ic-star" aria-hidden="true"></i> Add to shortlist</button></div>
   <div class="ugrid">
     <div>
-      <div class="cv"><canvas id="cv"></canvas>
+      <div class="cv"><canvas id="cv"></canvas><div id="imgYr" hidden aria-live="polite"></div>
         <div class="tbar"><div class="seg" id="mode"><button data-v="land" aria-pressed="true">Land ownership</button><button data-v="terr" aria-pressed="false">Terrain</button><button data-v="veg" aria-pressed="false">Cover</button><button data-v="img" aria-pressed="false">Imagery</button><button data-v="topo" aria-pressed="false">Topo</button></div><button class="lbtn" id="lyrBtn" aria-expanded="false" aria-controls="lyr">Layers ▾</button><button class="lbtn" id="srchBtn" aria-expanded="false" aria-controls="srch">Search</button><button class="lbtn" id="drawBtn" aria-pressed="false">Draw</button><span class="impG"><label class="lbtn" id="impBtn" title="Import waypoints from an onX, Gaia or Garmin GPX or KML file">Import pins<input id="impF" type="file" accept=".gpx,.kml,application/gpx+xml,application/vnd.google-earth.kml+xml,application/xml,text/xml" hidden></label><button class="lbtn impI" id="impInfo" type="button" aria-label="How to import pins from onX">i</button></span><button class="lbtn" id="mlBtn" aria-pressed="false" hidden title="Try the new GPU map engine (Montana test)">New map (beta)</button></div>
         <div id="srch" hidden><input id="srchQ" type="search" enterkeyhint="search" autocomplete="off" placeholder="Place, peak, trailhead, unit or coordinates" style="width:100%;font:16px Barlow,sans-serif;padding:8px;border-radius:8px;border:1px solid #0003"><div id="srchR"></div></div>
         <div id="drawBar"></div><div id="gpsBan" aria-live="polite"></div>
         <div id="lyr" hidden>
+          <div class="lyPre"><b>Quick set</b><div class="lyPB" role="group" aria-label="Layer presets"><button type="button" data-pre="scout" aria-pressed="false">Scouting</button><button type="button" data-pre="acc" aria-pressed="false">Access</button><button type="button" data-pre="field" aria-pressed="false">In the field</button><button type="button" data-pre="min" aria-pressed="false">Minimal</button></div></div>
           <b>Show</b>
           <label><input type="checkbox" data-k="th">Trailheads (Forest Service, BLM, CPW)</label>
           <label><input type="checkbox" data-k="cg">Campgrounds</label>
           <label><input type="checkbox" data-k="cab">Cabins</label>
           <label><input type="checkbox" data-k="cpw">CPW access areas</label>
-          <label><input type="checkbox" data-k="wind">Wind and scent arrow on my location</label>
           <label><input type="checkbox" data-k="ownl">Ownership colours on Imagery and Topo</label>
           <label><input type="checkbox" data-k="water">Streams, springs, lakes and marshes (USGS)</label>
-          <label><input type="checkbox" data-k="ban">Land-status banner at my location</label>
           <label><input type="checkbox" data-k="parc">Property lines and owner names (online, zoomed in)</label>
           <label><input type="checkbox" data-k="lab">Neighbouring unit numbers</label>
-          
           <label><input type="checkbox" data-k="svc">Towns, hospitals, CPW offices</label>
           <label><input type="checkbox" data-k="ll">Landlocked public land</label>
           <span class="note">Public parcels that no mapped highway, county road, Forest Service or BLM road, trail or trailhead reaches, and that touch other public land only at corners (corner-crossing isn’t allowed). Unmapped or unnumbered roads can still give access, so check before relying on it.</span>
           <label><input type="checkbox" data-k="wp">Your pins</label>
-          <label class="othL"><input type="checkbox" data-k="oth">Pins and marks from others in the group <span class="note">(off = only what you placed)</span></label>
+          <label class="othL"><input type="checkbox" data-k="oth">Pins and marks from others in the group <span class="note lyKeep">(off = only what you placed)</span></label>
           <b>Hunt-log pins</b><div id="sgnBox"></div>
           <b>Roads &amp; trails</b>
           <label><input type="checkbox" data-k="rd">Highways, county roads, and Forest Service and BLM roads and trails</label>
           <span class="note">Forest Service motor vehicle use maps, Forest Service foot trails and BLM routes. BLM routes with seasonal limits are marked; check BLM’s travel map for their dates. Whether side-by-sides may use county roads depends on the county.</span>
-          <b>Elk</b>
-          <div style="display:flex;gap:6px;align-items:center;min-height:30px">Range <select data-k="elk" aria-label="Elk range layer"><option value="-1">None</option><option value="0">Summer range</option><option value="1">Summer concentration</option><option value="2">Calving (production) areas</option><option value="3">Winter range</option><option value="4">Severe winter range</option><option value="5">Winter concentration</option><option value="6">Migration corridors</option><option value="7">Resident (non-migratory) herds</option></select></div>
+          <div id="lyElk"><b>Elk</b>
+          <div class="lyElkR" style="display:flex;gap:6px;align-items:center;min-height:30px">Range <select data-k="elk" aria-label="Elk range layer"><option value="-1">None</option><option value="0">Summer range</option><option value="1">Summer concentration</option><option value="2">Calving (production) areas</option><option value="3">Winter range</option><option value="4">Severe winter range</option><option value="5">Winter concentration</option><option value="6">Migration corridors</option><option value="7">Resident (non-migratory) herds</option></select></div>
           <label><input type="checkbox" data-k="mig">Migration routes</label>
           <label><input type="checkbox" data-k="wolf"><span id="wolfL">Collared-wolf watersheds (Oct 27 – Nov 24, 2026)</span></label>
-          <span class="note">CPW species activity mapping. Elk in early rifle seasons are usually on summer range; storms push them toward winter range.</span>
+          <span class="note">CPW species activity mapping. Elk in early rifle seasons are usually on summer range; storms push them toward winter range.</span></div>
           <b>Fire &amp; snow</b>
           <label><input type="checkbox" data-k="fire">Burns since</label>
           <div style="display:flex;gap:6px;align-items:center;margin-left:26px"><select data-k="fyr" aria-label="Burns since year"><option value="2000">2000</option><option value="2010">2010</option><option value="2015">2015</option><option value="2020">2020</option></select> (200 acres or more)</div>
@@ -681,6 +682,7 @@ body.admV #tabBar{display:none}
           <label><input type="checkbox" data-k="walk">Show only public land more than</label>
           <div style="display:flex;gap:6px;align-items:center;margin-left:26px"><select data-k="wmi" aria-label="Distance"><option value="0.5">½</option><option value="1">1</option><option value="1.5">1½</option><option value="2">2</option><option value="3">3</option></select> mi from a trailhead, campground or open road</div>
           <span class="note">Straight-line distance from trailheads, campgrounds, highways, county roads, and Forest Service and BLM roads and motorized trails open in late October. Private roads aren’t included.</span>
+          <div class="lyFoot"><span class="note lyKeep">The wind arrow and land-status banner moved to Settings.</span><button type="button" class="lbtn" id="lyReset">Reset to defaults</button></div>
         </div>
         <div class="zoom"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button><button id="zfit" aria-label="Fit unit" style="font-size:14px">fit</button><button id="zbase" type="button" aria-label="Base camp" title="Base camp"><i class="ic ic-tent" aria-hidden="true"></i></button><button id="zmeas" aria-label="Measure distance" title="Measure distance and elevation" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2" y="8" width="20" height="8" rx="1.5" transform="rotate(-35 12 12)"/><path d="M7.6 9.4l1.4 2M10.4 7.4l1.9 2.7M13.2 5.4l1.4 2" transform="translate(0 2)"/></svg></button><button id="zpin" aria-label="Drop waypoints" title="Drop a waypoint" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 21V4"/><path d="M6 4h11l-2.5 4L17 12H6"/></svg></button><button id="zloc" aria-label="Show my location" title="Show my location" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></button><button id="zfld" aria-label="Field tools: track, navigate, pack-out" title="Field tools" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20c3-1 4-4 7-5s5 1 9-3"/><circle cx="4" cy="20" r="1.5"/><path d="M17 4l3 3-3 3"/></svg></button><button id="zback" type="button" aria-label="Back to the truck or base camp" title="Back to truck"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 16V9l2-4h9l3 4h3v7"/><circle cx="7.5" cy="16.5" r="2"/><circle cx="16.5" cy="16.5" r="2"/><path d="M9.5 16.5h5"/></svg></button><button id="zfull" aria-label="Full screen map" title="Full screen" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button></div>
         <div id="hud"></div>
@@ -1065,7 +1067,7 @@ function bindState(){const svg=$('#map'),tip=$('#tip');
 /* ---------- unit sheet ---------- */
 let V={cx:0,cy:0,s:1,id:null},drag=null,hits=[],mode='land',TIMG=null;
 let EL=null,PRIVCV=null,BANDCV=null,BANDKEY='',MEAS=false,MPTS=[],SPOT=null;const ELCS=GD.ecs,ELW=rnd(GD.w/ELCS),ELH=rnd(GD.h/ELCS);
-const LYR={water:1,ban:1,parc:1,wind:1,ownl:1,th:1,cg:1,cab:1,cpw:1,lab:1,priv:1,band:0,bmin:8500,bmax:11000,walk:0,wmi:1,svc:1,rd:1,elk:-1,mig:0,fire:0,fyr:2010,snow:0,ll:0,wolf:0,wp:1,oth:1};
+const LYDEF={water:1,ban:1,parc:1,wind:1,ownl:1,th:1,cg:1,cab:1,cpw:1,lab:1,priv:1,band:0,bmin:8500,bmax:11000,walk:0,wmi:1,svc:1,rd:1,elk:-1,mig:0,fire:0,fyr:2010,snow:0,ll:0,wolf:0,wp:1,oth:1},LYR={...LYDEF};
 try{Object.assign(LYR,JSON.parse(localStorage.getItem('elkLayers')||'{}'))}catch(e){}
 const saveLY=()=>{try{localStorage.setItem('elkLayers',JSON.stringify(LYR))}catch(e){}};
 function elevAt(lo,la){if(!EL)return null;const fx=(lo-GX0)/ELCS-.5,fy=(GY0-la)/ELCS-.5;if(fx<0||fy<0||fx>ELW-1||fy>ELH-1)return null;const x=Math.floor(fx),y=Math.floor(fy),tx=fx-x,ty=fy-y,x1=Math.min(x+1,ELW-1),y1=Math.min(y+1,ELH-1);return 10*((EL[y*ELW+x]*(1-tx)+EL[y*ELW+x1]*tx)*(1-ty)+(EL[y1*ELW+x]*(1-tx)+EL[y1*ELW+x1]*tx)*ty)}
@@ -1132,7 +1134,19 @@ function spotTxt(lo,la){const e=elevAt(lo,la),l=landAt(lo,la),t=nearestTH(lo,la)
 function fit(id){if(CAMP&&CAMP.base&&CAMP.units.includes(id)&&!(isHunt()&&HM&&HM.units.includes(id))){campView();return}const cu=!(isHunt()&&HM&&HM.units.includes(id))&&CAMP&&CAMP.units.includes(id)?CAMP.units.filter(u=>G[u]):null;const g=isHunt()&&HM&&HM.units.includes(id)?{bb:HM.bb}:cu&&cu.length>1?{bb:cu.reduce((a,u)=>{const b=G[u].bb;return [Math.min(a[0],b[0]),Math.min(a[1],b[1]),Math.max(a[2],b[2]),Math.max(a[3],b[3])]},[1e9,1e9,-1e9,-1e9])}:G[id],cv=$('#cv');const W=cv.clientWidth,H=cv.clientHeight;V.cx=(g.bb[0]+g.bb[2])/2;V.cy=(g.bb[1]+g.bb[3])/2;V.s=Math.min(W/((g.bb[2]-g.bb[0])*K*1.15),H/((g.bb[3]-g.bb[1])*1.15))}
 function inPoly(x,y,rings){let ins=false;for(const r of rings)for(let i=0,j=r.length-1;i<r.length;j=i++){const [xi,yi]=r[i],[xj,yj]=r[j];if(((yi>y)!=(yj>y))&&(x<(xj-xi)*(y-yi)/(yj-yi)+xi))ins=!ins}return ins}
 function ringPath(c,rings,X,Y){for(const r of rings){r.forEach((p,i)=>i?c.lineTo(X(p[0]),Y(p[1])):c.moveTo(X(p[0]),Y(p[1])));c.closePath()}}
-function drawUnit(){if(ML){mlSync();return}drawUnit0()}
+function drawUnit(){if(ML){mlSync();return}drawUnit0();try{imgYr()}catch(e){}}
+/* imagery date note: NAIP photos carry their flight date in the image service catalog; ask it for the photo under the map centre */
+let IYT=0,IYQ='';const IYC=(()=>{try{return JSON.parse(localStorage.getItem('elkNaipYr')||'{}')}catch(e){return {}}})();
+function imgYr(){const el=document.getElementById('imgYr');if(!el)return;if(mode!='img'){el.hidden=true;return}el.hidden=false;
+  const z=Math.round(Math.log2(360*K*V.s/256))+(devicePixelRatio>1.5?1:0);if(NAIPOFF){el.textContent='Imagery: USGS, mixed dates (no recent USDA photos here)';return}if(z<12){el.textContent='Imagery: USGS, mixed dates · zoom in for dated photos';return}
+  const key=V.cx.toFixed(2)+','+V.cy.toFixed(2);if(IYC[key]){el.textContent=IYC[key]=='-'?'Imagery: USGS, mixed dates (no recent USDA photos here)':'Aerial photos: USDA NAIP, '+IYC[key];return}
+  if(IYQ==key)return;IYQ=key;el.textContent='Aerial photos: USDA NAIP';clearTimeout(IYT);IYT=setTimeout(async()=>{
+    try{const u=NAIPU.replace(/exportImage$/,'query')+'?'+new URLSearchParams({geometry:V.cx.toFixed(5)+','+V.cy.toFixed(5),geometryType:'esriGeometryPoint',inSR:'4326',spatialRel:'esriSpatialRelIntersects',where:'Category=1',outFields:'year_ts,QQDATE',returnGeometry:'false',resultRecordCount:'20',f:'json'});
+      const j=await fetch(u).then(r=>r.json());const f=(j.features||[]).map(x=>x.attributes).filter(a=>a.year_ts).sort((a,b)=>(b.QQDATE||0)-(a.QQDATE||0))[0];
+      if(!f){IYC[key]='-';if(IYQ==key)el.textContent='Imagery: USGS, mixed dates (no recent USDA photos here)';return}
+      const t=f.QQDATE?new Date(f.QQDATE).toLocaleDateString('en-US',{month:'short',year:'numeric',timeZone:'UTC'}):String(f.year_ts);IYC[key]=t;try{const ks=Object.keys(IYC);if(ks.length>400)delete IYC[ks[0]];localStorage.setItem('elkNaipYr',JSON.stringify(IYC))}catch(e){}
+      if(IYQ==key)el.textContent='Aerial photos: USDA NAIP, '+t}
+    catch(e){if(IYQ==key){el.textContent=navigator.onLine===false?'Aerial photos: USDA NAIP (date not available offline)':'Aerial photos: USDA NAIP';IYQ=''}}},450)}
 function scaleBar(c,W,H,cv){const SB=[[50,'50 ft'],[100,'100 ft'],[200,'200 ft'],[500,'500 ft'],[1000,'1,000 ft'],[1320,'¼ mi'],[2640,'½ mi'],[5280,'1 mi'],[10560,'2 mi'],[26400,'5 mi'],[52800,'10 mi'],[105600,'20 mi'],[264000,'50 mi']];const pxft=V.s/(111320*3.28084);const sb=SB.find(q=>q[0]*pxft>=60&&q[0]*pxft<=Math.min(170,W*.4))||SB.find(q=>q[0]*pxft>=60)||SB[SB.length-1];const len=sb[0]*pxft;
   {const fl=cv.closest('.full'),sa=fl?safeB():0,bx=fl?18:10,by=H-34-(fl?sa+18:0);c.save();c.font='600 12px Barlow,sans-serif';c.fillStyle='rgba(255,255,255,.82)';c.beginPath();c.roundRect?c.roundRect(bx-4,by-4,len+48,30,6):c.rect(bx-4,by-4,len+48,30);c.fill();c.fillStyle='#222';c.textAlign='left';c.fillText(sb[1],bx+len+6,by+18);
    c.fillRect(bx,by+12,len,5);c.fillStyle='#fff';c.fillRect(bx+len/2,by+13,len/2-1,3);c.fillStyle='#222';c.fillRect(bx,by+6,1.5,11);c.fillRect(bx+len-1.5,by+6,1.5,11);c.fillRect(bx+len/2-.75,by+9,1.5,8);c.restore()}}
@@ -1271,6 +1285,27 @@ function legendFor(){{const mb=$('#mlBtn');if(mb){let on=false;try{on=localStora
   $('#klegend').innerHTML+=ex.join('');fsLegSync();
   $('#mapnote').textContent=mode=='img'?'Aerial imagery: the latest USDA NAIP photos (2024–25 in most of these states, 30–60 cm), with USGS imagery as a fallback when the USDA service is slow. It loads over the network unless you’ve saved this unit or area for offline.':mode=='topo'?'USGS topographic map with contours and place names. It loads over the network unless you’ve saved this unit for offline below the map.':mode=='veg'?'Land cover from the 2021 National Land Cover Database: about 200 m zoomed out, full 30 m detail when zoomed in. “Shrub” in western Colorado covers sagebrush, Gambel oak and mountain shrubs; “deciduous” is mostly aspen and oak. Tap inside the unit for the cover at that spot.':mode=='terr'?'Terrain from USGS 3DEP elevation data, shaded relief with colour bands for elevation life zones (a rough guide, not mapped vegetation; switch to Cover for that). Beyond the unit’s frame the shading comes from a coarser statewide grid. Tap inside the unit for coordinates and elevation.':'Land ownership from BLM’s Colorado surface management parcels at about 100 m; teal marks CPW wildlife areas and state trust land open to hunting. Trailheads and campgrounds are Forest Service sites. Drag to pan, scroll or use the buttons to zoom, tap a symbol for its name, tap inside the unit for coordinates, elevation and the nearest trailhead, or tap a neighbouring unit to open it. Layers sets what shows; the ruler measures a route.'}
 function starBtn(){const on=stars.includes(V.id);const b=$('#uStar');b.setAttribute('aria-pressed',on);b.innerHTML=on?'<i class="ic ic-starF" aria-hidden="true"></i> On shortlist':icn('star')+' Add to shortlist';$('#cmpBtn').innerHTML=`${icn('star')} Compare (${stars.length})`}
+/* Layers panel: help text behind ⓘ, rows hidden where a state has no such layer, presets, reset, and a height that stops above the tab bar */
+function lyFit(){const l=document.getElementById('lyr');if(!l||l.hidden)return;const r=l.getBoundingClientRect(),tb=document.getElementById('tabBar'),lim=tb&&!tb.hidden&&tb.offsetParent?tb.getBoundingClientRect().top:innerHeight,box=l.parentElement.getBoundingClientRect();
+  l.style.maxHeight=Math.max(150,Math.min(lim,box.bottom)-r.top-10)+'px'}
+function lyInfo(lyr){lyr.querySelectorAll('.note:not(.lyKeep)').forEach((n,i)=>{let p=n.previousElementSibling;while(p&&p.tagName=='DIV'&&!p.matches('.lyElkR'))p=p.previousElementSibling;if(!p)return;const host=p.tagName=='LABEL'||p.matches('.lyElkR')?p:null;if(!host)return;
+  n.id=n.id||'lyN'+i;n.hidden=true;const b=document.createElement('button');b.type='button';b.className='lyI';b.textContent='i';b.setAttribute('aria-label','About this layer');b.setAttribute('aria-expanded','false');b.setAttribute('aria-controls',n.id);
+  b.onclick=e=>{e.preventDefault();e.stopPropagation();n.hidden=!n.hidden;b.setAttribute('aria-expanded',String(!n.hidden))};host.appendChild(b)})}
+function lyAvail(lyr){const row=k=>{const el=lyr.querySelector(`[data-k="${k}"]`);return el&&(el.closest('label')||el.closest('div'))};
+  const show=(k,on)=>{const r=row(k);if(!r)return;r.style.display=on?'':'none';const n=r.nextElementSibling;if(n&&n.classList.contains('note')&&!on)n.hidden=true;if(n&&n.classList.contains('note'))n.style.display=on?'':'none';if(!on&&(LYR[k]>0)){LYR[k]=0}};
+  const elkSt=!DEERS&&['CO','MT','WY'].includes(STK);let ll=false;try{ll=Object.values((D&&D.ux)||{}).some(u=>(u.ll||0)>0)}catch(e){}
+  show('cab',!!(D&&D.cabins&&D.cabins.length));show('parc',!!PARC[STK]);show('ll',ll);show('mig',STK=='CO'&&!DEERS);show('wolf',elkSt);
+  show('snow',!EX||!!(EX.snow&&EX.snow.length));const ek=lyr.querySelector('#lyElk');if(ek)ek.style.display=elkSt?'':'none';if(!elkSt&&LYR.elk>=0)LYR.elk=-1}
+const LYPRE={scout:{th:1,cg:1,cab:0,cpw:1,ownl:1,water:1,parc:0,lab:1,svc:0,ll:0,wp:1,oth:1,rd:1,elk:0,mig:0,wolf:0,fire:1,snow:0,band:0,walk:0},
+  acc:{th:1,cg:1,cab:0,cpw:1,ownl:1,water:0,parc:1,lab:1,svc:0,ll:1,wp:1,oth:1,rd:1,elk:-1,mig:0,wolf:0,fire:0,snow:0,band:0,walk:1},
+  field:{th:1,cg:1,cab:0,cpw:1,ownl:1,water:1,parc:1,lab:0,svc:1,ll:0,wp:1,oth:1,rd:1,elk:-1,mig:0,wolf:0,fire:0,snow:0,band:0,walk:0},
+  min:{th:0,cg:0,cab:0,cpw:0,ownl:0,water:0,parc:0,lab:0,svc:0,ll:0,wp:1,oth:1,rd:1,elk:-1,mig:0,wolf:0,fire:0,snow:0,band:0,walk:0}};
+function lyAllowed(k){const el=document.querySelector(`#lyr [data-k="${k}"]`),r=el&&(el.closest('label')||el.closest('div'));if(!r)return true;if(r.style.display=='none')return false;const ek=document.getElementById('lyElk');return !(ek&&ek.contains(el)&&ek.style.display=='none')}
+function lySync(lyr){lyr.querySelectorAll('[data-k]').forEach(el=>{const k=el.dataset.k;if(el.type=='checkbox')el.checked=!!LYR[k];else el.value=String(LYR[k])});saveLY();legendFor();drawUnit();lyPreMark(lyr)}
+function lyPreMark(lyr){lyr.querySelectorAll('[data-pre]').forEach(b=>{const p=LYPRE[b.dataset.pre];b.setAttribute('aria-pressed',String(Object.keys(p).every(k=>!lyAllowed(k)||(k=='elk'?(LYR.elk>=0)==(p.elk>=0):!!LYR[k]==!!p[k]))))})}
+function lyPresets(lyr){lyAvail(lyr);lyr.querySelectorAll('[data-pre]').forEach(b=>b.onclick=e=>{e.stopPropagation();const p=LYPRE[b.dataset.pre];for(const [k,v] of Object.entries(p))if(lyAllowed(k))LYR[k]=v;lySync(lyr)});
+  const rs=lyr.querySelector('#lyReset');if(rs)rs.onclick=e=>{e.stopPropagation();for(const [k,v] of Object.entries(LYDEF))if(k!='wind'&&k!='ban')LYR[k]=v;lyAvail(lyr);lySync(lyr)};
+  lyr.addEventListener('change',()=>lyPreMark(lyr))}
 function bindUnit(){const cv=$('#cv');
   $('#mode').onclick=e=>{const b=e.target.closest('button');if(!b)return;mode=b.dataset.v;$('#mode').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x==b));legendFor();drawUnit()};
   const lyr=$('#lyr');
@@ -1278,7 +1313,9 @@ function bindUnit(){const cv=$('#cv');
   lyr.querySelectorAll('[data-k]').forEach(el=>{const k=el.dataset.k;if(el.type=='checkbox')el.checked=!!LYR[k];else el.value=String(LYR[k]);
     el.onchange=()=>{LYR[k]=el.type=='checkbox'?(el.checked?1:0):+el.value;if(k=='bmin'&&LYR.bmin>LYR.bmax){LYR.bmax=LYR.bmin;$('select[data-k=bmax]').value=LYR.bmax}if(k=='bmax'&&LYR.bmax<LYR.bmin){LYR.bmin=LYR.bmax;$('select[data-k=bmin]').value=LYR.bmin}
       if((k=='bmin'||k=='bmax')&&!LYR.band){LYR.band=1;$('input[data-k=band]').checked=true}if(k=='wmi'&&!LYR.walk){LYR.walk=1;$('input[data-k=walk]').checked=true}if(k=='fyr'&&!LYR.fire){LYR.fire=1;$('input[data-k=fire]').checked=true}saveLY();legendFor();drawUnit()}});
-  const lb=$('#lyrBtn');lb.onclick=e=>{e.stopPropagation();const o=lyr.hidden;{const ol=$('.othL');if(ol)ol.style.display=grpOn()?'':'none'}if(o)try{sgnUI()}catch(x){console.warn(x)}if(o)lyr.style.top=(lb.offsetTop+lb.offsetHeight+14)+'px';lyr.hidden=!o;lb.setAttribute('aria-expanded',o)};
+  lyInfo(lyr);lyPresets(lyr);
+  const lb=$('#lyrBtn');lb.onclick=e=>{e.stopPropagation();const o=lyr.hidden;{const ol=$('.othL');if(ol)ol.style.display=grpOn()?'':'none'}if(o){try{sgnUI()}catch(x){console.warn(x)}lyAvail(lyr);lyPreMark(lyr)}if(o)lyr.style.top=(lb.offsetTop+lb.offsetHeight+14)+'px';lyr.hidden=!o;lb.setAttribute('aria-expanded',o);if(o){const cr=cv.getBoundingClientRect(),hd=document.querySelector('header'),ht=hd?Math.max(0,hd.getBoundingClientRect().bottom):0;if(!cv.closest('.full')&&cr.top>ht+40)window.scrollBy({top:cr.top-ht-8,behavior:'instant'});lyFit();lyr.scrollTop=0}};
+  addEventListener('resize',lyFit);addEventListener('scroll',lyFit,{passive:true});
   document.addEventListener('pointerdown',e=>{if(lyr.hidden||lyr.contains(e.target)||lb.contains(e.target))return;lyr.hidden=true;lb.setAttribute('aria-expanded',false)});
   const setMeas=on=>{MEAS=on;if(on&&DRAW){DRAW=null;drawBar()}$('#zmeas').setAttribute('aria-pressed',on);cv.style.cursor=on?'crosshair':'grab';if(on){SPOT=null;lyr.hidden=true;$('#lyrBtn').setAttribute('aria-expanded',false)}updMeas();drawUnit()};
   const setPin=on=>{PIN=on;if(on&&DRAW){DRAW=null;drawBar()}$('#zpin').setAttribute('aria-pressed',on);if(on&&MEAS)setMeas(false);cv.style.cursor=on?'crosshair':'grab';const pk=$('#pick');if(on){pk.textContent='Tap the map to drop a waypoint. Tap the flag button again when you’re done.';pk.style.display='block'}else pk.style.display='none'};
@@ -4418,6 +4455,8 @@ function setOpen(){const S=document.getElementById('setSheet'),B=document.getEle
   B.innerHTML=`<div class="ssG">Display</div>${seg('ssDisp',[['auto','Auto'],['light','Light'],['dark','Dark']],low!='off'?'':base)}
     <div class="ssR"><div><b>Low-light modes</b><span>Dim for dusk, red to keep your night vision</span></div>${seg('ssLow',[['off','Off'],['dim','Dim'],['red','Red']],low)}</div>
     <div class="ssG">Maps and planning</div><div class="ssR ssCol"><div id="ssHome"></div></div>
+    <div class="ssR"><div><b>Wind and scent arrow</b><span>On your location on the map, from the forecast wind</span></div><button type="button" class="ssTg" id="ssWind" role="switch" aria-checked="${!!LYR.wind}" aria-label="Wind and scent arrow"><i></i></button></div>
+    <div class="ssR"><div><b>Land-status banner</b><span>Whose land you’re standing on, at the top of the map</span></div><button type="button" class="ssTg" id="ssBan" role="switch" aria-checked="${!!LYR.ban}" aria-label="Land-status banner"><i></i></button></div>
     <div class="ssR ssCol"><div id="ssOff"></div><span class="note">Inside a hunt or camp, More → Ready for no service saves just what that trip needs.</span></div>
     <div class="ssG">Notifications</div>
     <div class="ssR"><div><b>New-activity bubbles</b><span>Count new expenses, messages and to-dos on your cards</span></div><button type="button" class="ssTg" id="ssBub" role="switch" aria-checked="${bub}" aria-label="New-activity bubbles"><i></i></button></div>
@@ -4432,6 +4471,7 @@ function setOpen(){const S=document.getElementById('setSheet'),B=document.getEle
   segOn('ssDisp',v=>{B.querySelectorAll('#ssLow button').forEach(x=>x.setAttribute('aria-checked',x.dataset.v=='off'));setDisp(v)});
   segOn('ssLow',v=>{if(v=='off'){const c=B.querySelector('#ssDisp [aria-checked=true]');setDisp(c?c.dataset.v:'auto');if(!c)B.querySelector('#ssDisp [data-v=auto]').setAttribute('aria-checked','true')}else{B.querySelectorAll('#ssDisp button').forEach(x=>x.setAttribute('aria-checked','false'));setDisp(v)}});
   segOn('ssRem',v=>{LS.set('elkRemDays',v);if(document.body.classList.contains('homeV')){const d=document.getElementById('dlBox');if(d)d.remove();try{dlBanner()}catch(e){}}});
+  for(const [id,k] of [['ssWind','wind'],['ssBan','ban']]){const t=B.querySelector('#'+id);if(t)t.onclick=()=>{const on=t.getAttribute('aria-checked')!='true';t.setAttribute('aria-checked',on);LYR[k]=on?1:0;saveLY();try{drawUnit()}catch(e){}try{banUpd()}catch(e){}}}
   const tg=B.querySelector('#ssBub');tg.onclick=()=>{const on=tg.getAttribute('aria-checked')!='true';tg.setAttribute('aria-checked',on);LS.set('elkBubbles',on?'1':'0');if(document.body.classList.contains('homeV'))renderHome()};
   B.querySelector('#ssTour').onclick=()=>{localStorage.removeItem('elkTour');localStorage.removeItem('elkHomeTour');setClose();setTimeout(()=>{if(document.body.classList.contains('homeV'))homeTour(true);else tourStart(true)},300)};
   B.querySelector('#ssSh').onclick=async()=>{const url='https://gholum13.github.io/elk-atlas/';try{if(navigator.share){await navigator.share({title:'Big Game Atlas',url});return}await navigator.clipboard.writeText(url);B.querySelector('#ssShM').textContent='Link copied.'}catch(e){B.querySelector('#ssShM').textContent=url}};
