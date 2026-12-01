@@ -2,17 +2,26 @@
 Grid must match GRIDS.WY in docs/index.html."""
 import json,sys,os,math,re,collections,numpy as np
 from PIL import Image
-X0,Y0,W,H=-111.1,45.05,7.1,4.1
-OCS,RCS,ECS,VCS,WCS,GCS=.0015,.015,.003,.003,.004,.003
-LAT=43.0
+# ST=ID runs the same pipeline for Idaho elk (docs/states/id/): IDFG game management units, general zone tags and
+# controlled hunts (codes_id). Grid must match GRIDS.ID.
+ST=os.environ.get('ST','WY')
+if ST=='ID':
+    X0,Y0,W,H=-117.3,49.05,6.25,7.1
+    OCS,RCS,ECS,VCS,WCS,GCS=.002,.02,.004,.004,.005,.003
+    LAT=45.5
+    D='/home/claude/data/id/';OUT='/home/claude/elk-atlas/docs/states/id/'
+else:
+    X0,Y0,W,H=-111.1,45.05,7.1,4.1
+    OCS,RCS,ECS,VCS,WCS,GCS=.0015,.015,.003,.003,.004,.003
+    LAT=43.0
+    D='/home/claude/data/wy/';OUT='/home/claude/elk-atlas/docs/states/wy/'
 OW,OH=round(W/OCS),round(H/OCS)
-D='/home/claude/data/wy/';OUT='/home/claude/elk-atlas/docs/states/wy/'
 # SP=deer builds the Wyoming deer map (docs/states/wd/): deer hunt areas instead of elk hunt areas. Only the unit-specific
 # files are written there (data.json, gmuhr.txt, own.png and cpwacc.txt with deer access areas, terrain/); the app reads every
 # other layer from docs/states/wy/.
 SPD=os.environ.get('SP')=='deer';OUTB=OUT
 if SPD:OUT='/home/claude/elk-atlas/docs/states/wd/'
-LABF=D+('lab_d.npy' if SPD else 'lab.npy')
+LABF=D+('lab_d.npy' if SPD else 'lab.npy');OWNF=D+('own_d.npy' if SPD else 'own.npy');TPD=D+('tpd/' if SPD else 'tp/')
 os.makedirs(OUT,exist_ok=True)
 def T(cs):
     from rasterio.transform import from_origin;return from_origin(X0,Y0,cs,cs)
@@ -60,7 +69,7 @@ def land():
     am=raster(acc,OCS)
     ras=ras|(am.astype(np.uint8)<<3)
     Image.fromarray(ras,'L').save(OUT+'own.png',optimize=True)
-    np.save(D+'own.npy',ras);np.save(LABF,lab)
+    np.save(OWNF,ras);np.save(LABF,lab)
     print('own',collections.Counter((ras&7).ravel().tolist()),'acc',float((ras>>3&1).mean()))
     # per-district counts in .005-cell units (app's area formula)
     sc=(OCS/.005)**2;st=[]
@@ -202,7 +211,7 @@ def terr():
     from matplotlib.path import Path
     from concurrent.futures import ThreadPoolExecutor
     B="https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer/exportImage"
-    os.makedirs(OUT+'terrain',exist_ok=True);os.makedirs(D+'tp',exist_ok=True)
+    os.makedirs(OUT+'terrain',exist_ok=True);os.makedirs(TPD,exist_ok=True)
     d=json.load(open(DJ));G={}
     for ln in d['gmu'].split('\n'):
         u,v=ln.split(':');rings=[]
@@ -227,7 +236,7 @@ def terr():
     def tint(ft):
         e=[s[0] for s in stops];return np.stack([np.interp(ft,e,[s[1][k] for s in stops]) for k in range(3)],-1)
     def one(u):
-        pf=f'/home/claude/data/wy/tp/{u}.json'
+        pf=f'{TPD}{u}.json'
         if os.path.exists(pf) and not os.environ.get('FORCE'): return json.load(open(pf))
         try: return _one(u)
         except Exception as e: print('FAIL',u,e,flush=True); return [u,None,None]
@@ -260,7 +269,7 @@ def terr():
         for r in rings: ins^=Path(r).contains_points(P).reshape(H,W)
         f2=ft[ins];sl=np.degrees(slope[ins])
         st=[int(f2.min()),int(np.median(f2)),int(f2.max()),round(float((f2>7500).mean()),3),round(float((f2>9500).mean()),3),round(float((sl>30).mean()),3)] if f2.size else None
-        json.dump([u,bb,st],open(f'/home/claude/data/wy/tp/{u}.json','w'))
+        json.dump([u,bb,st],open(f'{TPD}{u}.json','w'))
         return u,bb,st
     
     meta={};stats={}
@@ -275,7 +284,7 @@ def terr():
 def msp():
     import subprocess
     from shapely.geometry import shape
-    G=districts();own=np.load(D+'own.npy');lab=np.load(LABF)
+    G=districts();own=np.load(OWNF);lab=np.load(LABF)
     pts={}
     for u,f in G.items():
         sh=shape(f['geometry']);c=sh.representative_point();pts[u]=(round(c.x,4),round(c.y,4))
@@ -966,7 +975,7 @@ def ux():
     from scipy import ndimage
     from rasterio import features
     d=json.load(open(DJ));e=json.load(open(OUTB+'extra.json'))
-    own=np.load(D+'own.npy');lab=np.load(LABF);NY,NX=own.shape;CS=OCS
+    own=np.load(OWNF);lab=np.load(LABF);NY,NX=own.shape;CS=OCS
     c=own&7;pub=((c>=1)&(c<=5))|((own>>3)&1==1);ll=np.zeros_like(own)
     up=lambda img,f:np.array(img)[np.minimum((np.arange(NY)[:,None]*CS/f).astype(int),np.array(img).shape[0]-1),np.minimum((np.arange(NX)[None,:]*CS/f).astype(int),np.array(img).shape[1]-1)]
     elk=up(Image.open(OUTB+'elkrange.png'),WCS);wolf=up(Image.open(OUTB+'wolf.png'),WCS)>0
