@@ -33,6 +33,17 @@ async function cacheFirst(req, name) {
   if (res.ok || res.type === 'opaque') c.put(req, res.clone());
   return res;
 }
+const LIDAR_MAX = 1500;let lidarPuts = 0;
+async function lidarTile(req) {
+  const hit = (await caches.match(req.url, { cacheName: 'elk-tiles' })) || (await caches.match(req.url, { cacheName: 'elk-lidar' }));
+  if (hit) return hit;
+  const res = await fetch(req);
+  if (res.ok && res.type !== 'opaque' && (res.headers.get('content-type') || '').startsWith('image/')) {
+    const cp = res.clone();
+    caches.open('elk-lidar').then(async c => { await c.put(req.url, cp); if (++lidarPuts % 40 === 0) { const ks = await c.keys(); for (let i = 0; i < ks.length - LIDAR_MAX; i++) await c.delete(ks[i]); } }).catch(() => {});
+  }
+  return res;
+}
 async function networkFirst(req) {
   const c = await caches.open(CORE_CACHE);
   try {
@@ -69,6 +80,9 @@ self.addEventListener('fetch', e => {
   if ((u.hostname === 'gisservice.mt.gov' || u.hostname === 'gis.colorado.gov' || u.hostname === 'enterprise.gisdata.mn.gov' || u.hostname === 'gis2.statelands.wyo.gov') && u.pathname.endsWith('/export') && u.searchParams.get('bboxSR') === '3857') { e.respondWith((async () => { const hit = await caches.match(req.url, { cacheName: 'elk-tiles' }); return hit || fetch(req); })()); return; }
   if (u.hostname === 'hydro.nationalmap.gov' && u.pathname.endsWith('/query')) { e.respondWith((async () => { const hit = await caches.match(req.url); if (hit) return hit; const res = await fetch(req); if (res.ok) { const cp = res.clone(); caches.open('elk-water').then(c => c.put(req.url, cp)).catch(() => {}); } return res; })()); return; }
   if (u.hostname === 'apps.geo.fpac.usda.gov' && u.pathname.endsWith('/exportImage')) { e.respondWith((async () => { const hit = await caches.match(req.url, { cacheName: 'elk-tiles' }); return hit || fetch(req); })()); return; }
+  // LiDAR (USGS 3DEP) and NAIP-by-year images are drawn on request by slow servers: keep every one this phone has fetched
+  // (trip downloads go to elk-tiles; everything else to a capped elk-lidar cache, oldest dropped first)
+  if ((u.hostname === 'elevation.nationalmap.gov' || u.hostname === 'imagery.geoplatform.gov') && u.pathname.endsWith('/exportImage')) { e.respondWith(lidarTile(req)); return; }
   if (u.hostname === 'basemap.nationalmap.gov') { e.respondWith((async () => { const hit = await caches.match(req.url, { cacheName: 'elk-tiles' }); return hit || fetch(req); })()); return; }
   if (u.origin === location.origin) e.respondWith(networkFirst(req));
 });
