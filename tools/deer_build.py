@@ -26,9 +26,13 @@ def raster(shapes,cs,fill=0,dtype='uint8',all_touched=False):
     return features.rasterize(shapes,out_shape=(round(H/cs),round(W/cs)),transform=T(cs),fill=fill,dtype=dtype,all_touched=all_touched)
 UIDF={'ND':'UNIT_ID','IA':'BASENAME','SD':'UNIT'}.get(ST,'UNIT_ID')
 def ukey(s):
-    return [int(t) if t.isdigit() else t for t in re.findall(r'\d+|[A-Za-z]+',str(s))]
+    return [(0,int(t),'') if t.isdigit() else (1,0,t) for t in re.findall(r'\d+|[A-Za-z]+',str(s))]
 def ulabels():
-    labs=sorted({str(f['properties'][UIDF]).strip() for f in gj('units.geojson')},key=ukey)
+    F=gj('units.geojson')
+    labs=sorted({str(f['properties'][UIDF]).strip() for f in F},key=ukey)
+    if ST=='SD':  # East River units keep the ids they had before West River and the Black Hills were added (Nov 2026)
+        e=[l for l in labs if any(str(f['properties'][UIDF]).strip()==l and f['properties'].get('REG','E')=='E' for f in F)]
+        labs=e+[l for l in labs if l not in e]
     return {i+1:l for i,l in enumerate(labs)}
 def districts():
     from shapely.geometry import shape,mapping
@@ -470,27 +474,43 @@ def deer_ia():
     print('deer IA',len(des),ys,des[1],nr['4'])
 
 def deer_sd():
-    """South Dakota East River: license-type rows from sd_deer.py (GFP harvest projections 2021-2025). Units 07B and 12B
-    (separate until 2024) are folded into 07A and 12A, as the 2026 unit descriptions do."""
+    """South Dakota: license-type rows from sd_deer.py (GFP harvest projections 2021-2025) for East River, West River and
+    the Black Hills. Units 07B/12B (separate until 2024) fold into 07A/12A as the 2026 descriptions do; 30B (Gregory, other
+    dates) folds into 30A and 58D (Stanley, wheelchair hunt) into 58A, since they cover the same ground.
+    reg: E East River (residents only in the draw; leftovers to anyone), W West River, B Black Hills (residents and
+    nonresidents both draw; about 8% of licenses go to nonresidents). q: 2026 [resident, nonresident] licenses by type."""
     G=districts();inv={G[u]['properties']['lab']:u for u in G};hj=json.load(open(D+'deer.json'));harv={}
+    FOLD={'07B':'07A','12B':'12A','30B':'30A','58D':'58A'}
+    reg={}
+    for f in json.load(open(D+'units.geojson'))['features']:
+        u=inv.get(f['properties']['UNIT'])
+        if u is not None:reg[u]=f['properties'].get('REG','E')
     for y,us in hj.items():
         o={}
         for lab,ts in us.items():
-            lab={'07B':'07A','12B':'12A'}.get(lab,lab);u=inv.get(lab)
+            lab=FOLD.get(lab,lab);u=inv.get(lab)
             if u is None:print('no unit',y,lab);continue
             for t,r in ts.items():
-                if t in o.setdefault(u,{}):a=o[u][t];o[u][t]=[a[i]+r[i] if i!=5 else (a[i]*a[2]+r[i]*r[2])/max(1,a[2]+r[2]) for i in range(len(r))]
+                if t in o.setdefault(u,{}):a=o[u][t];o[u][t]=[a[i]+r[i] if i not in (5,15) or a[i]<0 else ((a[i]*a[2]+r[i]*r[2])/max(1,a[2]+r[2]) if i==5 else a[i]+r[i]) for i in range(len(r))]
                 else:o[u][t]=r
         harv[y]=o
+    q={}
+    for lab,ts in json.load(open(D+'quota2026.json')).items():
+        u=inv.get(FOLD.get(lab,lab))
+        if u is None:continue
+        for t,v in ts.items():
+            a=q.setdefault(u,{}).get(t);q[u][t]=[a[0]+v[0],a[1]+v[1]] if a else v
     ys=sorted(harv);last=ys[-1]
     def des(u):
         r=harv[last].get(u)
         if not r:return 'No regular-season licenses in '+last
-        lic=sum(v[1] for v in r.values());wb=sum(v[6] for v in r.values());mb=sum(v[10] for v in r.values())
-        return f"{last}: {lic:,} resident licenses, {wb:,} whitetail and {mb:,} mule deer bucks taken"
-    seas={u:[None,'Nov. 21 to Dec. 6, 2026; antlerless-only tags also Dec. 12 to 20',None,None] for u in G}  # 2026 East River Deer application; other seasons are statewide and not stated here
-    dsave({'deer':{'st':ST,'des':{u:des(u) for u in G},'q':{},'seas':seas,'harv':harv,'lot':{},'yrs':[int(y) for y in ys]}})
-    print('deer SD',ys,len(G),des(1))
+        lic=sum(v[1] for v in r.values());nr=sum(v[3] for v in r.values() if v[3]>0);wb=sum(v[6] for v in r.values());mb=sum(v[10] for v in r.values())
+        return f"{last}: {lic:,} resident{f' and {nr:,} nonresident' if nr else ''} licenses, {wb:,} whitetail and {mb:,} mule deer bucks taken"
+    SEAS={'E':'Nov. 21 to Dec. 6, 2026; antlerless-only tags also Dec. 12 to 20','W':'Nov. 14 to 29, 2026','B':'Nov. 1 to 30, 2026'}
+    seas={u:[None,SEAS[reg.get(u,'E')],None,None] for u in G}
+    if inv.get('30A') is not None:seas[inv['30A']][1]='Nov. 7 to 10 and Nov. 23 to 29, 2026 (30A); Nov. 14 to 29, 2026 (30B)'
+    dsave({'deer':{'st':ST,'des':{u:des(u) for u in G},'q':q,'seas':seas,'harv':harv,'lot':{},'yrs':[int(y) for y in ys],'reg':reg}})
+    print('deer SD',ys,len(G),collections.Counter(reg.values()),des(1))
 
 # ---------------------------------------------------------------- de-duplicate overlapping sources
 def _dp(a,tol=3/111320,K=.69):

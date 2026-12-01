@@ -51,9 +51,9 @@ S = {
   (['pub', 'remote'], 'Public and walk-in land', 'USGS PAD-US 4.1, Iowa DNR public hunting areas and IHAP tracts', '2026', 'https://www.iowadnr.gov/ihap'),
  ],
  'SD': [
-  (['bsq', 'tsq', 'btr', 'app', 'succ', 'nrl'], 'East River deer harvest and licenses', 'SD GFP East River firearm deer harvest projections (by unit and license type)', '2021–2025', 'https://gfp.sd.gov/hunt-surveys/'),
-  ([], 'Seasons and licenses', 'SD GFP 2026 East River Deer application', '2026', 'https://gfp.sd.gov/deer/'),
-  ([], 'Unit boundaries', 'Drawn from Census county lines and the SD GFP Deer Unit Descriptions (approximate)', '2026', 'https://gfp.sd.gov/images/Licensing/Deer%20Unit%20Descriptions.pdf'),
+  (['bsq', 'tsq', 'btr', 'app', 'succ', 'nrapp', 'nrl'], 'Deer harvest and licenses', 'SD GFP East River, West River and Black Hills firearm deer harvest projections (by unit and license type)', '2021–2025', 'https://gfp.sd.gov/harvest-reports/'),
+  ([], 'Seasons and licenses', 'SD GFP 2026 East River, West River and Black Hills deer applications', '2026', 'https://gfp.sd.gov/deer/'),
+  ([], 'Unit boundaries', 'Drawn from Census county lines, OpenStreetMap roads and rivers, PAD-US and the SD GFP Deer Unit Descriptions (approximate; Black Hills edges simplified)', '2026', 'https://gfp.sd.gov/images/Licensing/Deer%20Unit%20Descriptions.pdf'),
   (['pub', 'remote'], 'Public and walk-in land', 'USGS PAD-US 4.1 and the SD GFP public lands file (Walk-In Areas, CREP, CHAP)', '2026', 'https://gfp.sd.gov/alternative-maps/'),
  ],
 }
