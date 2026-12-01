@@ -39,10 +39,13 @@ idx = re.sub(r'<span id="bVer">[^<]*</span>', '<span id="bVer">' + vj['ver'] + '
 idx = re.sub(r'<span id="bDate">[^<]*</span>', '<span id="bDate">' + datetime.date.fromisoformat(vj.get('date') or datetime.date.today().isoformat()).strftime('%b %-d, %Y') + '</span>', idx, count=1)
 (ROOT / 'index.html').write_text(idx)
 ver = hashlib.sha1((idx + json.dumps(av)).encode()).hexdigest()[:10]
-urls = [f'{a}?v={v}' for a, v in av.items()]
+# states/, roads/ and terrain/ are served from the Cloudflare R2 bucket (uploaded by .github/workflows/r2-sync.yml)
+RB = re.search(r"const RB='([^']*)'/\*RB\*/", idx).group(1)
+remote = lambda a: a.split('/')[0] in ('states', 'roads', 'terrain')
+urls = [f'{RB if remote(a) else ""}{a}?v={v}' for a, v in av.items()]
 core = ['./', 'index.html', 'firebase-config.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/touch-180.png', 'favicon.ico', 'icons/tab-32.png', 'icons/tab-48.png', 'icons/tab-96.png', 'icons/tab-192.png', 'vendor/fonts/barlow/Barlow-400-latin.woff2', 'vendor/fonts/barlow/Barlow-500-latin.woff2', 'vendor/fonts/barlow/Barlow-600-latin.woff2', 'vendor/fonts/barlow/BarlowCondensed-600-latin.woff2', 'vendor/fonts/barlow/BarlowCondensed-700-latin.woff2']
-first = [u for u in urls if u.split('?')[0] in ('data.json', 'gmuhr.txt', 'cpwacc.txt', 'extra.json', 'veg.png', 'elkrange.png', 'own.png', 'wolf.png', 'elev2.png') or (u.startswith('roads/') and not u.split('?')[0].endswith('m.json'))]
+first = [u for u in urls if u.split('?')[0].replace(RB, '') in ('data.json', 'gmuhr.txt', 'cpwacc.txt', 'extra.json', 'veg.png', 'elkrange.png', 'own.png', 'wolf.png', 'elev2.png') or (u.replace(RB, '').startswith('roads/') and not u.split('?')[0].endswith('m.json'))]
 sw = (pathlib.Path(__file__).parent / 'sw.template.js').read_text()
-sw = sw.replace('__VERSION__', ver).replace('__CORE__', json.dumps(core)).replace('__ASSETS__', json.dumps(urls)).replace('__FIRST__', json.dumps(first))
+sw = sw.replace('__RB__', RB.rstrip('/')).replace('__VERSION__', ver).replace('__CORE__', json.dumps(core)).replace('__ASSETS__', json.dumps(urls)).replace('__FIRST__', json.dumps(first))
 (ROOT / 'sw.js').write_text(sw)
 print('app v' + vj['ver'] + ' · cache', ver, '·', len(urls), 'assets ·', round(sum(avs.values()) / 1e6, 1), 'MB')

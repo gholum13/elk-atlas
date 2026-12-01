@@ -3,6 +3,7 @@ const VERSION = '__VERSION__';
 const CORE = __CORE__;        // app shell, refreshed every release
 const ASSETS = __ASSETS__;    // versioned map/data files (kept across releases until their hash changes)
 const FIRST = __FIRST__;      // data needed for the core views, cached on install
+const R2 = '__RB__';          // states/, roads/ and terrain/ live in the Cloudflare R2 bucket
 const CORE_CACHE = 'elk-core-' + VERSION, ASSET_CACHE = 'elk-assets', FONT_CACHE = 'elk-fonts';
 
 self.addEventListener('install', e => {
@@ -74,6 +75,8 @@ self.addEventListener('fetch', e => {
   // Firebase's libraries are versioned URLs: keep them so shared hunts and camps open with no signal
   if (u.hostname === 'www.gstatic.com' && u.pathname.startsWith('/firebasejs/')) { e.respondWith(cacheFirst(req, 'elk-fb')); return; }
   if (u.origin === location.origin && u.searchParams.has('v')) { e.respondWith(cacheFirst(req, ASSET_CACHE)); return; }
+  // map data from R2; if R2 can't be reached and nothing is cached, try the same file on this site
+  if (u.origin === R2 && u.searchParams.has('v')) { e.respondWith(cacheFirst(req, ASSET_CACHE).catch(() => fetch(new URL('.' + u.pathname + u.search, self.registration.scope)))); return; }
   if (u.hostname === 'fonts.googleapis.com' || u.hostname === 'fonts.gstatic.com') { e.respondWith(cacheFirst(req, FONT_CACHE)); return; }
   if (u.hostname === 'gis.blm.gov' && u.pathname.includes('/MapServer/tile/')) { e.respondWith((async () => { const hit = await caches.match(req.url, { cacheName: 'elk-tiles' }); return hit || fetch(req); })()); return; }
   if (u.hostname === 'www.mrlc.gov' && u.pathname.includes('/wms')) { e.respondWith((async () => { const hit = await caches.match(req.url, { cacheName: 'elk-tiles' }); return hit || fetch(req); })()); return; }
