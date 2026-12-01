@@ -32,6 +32,13 @@ S = {
   (['summer', 'wolf'], 'Elk range and wolf activity', 'Wyoming Game and Fish', '2026', 'https://wgfd.wyo.gov/'),
   (['sxs'], 'Side-by-side access', 'USFS motor vehicle use maps, BLM routes, OpenStreetMap', '2026', 'https://www.fs.usda.gov/visit/maps'),
  ],
+ 'ID': [
+  (['draw', 'fill'], 'Draw odds', 'IDFG Hunt Planner drawing odds (controlled hunts, nonresident first choice) and the 2026 nonresident general tag draw by zone', '2021–2026 draws', 'https://idfg.idaho.gov/ifwis/huntplanner/odds/'),
+  (['succ', 'usucc', 'spress'], 'Harvest success and hunters', 'IDFG harvest statistics (general seasons by unit, controlled hunts by hunt)', '2021–2025 seasons', 'https://idfg.idaho.gov/ifwis/huntplanner/stats/'),
+  ([], 'Seasons and tags', 'IDFG Hunt Planner hunt list from the 2026 Big Game Seasons and Rules', '2026', 'https://idfg.idaho.gov/hunt/rules/big-game'),
+  (['pub', 'remote'], 'Public land', 'BLM surface management agency, IDFG Access Yes!, large-tract access agreements and wildlife habitat areas', '2026', 'https://idfg.idaho.gov/access'),
+  (['sxs'], 'Side-by-side access', 'USFS motor vehicle use maps, BLM routes, OpenStreetMap', '2026', 'https://www.fs.usda.gov/visit/maps'),
+ ],
  'WD': [
   (['bsq', 'tsq', 'bsucc', 'nrh'], 'Deer harvest by hunt area', 'Wyoming Game and Fish deer harvest reports (mule deer and white-tailed deer tables by hunt area)', '2024–2025 seasons', 'https://wgfd.wyo.gov/hunting-trapping/harvest-reports-surveys'),
   (['draw', 'fill'], 'Draw odds', 'Wyoming Game and Fish nonresident deer demand reports (regular and special, preference point and random)', '2023–2026 draws', 'https://wgfd.wyo.gov/licenses-applications/draw-results-odds'),

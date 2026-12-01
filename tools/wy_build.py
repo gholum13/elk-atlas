@@ -34,8 +34,18 @@ def polys(geom):
 def raster(shapes,cs,fill=0,dtype='uint8',all_touched=False):
     from rasterio import features
     return features.rasterize(shapes,out_shape=(round(H/cs),round(W/cs)),transform=T(cs),fill=fill,dtype=dtype,all_touched=all_touched)
+def uid(n):
+    # Idaho unit names to numbers: '10' -> 10, '10A' -> 1101, '36B' -> 1362 (the app shows D.ulab)
+    m=re.match(r'^(\d{1,2})([A-Z]?)$',str(n).strip())
+    if not m:return None
+    return int(m.group(1)) if not m.group(2) else 1000+int(m.group(1))*10+ord(m.group(2))-64
 def districts():
     G={}
+    if ST=='ID':
+        for f in gj('gmu.geojson'):
+            u=uid(f['properties']['NAME'])
+            if u:G[u]=f
+        return G
     for f in gj('dha.geojson' if SPD else 'ha.geojson'):
         G[int(f['properties']['HUNTAREA'])]=f
     return G
@@ -62,10 +72,14 @@ def land():
     lab=raster([(f['geometry'],u) for u,f in G.items()],OCS,dtype='int32')
     stm=raster([(f['geometry'],1) for f in gj('state.geojson')],OCS)
     ras[(lab==0)&(stm==1)&(ras!=5)]=7   # tribal lands, parks and other areas outside WGFD hunt areas
+    if ST=='ID':   # reservations and areas IDFG closes to big game hunting
+        cl=raster([(f['geometry'],1) for fn in ('tribal.geojson','closed.geojson') for f in gj(fn) if f['geometry']],OCS);ras[cl==1]=7
     ras[stm==0]=6
     # access bit: FWP WMAs, Block Management, other access programs
     elkok=lambda f:('deer' if SPD else 'elk') in str(f['properties'].get('Species') or ('deer' if SPD else 'elk')).lower()   # Walk-In and HMA areas list the species they're open for
-    acc=[(f['geometry'],1) for fn in ('whma.geojson','paa.geojson','wih.geojson','hma.geojson') for f in gj(fn) if f['geometry'] and elkok(f)]
+    ACCF=(('ay.geojson','AY','NAME','Acreage',None),('tracts.geojson','LT','Partnership',None,'IDFGMoreInfo'),('wha.geojson','WHA','PROPERTY',None,None)) if ST=='ID' else (('whma.geojson','WHMA','WHMA_Name','Acres',None),('paa.geojson','PAA','PAA_Name','Acres',None),('wih.geojson','WIH','WIH_Name','Acres',None),('hma.geojson','HMA','HMA_NAME','Acres',None))
+    if ST=='ID':elkok=lambda f:(f['properties'].get('ACTIVE','Y')=='Y' and f['properties'].get('BigGame',1)==1)
+    acc=[(f['geometry'],1) for fn,*_ in ACCF for f in gj(fn) if f['geometry'] and elkok(f)]
     am=raster(acc,OCS)
     ras=ras|(am.astype(np.uint8)<<3)
     Image.fromarray(ras,'L').save(OUT+'own.png',optimize=True)
@@ -107,13 +121,16 @@ def land():
         for p in r:
             X=round((p[0]-X0)*1e5);Y=round((Y0-p[1])*1e5);t.append(f'{X-x},{Y-y}');x,y=X,Y
         return ' '.join(t)
-    for fn,typ,nk,ak,uk in (('whma.geojson','WHMA','WHMA_Name','Acres',None),('paa.geojson','PAA','PAA_Name','Acres',None),('wih.geojson','WIH','WIH_Name','Acres',None),('hma.geojson','HMA','HMA_NAME','Acres',None)):
+    for fn,typ,nk,ak,uk in ACCF:
         for f in gj(fn):
             p=f['properties'];ps=polys(f['geometry'])
             if not ps or not elkok(f):continue
             nm=(p.get(nk) if nk else None) or typ
             if typ=='WIH':nm=f"{nm} Walk-In Area"+(f" ({p.get('AccessDates')})" if p.get('AccessDates') else '')
             if typ=='HMA':nm=f"{nm} HMA (permission slip required)"
+            if typ=='AY':nm=f"{nm} (Access Yes!)"
+            if typ=='LT':nm=f"{nm} large tract access"+(f" ({p.get('Access')})" if p.get('Access') else '')
+            if typ=='WHA':nm=f"{str(nm).title()} (wildlife habitat area)"
             big=max(ps,key=lambda q:len(q[0]))[0];cx=sum(q[0] for q in big)/len(big);cy=sum(q[1] for q in big)/len(big)
             from shapely.geometry import shape
             ac=round(shape(f['geometry']).area*(111320**2)*math.cos(math.radians(cy))/4046.86)
@@ -175,7 +192,7 @@ def elev():
     rgb=np.zeros(a.shape+(3,),np.uint8);rgb[...,0]=t10>>8;rgb[...,1]=t10&255
     Image.fromarray(rgb,'RGB').save(OUT+'elev2.png',optimize=True)
     for n,lo,la in [('Gannett Pk 13804',-109.654,43.184),('Cheyenne 6062',-104.82,41.14),('Jackson 6237',-110.76,43.48)]:
-        print(n,ft[int((Y0-la)/ECS),int((lo-X0)/ECS)])
+        if X0<lo<X0+W and Y0-H<la<Y0:print(n,ft[int((Y0-la)/ECS),int((lo-X0)/ECS)])
 def veg():
     import io
     pal={11:'466b9f',12:'d1def8',21:'dec5c5',22:'d99282',23:'eb0000',24:'ab0000',31:'b3ac9f',41:'68ab5f',42:'1c5f2c',43:'b5c58f',52:'ccb879',71:'dfdfc2',81:'dcd939',82:'ab6c28',90:'b8d9eb',95:'6c9fb8'}
@@ -192,6 +209,8 @@ def veg():
     Image.fromarray(out,'L').save(OUT+'veg.png',optimize=True);print('veg',collections.Counter(out.ravel().tolist()))
 def elk():
     nx,ny=round(W/WCS),round(H/WCS)
+    if ST=='ID':   # IDFG publishes no statewide elk seasonal range; wolves occur statewide: both layers stay empty
+        z=np.zeros((ny,nx),np.uint8);Image.fromarray(z,'L').save(OUT+'elkrange.png',optimize=True);Image.fromarray(z,'L').save(OUT+'wolf.png',optimize=True);return
     a=np.zeros((ny,nx),np.uint8)
     F=[f for f in gj('elkrange.geojson') if f['geometry']]
     WIN=('WIN','WYL','SWR')
@@ -498,8 +517,110 @@ def codes_deer():
     names={str(a):G[a]['properties'].get('HUNTNAME') or '' for a in G}
     dsave({'codes':codes,'hp':hp,'hpS':hpS,'hpG':None,'hp0':YR[0],'drawYr':2026,'hist':{},'uharv':uh,'uyrs':['2024','2025'],'succYr':2025,'nrh':nr,'cdesc':desc,'hdn':names,'wyreg':{str(a):ar[a] for a in G},'dau':{},'pops':{},'otc':{},'maps':[],'cabins':[],'dsp':dsp,'deerwy':1})
     print('deer codes',len(codes),collections.Counter(c[5]+c[4]+c[1] for c in codes),'hp',len(hp),'with succ',sum(1 for c in codes if c[11] is not None),'gen hp',sum(1 for c in codes if c[5]=='G' and hp.get(c[0])))
+def hs_table(fn):
+    """IDFG Hunt Planner harvest statistics page (general by unit, or controlled by hunt) -> list of row lists."""
+    import html as H
+    if not os.path.exists(fn):return []
+    t=open(fn).read();i=t.find('<tbody');j=t.find('</tbody>',i);rows=[]
+    for tr in re.findall(r'<tr>(.*?)</tr>',t[i:j],re.S):
+        rows.append([H.unescape(re.sub(r'<[^>]+>','',c)).strip() for c in re.findall(r'<td[^>]*>(.*?)</td>',tr,re.S)])
+    return rows
+def codes_id():
+    """Idaho elk: general zone tags (A and B tags, one code per zone and tag) and controlled hunts (one code per hunt number).
+    Idaho has no points: controlled hunts are a random draw with nonresidents capped at 10% of each hunt, so the curve is
+    one level (0 points) per year from IDFG's first-choice nonresident results. General tags aren't drawn; nonresident
+    general tags are capped by zone and sold first come, first served. Success from the IDFG harvest statistics."""
+    G=districts();RD=D+'raw/';YR=list(range(2021,2027))
+    zone={u:(G[u]['properties'].get('Elk_Zone') or '').strip() for u in G}
+    num=lambda v:float(v.replace(',','')) if v not in ('',None) else None
+    toks=lambda a:[uid(x) for x in re.findall(r'\b(\d{1,2}[AB]?)\b',a or '') if uid(x) in G]
+    MON=['','Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec']
+    df=lambda d:(lambda m,dd,y:f"{MON[int(m)]} {int(dd)}")(*d.split('/'))
+    METH={'Any Weapon':'R','Archery':'A','Muzzleloader':'M','Short-Range Weapons':'M','Short-Range Weapon':'M'}
+    def sexk(o):
+        o=(o or '').lower()
+        if o.startswith('antlerless or') or 'either' in o:return 'E'
+        if o in('antlerless','spike','antlerless or spike'):return 'F' if o=='antlerless' else 'E'
+        return 'M'
+    # harvest: general by unit and method, controlled by hunt
+    GH={};CH={}
+    for y in range(2021,2026):
+        for r in hs_table(RD+f'hs_general_{y}.html'):
+            if len(r)<10:continue
+            u=uid(r[1]);
+            if u is None:continue
+            GH[(u,r[0],y)]=[num(r[2]) or 0,num(r[3]) or 0,num(r[6]) or 0,num(r[7]) or 0]   # harvest, hunters, antlered, antlerless
+        for r in hs_table(RD+f'hs_controlled_{y}.html'):
+            if len(r)<10:continue
+            CH[(r[0],y)]=[num(r[3]) or 0,num(r[4]) or 0,num(r[5]),num(r[7]) or 0]   # hunters, harvest, success %, antlered
+    OD={y:{str(r['CHunt']):r for r in json.load(open(RD+f'odds_elk_{y}.json'))['rows']} for y in YR if os.path.exists(RD+f'odds_elk_{y}.json')}
+    L=json.load(open(RD+'list_elk_2026.json'))['rows']
+    codes=[];hp={};desc={}
+    # 2026 nonresident general tag draw by zone (first-choice applicants; the first IDFG draw for these tags)
+    ZO={}
+    if os.path.exists(RD+'nrdraw2026.txt'):
+        for ln in open(RD+'nrdraw2026.txt'):
+            m=re.match(r'^\s*([A-Z][A-Za-z\- ]+?) ([AB])\s+(\d+)\s+(\d+)\s+(\d+)\s+(\d+)%',ln)
+            if m:ZO[(m.group(1).replace(' ','').replace('-',''),m.group(2))]=tuple(int(m.group(k)) for k in (3,4,5,6))
+    # general zone tags
+    gz=collections.OrderedDict()
+    for r in L:
+        if not r['season'].startswith('General'):continue
+        t='A' if ' A Tag' in r['season'] else 'B';z=re.sub(r'^Elk [AB] Tag - ','',r['tag']).replace(' Zone','').strip()
+        gz.setdefault((z,t,METH.get(r['method'],'R')),[]).append(r)
+    for (z,t,meth),rs in gz.items():
+        us=sorted({u for r in rs for u in toks(r['area'])} or {u for u in G if zone[u]==z})
+        if not us:continue
+        sx=['M' if sexk(r['ornament'])=='M' else sexk(r['ornament']) for r in rs];sex='M' if 'M' in sx else 'E' if 'E' in sx else 'F'
+        hc=f"{z.replace(' ','').replace('-','')}{t}-{dict(R='rifle',A='arch',M='muzz')[meth]}"
+        # zone success for that method: antlered (or all elk) per hunter across its units, latest year
+        key={'R':'Any Weapon','A':'Archery','M':'Muzzleloader'}[meth];sc=hn=None
+        for y in (2025,2024):
+            hv=[GH[(u,key,y)] for u in us if (u,key,y) in GH]
+            if hv and sum(x[1] for x in hv)>=20:
+                h=sum(x[1] for x in hv);sc=round(100*sum((x[2] if sex=='M' else x[0]) for x in hv)/h,1);hn=int(h);break
+        codes.append([hc,sex,'P' if all('private' in (r['area'] or '').lower() for r in rs) else 'O',1,meth,'G',us,None,None,None,0,sc,hn,None])
+        zo=ZO.get((z.replace(' ','').replace('-',''),t))
+        hp[hc]=[None]*(len(YR)-1)+([f"0:{round(100*zo[2]/zo[1]) if zo[1] else 100}"] if zo else [None])
+        if zo:codes[-1][7],codes[-1][8],codes[-1][13]=zo[1],zo[2],zo[0]
+        seas='; '.join(f"{r['ornament']} {r['method'].lower()} in {r['area']}: {('archery ' if METH.get(r['method'])=='A' else '')}{df(r['open'])} – {df(r['close'])}" for r in rs)
+        desc[hc]=f"Nonresident general {t} tag, {z} Zone ({dict(R='any-weapon seasons',A='archery seasons; archery permit needed',M='muzzleloader or short-range seasons')[meth]}; one {t} tag covers every season on it) · {seas}"+(f" · 2026 nonresident draw: {zo[0]} tags, {zo[2]} of {zo[1]} first-choice applicants drew" if zo else '')
+    # controlled hunts
+    for r in L:
+        s=r['season']
+        if not s.startswith('Controlled') or 'Youth' in s or 'Outfitter' in s:continue
+        n=str(r['number']);us=toks(r['area'])
+        if not us:continue
+        meth=METH.get(r['method'],'R');sex='F' if 'Antlerless' in s and 'Either' not in s else 'E' if 'Either' in s else sexk(r['ornament'])
+        o=OD.get(2026,{}).get(n);curve=[]
+        for y in YR:
+            q=OD.get(y,{}).get(n)
+            if not q or not q.get('NonResApp'):curve.append(None if not q else ('0:100' if q.get('PermitAvailable') and not q.get('ApplChoice1') else None));continue
+            curve.append(f"0:{round(100*(q['NonResPermit'] or 0)/q['NonResApp'])}")
+        if any(curve):hp[n]=curve
+        sc=hn=None
+        for y in (2025,2024):
+            h=CH.get((n,y))
+            if h and h[0]>=5:sc=round(100*((h[3] if sex=='M' else h[1]))/h[0],1);hn=int(h[0]);break
+        c=[n,sex,'P' if 'private' in (r['area'] or '').lower() else 'O',1,meth,'P',sorted(set(us)),
+           (o or {}).get('NonResApp'),(o or {}).get('NonResPermit'),None,0,sc,hn,r['permits']]
+        codes.append(c)
+        kind='extra antlerless (a second elk tag)' if 'Extra' in s else s.replace('Controlled Hunt ','').lower()
+        wd=f"{'archery ' if meth=='A' else ''}{df(r['open'])} – {df(r['close'])}"
+        desc[n]=f"Controlled hunt {n} ({kind}), {r['ornament'].lower()}, {r['method'].lower()} · area {r['area']} · {r['permits']} permits · {r['ornament']}: {wd}"+(f" · 2026 draw: {o['NonResPermit']} of {o['NonResApp']} nonresident first-choice applicants drew" if o and o.get('NonResApp') else '')
+    # unit harvest table for the map and unit sheet (general seasons): [bull success %, hunters, all-elk success %, hunters]
+    uh={'1':{},'A':{},'M':{}}
+    for (u,m,y),v in GH.items():
+        k={'Any Weapon':'1','Archery':'A','Muzzleloader':'M'}.get(m)
+        if not k or not v[1]:continue
+        uh[k].setdefault(str(u),{})[str(y)]=[round(100*v[2]/v[1]),int(v[1]),round(100*v[0]/v[1]),int(v[1])]
+    names={str(u):(zone[u]+' Zone' if zone[u] else '') for u in G}
+    ulab={str(u):G[u]['properties']['NAME'] for u in G}
+    dsave({'codes':codes,'hp':hp,'hpS':{},'hpG':None,'hp0':YR[0],'drawYr':2026,'hist':{},'uharv':uh,'uyrs':[str(y) for y in range(2021,2026)],'succYr':2025,'nrh':{},'cdesc':desc,'hdn':names,'ulab':ulab,'idzone':{str(u):zone[u] for u in G},'dau':{},'pops':{},'otc':{},'maps':[],'cabins':[]})
+    print('id codes',len(codes),collections.Counter(c[5]+c[4]+c[1] for c in codes),'hp',len(hp),'succ',sum(1 for c in codes if c[11] is not None))
 def codes():
     if SPD:return codes_deer()
+    if ST=='ID':return codes_id()
     G=districts();R=regs();YR=list(range(2021,2027))
     reg={'Western':'W','Southern':'S','Eastern':'E'};ar={u:reg.get(G[u]['properties'].get('Region'),'W') for u in G}
     PP={y:drawrep(D+f'draw/{y}PP.txt',True) for y in YR};RN={y:drawrep(D+f'draw/{y}R.txt',False) for y in YR}
@@ -749,7 +870,7 @@ def roads():
                 seen.add(k);yield f
     # bottom layer: other public roads and 4WD tracks (USGS National Transportation Dataset, from Census/USFS/BLM)
     # Montana DNRC statewide roads (State Library framework + Census + DNRC forest roads + USFS gap roads)
-    OSMA='/home/claude/data/osm/osm_wy_all.json';OSMF='/home/claude/data/osm/osm_wy.json'
+    OSMA='/home/claude/data/osm/osm_idaho_all.json' if ST=='ID' else '/home/claude/data/osm/osm_wy_all.json';OSMF='/home/claude/data/osm/osm_wy.json' if ST!='ID' else ''
     OSMALL=json.load(open(OSMA)) if os.path.exists(OSMA) else None
     OSM=[o[:3] for o in OSMALL if len(o)==3] if OSMALL is not None else (json.load(open(OSMF)) if os.path.exists(OSMF) else [])
     def mlen(p):
@@ -858,11 +979,11 @@ def roads():
         return [p for p,k in zip(pts,keep) if k]
     from shapely.geometry import shape as _sh,LineString as _LS
     from shapely.prepared import prep as _prep
-    ST=_prep(_sh(gj('state.geojson')[0]['geometry']).buffer(.04))
+    STG=_prep(_sh(gj('state.geojson')[0]['geometry']).buffer(.04))
     for k in range(len(lines)):
         c,info,p,pr=lines[k];a=np.asarray(p,dtype=np.float64)[:,:2]
         a=a[(a[:,0]>=X0)&(a[:,0]<=X0+W)&(a[:,1]>=Y0-H)&(a[:,1]<=Y0)]
-        lines[k]=(c,info,a,pr) if len(a)>=2 and not (c==10 and not ST.intersects(_LS(a))) else None
+        lines[k]=(c,info,a,pr) if len(a)>=2 and not (c==10 and not STG.intersects(_LS(a))) else None
     lines=[l for l in lines if l is not None];import gc;gc.collect()
     lines=merge2(lines) if OSMALL is not None else dedupe(lines)
     tab={};enc=[]
@@ -891,7 +1012,7 @@ def pois():
     import csv
     T={}
     for r in csv.DictReader(open('/home/claude/dl/uscities.csv')):
-        if r['STATE_CODE']=='WY':T[r['CITY'].lower()]=(float(r['LONGITUDE']),float(r['LATITUDE']))
+        if r['STATE_CODE']==ST:T[r['CITY'].lower()]=(float(r['LONGITUDE']),float(r['LATITUDE']))
     pts=[];th=[];camp=[]
     for f in gj('rec.geojson'):
         p=f['properties'];g=f['geometry']
@@ -918,6 +1039,10 @@ def pois():
     OFF=[('WGFD Headquarters','307-777-4600','5400 Bishop Blvd, Cheyenne','cheyenne'),('Casper Region','307-473-3400','3030 Energy Ln, Casper','casper'),('Cody Region','307-527-7125','2820 WY-120, Cody','cody'),
       ('Green River Region','307-875-3223','351 Astle Ave, Green River','green river'),('Jackson Region','307-733-2321','420 N Cache St, Jackson','jackson'),('Lander Region','307-332-2688','260 Buena Vista Dr, Lander','lander'),
       ('Laramie Region','307-745-4046','1212 S Adams St, Laramie','laramie'),('Pinedale Region','307-367-4353','432 E Mill St, Pinedale','pinedale'),('Sheridan Region','307-672-7418','700 Valley View Dr, Sheridan','sheridan')]
+    if ST=='ID':   # IDFG office list (idfg.idaho.gov/offices, checked Nov 2026)
+        OFF=[('IDFG Headquarters','208-334-3700','600 S. Walnut St, Boise','boise'),('Panhandle Region',"208-769-1414","2885 W. Kathleen Ave, Coeur d'Alene","coeur d'alene"),('Clearwater Region','208-799-5010','3316 16th St, Lewiston','lewiston'),
+          ('Southwest Region (Nampa)','208-465-8465','15950 N. Gate Blvd, Nampa','nampa'),('Southwest Region (McCall)','208-634-8137','555 Deinhard Ln, McCall','mccall'),('Magic Valley Region','208-324-4359','324 S 417 E, Suite 1, Jerome','jerome'),
+          ('Southeast Region','208-232-4703','1345 Barton Rd, Pocatello','pocatello'),('Upper Snake Region','208-525-7290','4279 Commerce Circle, Idaho Falls','idaho falls'),('Salmon Region','208-756-2271','99 Hwy 93 N, Salmon','salmon')]
     off=[[n,ph,ad,round(T[c][0],4),round(T[c][1],4)] for n,ph,ad,c in OFF if c in T]
     HOS="""Cheyenne Regional Medical Center|Cheyenne
 Banner Wyoming Medical Center|Casper
@@ -948,7 +1073,13 @@ Memorial Hospital of Converse County|Douglas
 South Lincoln Medical Center|Kemmerer
 Sublette County Health Big Piney|Big Piney"""
     hos=[]
-    for ln in HOS.split('\n'):
+    if ST=='ID':   # HIFLD hospitals (general acute care and critical access, open), specialty hospitals left out
+        SKIP=('Intermountain','Vibra','Specialty','Advanced Care','Treasure Valley Hospital','Idaho Doctors')
+        for f in json.load(open(D+'hos.json'))['features']:
+            a=f['attributes'];n=re.sub(r"'S\b","'s",a['NAME'].title())
+            if not any(k in n for k in SKIP):hos.append([n,a['CITY'].title(),'ER',round(a['LONGITUDE'],4),round(a['LATITUDE'],4)])
+        HOS=''
+    for ln in (HOS.split('\n') if HOS else []):
         n,c=ln.split('|');p=T.get(c.lower())
         if p:hos.append([n,c,'ER',round(p[0],4),round(p[1],4)])
         else:print('hos missing',c)
@@ -959,13 +1090,13 @@ Sublette County Health Big Piney|Big Piney"""
     print('pts',len(pts),'th2',len(th),'camp',len(camp),'towns',len(towns),'off',len(off),'hos',len(hos))
 def snow():
     src=open(os.path.dirname(os.path.abspath(__file__))+'/snow.py').read()
-    src=src.replace(':CO:SNTL',':WY:SNTL').replace('-109.2<s["longitude"]<-104.5','-111.2<s["longitude"]<-103.9').replace("open('data/snow.json','w')","open('/home/claude/data/wy/snow.json','w')")
+    src=src.replace(':CO:SNTL',f':{ST}:SNTL').replace('-109.2<s["longitude"]<-104.5',f'{X0-.1}<s["longitude"]<{X0+W+.1}').replace("open('data/snow.json','w')",f"open('{D}snow.json','w')")
     exec(src,{})
     ex=loadjson(OUT+'extra.json',{});ex['snow']=json.load(open(D+'snow.json'));json.dump(ex,open(OUT+'extra.json','w'),separators=(',',':'))
 def fires():
     src=open(os.path.dirname(os.path.abspath(__file__))+'/fire.py').read()
-    src=src.replace('"xmin":-109.1,"ymin":36.95,"xmax":-104.6,"ymax":41.05','"xmin":-111.1,"ymin":40.95,"xmax":-104.0,"ymax":45.05')
-    src=src.replace("round((x+109.1)*1e3),round((41.05-yy)*1e3)","round((x+111.1)*1e3),round((45.05-yy)*1e3)").replace("open('data/fires.json','w')","open('/home/claude/data/wy/fires.json','w')")
+    src=src.replace('"xmin":-109.1,"ymin":36.95,"xmax":-104.6,"ymax":41.05',f'"xmin":{X0},"ymin":{Y0-H},"xmax":{X0+W},"ymax":{Y0}')
+    src=src.replace("round((x+109.1)*1e3),round((41.05-yy)*1e3)",f"round((x-({X0}))*1e3),round(({Y0}-yy)*1e3)").replace("open('data/fires.json','w')",f"open('{D}fires.json','w')")
     exec(src,{})
     ex=loadjson(OUT+'extra.json',{});ex['fires']=json.load(open(D+'fires.json'))['fires'];json.dump(ex,open(OUT+'extra.json','w'),separators=(',',':'))
 

@@ -1,7 +1,8 @@
 """Tiled ArcGIS download (geojson) over Wyoming for big line layers. Usage: python3 mt_tiles_dl.py name"""
 import json,subprocess,urllib.parse,sys,time,os
 from concurrent.futures import ThreadPoolExecutor
-O='/home/claude/data/wy/tiles/';os.makedirs(O,exist_ok=True)
+ST=os.environ.get('ST','WY')
+O=('/home/claude/data/id/tiles/' if ST=='ID' else '/home/claude/data/wy/tiles/');os.makedirs(O,exist_ok=True)
 T="https://carto.nationalmap.gov/arcgis/rest/services/transportation/MapServer"
 E="https://apps.fs.usda.gov/arcx/rest/services/EDW"
 L={'tnmlocal':(T+"/32","mtfcc_code,tnmfrc,source_originator",None),'tnm4wd':(T+"/35","mtfcc_code,source_originator",None),
@@ -29,8 +30,9 @@ def tile(args):
         else:print('FAIL',name,x,y,i,flush=True)
     json.dump({"type":"FeatureCollection","features":feats},open(fn,'w'))
 names=sys.argv[1:]
-jobs=[(n,x,y/2) for n in names for x in range(-112,-104) for y in range(81,91)]
+XR,YR=(range(-118,-111),range(83,99)) if ST=='ID' else (range(-112,-104),range(81,91))
+jobs=[(n,x,y/2) for n in names for x in XR for y in YR]
 with ThreadPoolExecutor(6) as ex:list(ex.map(tile,jobs))
 for n in names:
-    c=sum(len(json.load(open(f'{O}{n}_{x}_{y/2}.geojson'))['features']) for _,x,y in [(0,x,y) for x in range(-112,-104) for y in range(81,91)] if os.path.exists(f'{O}{n}_{x}_{y/2}.geojson'))
+    c=sum(len(json.load(open(f'{O}{n}_{x}_{y/2}.geojson'))['features']) for _,x,y in [(0,x,y) for x in XR for y in YR] if os.path.exists(f'{O}{n}_{x}_{y/2}.geojson'))
     print(n,c,flush=True)
