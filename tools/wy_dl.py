@@ -28,6 +28,9 @@ def esri(url,out,where):
     q={"where":where,"outFields":"NAME,INTPTLON,INTPTLAT","returnGeometry":"false","f":"json"}
     r=subprocess.run(["curl","-s","-m","180",url+"/query?"+urllib.parse.urlencode(q)],capture_output=True);open(out,'wb').write(r.stdout);print(out,len(json.loads(r.stdout).get('features',[])))
 J={
+ 'dha':lambda:dl(W+"/2026_Deer_Hunt_Areas/FeatureServer/0",O+"dha.geojson",bbox=False,page=50),
+ 'dreg':lambda:dl(W+"/DeerNonresidentRegions/FeatureServer/0",O+"dreg.geojson",bbox=False,off="0.0005",page=50),
+ 'mdr':lambda:dl(W+"/MuleDeerSeasonalRange/FeatureServer/0",O+"mdrange.geojson",bbox=False,off="0.0005",page=50),
  'ha':lambda:dl(W+"/ElkHuntAreas/FeatureServer/0",O+"ha.geojson",bbox=False,page=50),
  'elkr':lambda:dl(W+"/Elk_Seasonal_Range/FeatureServer/0",O+"elkrange.geojson",bbox=False,off="0.0005",page=50),
  'wolf':lambda:dl(W+"/Wolf_Hunt_Areas/FeatureServer/0",O+"wolf.geojson",bbox=False,off="0.0005",page=50),

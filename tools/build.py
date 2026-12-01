@@ -11,8 +11,9 @@ ASSETS += sorted('terrain/' + f for f in os.listdir(ROOT / 'terrain') if f.endsw
 for st in sorted(os.listdir(ROOT / 'states')) if (ROOT / 'states').exists() else []:
     d = 'states/' + st + '/'
     ASSETS += [d + f for f in ['data.json', 'gmuhr.txt', 'cpwacc.txt', 'extra.json', 'veg.png', 'elkrange.png', 'own.png', 'wolf.png', 'elev2.png'] if (ROOT / d / f).exists()]
-    ASSETS += sorted(d + 'roads/' + f for f in os.listdir(ROOT / d / 'roads') if f.endswith('.json'))
-    ASSETS += sorted(d + 'terrain/' + f for f in os.listdir(ROOT / d / 'terrain') if f.endswith('.jpg'))
+    for sub, ext in (('roads/', '.json'), ('terrain/', '.jpg')):  # a species folder (states/wd) may share the roads of its state
+        if (ROOT / d / sub).exists():
+            ASSETS += sorted(d + sub + f for f in os.listdir(ROOT / d / sub) if f.endswith(ext))
 ASSETS += ['vendor/maplibre/maplibre-gl.js', 'vendor/maplibre/maplibre-gl.css']
 h = lambda p: hashlib.sha1((ROOT / p).read_bytes()).hexdigest()[:10]
 av = {a: h(a) for a in ASSETS}

@@ -7,6 +7,12 @@ OCS,RCS,ECS,VCS,WCS,GCS=.0015,.015,.003,.003,.004,.003
 LAT=43.0
 OW,OH=round(W/OCS),round(H/OCS)
 D='/home/claude/data/wy/';OUT='/home/claude/elk-atlas/docs/states/wy/'
+# SP=deer builds the Wyoming deer map (docs/states/wd/): deer hunt areas instead of elk hunt areas. Only the unit-specific
+# files are written there (data.json, gmuhr.txt, own.png and cpwacc.txt with deer access areas, terrain/); the app reads every
+# other layer from docs/states/wy/.
+SPD=os.environ.get('SP')=='deer';OUTB=OUT
+if SPD:OUT='/home/claude/elk-atlas/docs/states/wd/'
+LABF=D+('lab_d.npy' if SPD else 'lab.npy')
 os.makedirs(OUT,exist_ok=True)
 def T(cs):
     from rasterio.transform import from_origin;return from_origin(X0,Y0,cs,cs)
@@ -21,7 +27,7 @@ def raster(shapes,cs,fill=0,dtype='uint8',all_touched=False):
     return features.rasterize(shapes,out_shape=(round(H/cs),round(W/cs)),transform=T(cs),fill=fill,dtype=dtype,all_touched=all_touched)
 def districts():
     G={}
-    for f in gj('ha.geojson'):
+    for f in gj('dha.geojson' if SPD else 'ha.geojson'):
         G[int(f['properties']['HUNTAREA'])]=f
     return G
 def loadjson(fn,default):
@@ -29,7 +35,9 @@ def loadjson(fn,default):
     except Exception:return default
 DJ=OUT+'data.json'
 def dsave(upd):
-    d=loadjson(DJ,{});d.update(upd);json.dump(d,open(DJ,'w'),separators=(',',':'))
+    d=loadjson(DJ,None)
+    if d is None:d={k:v for k,v in loadjson(OUTB+'data.json',{}).items() if k in('hw','pts')} if SPD else {}
+    d.update(upd);json.dump(d,open(DJ,'w'),separators=(',',':'))
 
 # ---------------------------------------------------------------- land
 def land():
@@ -47,12 +55,12 @@ def land():
     ras[(lab==0)&(stm==1)&(ras!=5)]=7   # tribal lands, parks and other areas outside WGFD hunt areas
     ras[stm==0]=6
     # access bit: FWP WMAs, Block Management, other access programs
-    elkok=lambda f:'elk' in str(f['properties'].get('Species') or 'elk').lower()   # Walk-In and HMA areas list the species they're open for
+    elkok=lambda f:('deer' if SPD else 'elk') in str(f['properties'].get('Species') or ('deer' if SPD else 'elk')).lower()   # Walk-In and HMA areas list the species they're open for
     acc=[(f['geometry'],1) for fn in ('whma.geojson','paa.geojson','wih.geojson','hma.geojson') for f in gj(fn) if f['geometry'] and elkok(f)]
     am=raster(acc,OCS)
     ras=ras|(am.astype(np.uint8)<<3)
     Image.fromarray(ras,'L').save(OUT+'own.png',optimize=True)
-    np.save(D+'own.npy',ras);np.save(D+'lab.npy',lab)
+    np.save(D+'own.npy',ras);np.save(LABF,lab)
     print('own',collections.Counter((ras&7).ravel().tolist()),'acc',float((ras>>3&1).mean()))
     # per-district counts in .005-cell units (app's area formula)
     sc=(OCS/.005)**2;st=[]
@@ -131,8 +139,8 @@ def gmu():
     dsave({'gmu':'\n'.join(lines)})
     # hi-res shared-border file via gmu_hr logic
     fc={"type":"FeatureCollection","features":[{"type":"Feature","properties":{"GMUID":u},"geometry":G[u]['geometry']} for u in G]}
-    json.dump(fc,open(D+'hd_gmuid.geojson','w'))
-    os.system(f"python3 {os.path.dirname(__file__)}/gmu_hr.py {D}hd_gmuid.geojson {OUT}gmuhr.txt 5 {X0} {Y0} {LAT}")
+    hf=D+('hd_gmuid_d.geojson' if SPD else 'hd_gmuid.geojson');json.dump(fc,open(hf,'w'))
+    os.system(f"python3 {os.path.dirname(__file__)}/gmu_hr.py {hf} {OUT}gmuhr.txt 5 {X0} {Y0} {LAT}")
 
 
 # ---------------------------------------------------------------- rasters
@@ -267,7 +275,7 @@ def terr():
 def msp():
     import subprocess
     from shapely.geometry import shape
-    G=districts();own=np.load(D+'own.npy');lab=np.load(D+'lab.npy')
+    G=districts();own=np.load(D+'own.npy');lab=np.load(LABF)
     pts={}
     for u,f in G.items():
         sh=shape(f['geometry']);c=sh.representative_point();pts[u]=(round(c.x,4),round(c.y,4))
@@ -283,12 +291,14 @@ def msp():
 
 # ---------------------------------------------------------------- licenses, draw curves, harvest
 DTR=r'(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\.? \d{1,2}'
-def regs():
-    """WGFD Chapter 7 season table (two columns per page) -> [areas,type,archery dates,regular dates,limitations,quota]."""
-    L=open(D+'regs2026.txt').read().split('\n');out=[];hdr=None
-    for ln in L:
+def regs():return regs_file(D+'regs2026.txt')
+def regs_file(fn):
+    """WGFD Chapter 7 (elk) / Chapter 6 (deer) season table (two columns per page) -> [areas,type,archery dates,regular dates,limitations,quota]."""
+    L=open(fn).read().split('\n');out=[];hdr=None;frag=[];DEER='deer' in fn;blk=0
+    for li,ln in enumerate(L):
+        ln=re.sub(r'\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\.(\d)',r'\1. \2',ln)
         if re.search(r'Area\s+Type\s+Opens',ln):
-            hdr=([m.start() for m in re.finditer(r'\bArea\b',ln)],[m.start() for m in re.finditer('Opens',ln)]);continue
+            hdr=([m.start() for m in re.finditer(r'\bArea\b',ln)],[m.start() for m in re.finditer('Opens',ln)]);blk+=1;continue
         if not hdr:continue
         if re.search(r'Section [3-9]\.',ln):hdr=None;continue
         idx,ops=hdr;cut=idx[1]-3 if len(idx)>1 else 10**6
@@ -296,7 +306,9 @@ def regs():
             m=re.match(r'^\s*(\d{1,3}(?:\s*,\s*\d{1,3})*)\s+(Gen|\d)\s+(.*)$',seg)
             if not m:
                 t=seg.strip()
-                if t and out and out[-1][6]==half and not re.search(DTR,t) and 'WGFD' not in t and not re.fullmatch(r'[\dA-Z\- ]+',t):out[-1][4]+=' '+t
+                if t and not re.search(DTR,t) and 'WGFD' not in t and not re.fullmatch(r'[\dA-Z\- ]+',t):
+                    if DEER:frag.append((li,half,blk,t))
+                    elif out and out[-1][6]==half:out[-1][4]+=' '+t
                 continue
             rest=m.group(3);base=seg.index(rest)+off
             ds=[(mm.start()+base,mm.group(0).replace('.','')) for mm in re.finditer(DTR,rest)]
@@ -304,8 +316,18 @@ def regs():
             arch=[d for x,d in ds if r_op and x<r_op-4];reg=[d for x,d in ds if not(r_op and x<r_op-4)]
             tail=re.sub(DTR,'',rest).strip();q=re.match(r'^(Unlimited|\d[\d,]*)\s*(.*)$',tail)
             quota,lim=(q.group(1),q.group(2)) if q else (None,tail)
-            out.append([[int(v) for v in re.split(r'\s*,\s*',m.group(1))],m.group(2),arch,reg,lim.replace('- ',''),quota,half])
-    for o in out:o[4]=re.sub(r'\s+',' ',re.sub(r'WGFD\.WYO\.GOV|ELK','',o[4])).strip()
+            out.append([[int(v) for v in re.split(r'\s*,\s*',m.group(1))],m.group(2),arch,reg,lim.replace('- ',''),quota,half,li,blk])
+    if DEER:
+        # deer tables centre multi-line limitations on their row: give each fragment to the nearest row in its column
+        # (a fragment just above a row belongs to that row)
+        pieces={id(o):[(o[7],o[4])] for o in out}
+        for li,half,b,t in frag:
+            c=[o for o in out if o[6]==half and o[8]==b and abs(o[7]-li)<=3]
+            if not c:continue
+            o=min(c,key=lambda o:(abs(o[7]-li),0 if o[7]>li else 1));pieces[id(o)].append((li,t))
+        for o in out:o[4]=' '.join(t for _,t in sorted(pieces[id(o)]) if t).replace('- ','')
+    out=[o[:7] for o in out]
+    for o in out:o[4]=re.sub(r'\s+',' ',re.sub(r'WGFD\.WYO\.GOV|ELK|DEER','',o[4])).strip()
     return out
 def drawrep(fn,pp):
     """WGFD demand report -> {hunt:(desc,quota,[(pts,apps,odds)]) } for preference-point files, {hunt:(desc,quota,apps1)} for random."""
@@ -353,7 +375,122 @@ def harv(fn):
         if (area,k) in H and k not in('NR','TOT'):continue
         H[(area,k)]=(num(m.group(2)),num(m.group(3)),num(m.group(7)))
     return H
+class _G:
+    def __init__(s,L):s.L=L
+    def group(s,i):return s.L[i]
+def dharv(fn):
+    """WGFD deer harvest report Tables 7 (mule deer) and 8 (whitetail) -> {'mule'|'wtd':{(area,key):(hunters,bucks,total)}};
+    key is the license type ('GEN','1','3',...) or TOT/RES/NR (hunters)."""
+    H={'mule':{},'wtd':{}};sp=None;area=None
+    if not os.path.exists(fn):return H
+    num=lambda v:float(v.replace(',','')) if v not in('-','') else 0
+    for ln in open(fn):
+        if 'Table 7' in ln or 'TABLE III-A' in ln:sp='mule'
+        elif 'Table 8' in ln or 'TABLE VI-A' in ln:sp='wtd'
+        elif re.search(r'Table (9|1\d)\b',ln) or re.match(r'\s*TABLE [IVX]+(-[B-Z])?\s*$',ln):sp=None
+        if not sp:continue
+        m=re.match(r'^\s{0,6}(\d{1,3}) ([A-Z][A-Za-z\.\'\- ]+?)\s*$',ln)
+        if m:area=int(m.group(1));continue
+        if area is None:continue
+        m=re.search(r'(?:^|\s)(GEN|Gen|General|\d{1,2}|Total|Resident|Nonresident)\s+([\d,]+)\s+([\d,]+)\s+([\d,]+)\s+([\d,]+)\s+([\d,]+)\s+([\d,]+)\s+([\d.]+)',ln)
+        if not m:
+            m=re.search(r'(?:^|\s)(GEN|Gen|General|\d{1,2}|Total|Resident|Nonresident)\s+([\d,]+)\s+([\d,]+)\s+([\d,]+)\s+([\d,]+)\s+([\d,]+)\s+[\d.]+%',ln)
+            if m:m=_G([None]+list(m.groups()))
+        if not m:continue
+        k=m.group(1);k={'Gen':'GEN','General':'GEN','Total':'TOT','Resident':'RES','Nonresident':'NR'}.get(k,k)
+        if (area,k) in H[sp] and k not in('TOT','RES','NR'):
+            a=H[sp][(area,k)];H[sp][(area,k)]=(a[0]+num(m.group(2)),a[1]+num(m.group(3)),a[2]+num(m.group(6)));continue
+        H[sp][(area,k)]=(num(m.group(2)),num(m.group(3)),num(m.group(6)))
+    return H
+def codes_deer():
+    """Wyoming deer licenses: Region general (GEN-<area>, GENA- archery) and limited quota (<area>-<type>), seasons from the
+    2026 deer regulation (Chapter 6), nonresident draw curves from the deer demand reports (ddraw/), success from the 2024
+    and 2025 deer harvest reports (mule deer + whitetail on the same license). dsp: species harvest by area for the map."""
+    G=districts();RR=regs_file(D+'regs_deer2026.txt');YR=list(range(2023,2027))
+    ar={u:(G[u]['properties'].get('Region') or '?').strip() for u in G}
+    PP={y:drawrep(D+f'ddraw/{y}PP.txt',True) for y in YR};RN={y:drawrep(D+f'ddraw/{y}R.txt',False) for y in YR}
+    SP={y:drawrep(D+f'ddraw/{y}SPP.txt',True) for y in YR};SR={y:drawrep(D+f'ddraw/{y}SR.txt',False) for y in YR}
+    HS={2024:dharv(D+'dharv2024.txt'),2025:dharv(D+'dharv2025.txt')}
+    def comb(y,a,k):
+        m=HS[y]['mule'].get((a,k));w=HS[y]['wtd'].get((a,k))
+        if not m and not w:return None
+        h=max((m or (0,0,0))[0],(w or (0,0,0))[0]);return (h,(m or (0,0,0))[1]+(w or (0,0,0))[1],(m or (0,0,0))[2]+(w or (0,0,0))[2])
+    def hp_of(k,P=PP,RQ=RN):
+        v=[]
+        for y in YR:
+            if k in P[y] or k in RQ[y]:
+                rows=P[y].get(k,[None,0,[]])[2];rq,ra=(RQ[y][k][1],RQ[y][k][2]) if k in RQ[y] else (0,0);v.append(curve(rows,rq,ra))
+            else:v.append(None)
+        return v if any(v) else None
+    sexk=lambda t:'F' if re.search(r'doe|fawn|antlerless',t,re.I) else 'M' if re.search(r'antlered',t,re.I) else 'E'
+    def spk(t):
+        w=re.search(r'white-?\s*tailed',t,re.I);m=re.search(r'mule',t,re.I)
+        rest=re.sub(r'(white-?\s*tailed|mule)\s+deer','',t,flags=re.I)
+        if re.search(r'\bdeer\b',rest,re.I) or (w and m) or not (w or m):return 'any'
+        return 'wtd' if w else 'mule'
+    def dfmt(d):return ' – '.join(d) if d else ''
+    def succ(a,t,y=2025,sk='any'):
+        # WGFD reports mule deer and whitetail in separate tables with separate hunter counts, so success is worked out per
+        # species; an any-deer license gets the better of the two (labelled so in the app)
+        bk=t in('GEN','1','2','3','9');best=(None,None)
+        for s in (('mule','wtd') if sk=='any' else (sk,)):
+            h=HS[y][s].get((a,t))
+            if not h or h[0]<5:continue
+            r=round(100*(h[1] if bk else h[2])/h[0],1)
+            if best[0] is None or r>best[0]:best=(r,int(h[0]))
+        return best
+    def spdesc(hs):
+        sp=hs and hs[-1]
+        if not sp:return ''
+        bp=[(int(x.split(':')[0]),int(x.split(':')[1])) for x in sp.split(',')];sure=next((l for l,v in bp if v>=100),None)
+        return f" · special draw 2026: {('every applicant drew' if sure==0 else 'everyone with '+str(sure)+'+ points drew') if sure is not None else 'top odds '+str(max(v for _,v in bp))+'%'}"
+    codes=[];hp={};desc={};hpS={};byk=collections.OrderedDict()
+    for areas,typ,arch,regd,lim,q,_ in RR:
+        for a in areas:
+            if a in G:byk.setdefault((a,typ),[]).append((arch,regd,lim,q,areas))
+    SPN={'wtd':'white-tailed deer','mule':'mule deer','any':'deer'}
+    for (a,typ),L in byk.items():
+        first=L[0][2];sx=sexk(first);sk=spk(first)
+        seas='; '.join(f"{x[2]}: {('archery '+dfmt(x[0])+', ') if x[0] else ''}{('rifle ' if x[0] else '')+dfmt(x[1])}" for x in L)
+        priv='P' if 'private land' in first.lower() and 'entire area' not in first.lower() else 'O'
+        if typ=='Gen':
+            rk=ar[a]+'-G';sc,hn=succ(a,'GEN',sk=sk);hc=f"GEN-{a}"
+            codes.append([hc,sx,priv,1,'R','G',[a],None,None,None,0,sc,hn,None,sk]);hp[hc]=hp_of(rk)
+            desc[hc]=f"Nonresident Region {ar[a]} general deer license · {seas}"
+            if any(x[0] for x in L):
+                hc2=f"GENA-{a}";codes.append([hc2,sx,priv,1,'A','G',[a],None,None,None,0,None,None,None,sk]);hp[hc2]=hp[hc]
+                desc[hc2]=f"Region {ar[a]} general license, special archery season (archery license also needed) · {seas}"
+            hpS[hc]=hp_of(rk,SP,SR);desc[hc]+=spdesc(hpS[hc]);continue
+        k=hc=f"{a}-{typ}";q=next((x[3] for x in L if x[3]),None);quota=None if not q or q=='Unlimited' else int(q.replace(',',''))
+        meth='A' if typ=='9' or 'archery only' in first.lower() else 'R';sc,hn=succ(a,typ,sk=sk)
+        c=[hc,sx,priv,1,meth,'P',sorted(set(L[0][4])) if len(L[0][4])>1 else [a],None,None,None,0,sc,hn,quota,sk]
+        h=hp_of(k)
+        if h:hp[hc]=h
+        last=next((PP[y][k] for y in reversed(YR) if k in PP[y]),None)
+        if last:
+            z=[(p,ap,o) for p,ap,o in last[2] if p=='0'];c[7]=sum(ap for _,ap,_ in z) or None;c[8]=round(sum(ap*o/100 for _,ap,o in z)) if z else None
+            pos=[int(p) for p,ap,o in last[2] if p.isdigit() and o>0];c[9]=min(pos) if pos else None
+        hs=hp_of(k,SP,SR)
+        if hs:hpS[hc]=hs
+        codes.append(c)
+        kind={'6':'Type 6 (reduced price)','7':'Type 7 (reduced price)','8':'Type 8 (reduced price)','9':'Type 9 archery only'}.get(typ,'Type '+typ)
+        desc[hc]=f"Limited quota {kind}, {SPN[sk]} · quota {q or '?'} (resident + nonresident) · {seas}"+spdesc(hs)+('' if h else ' · no nonresident draw report (often leftover or reduced-price doe/fawn)')
+    uh={'1':{}};nr={};dsp={}
+    for a in G:
+        t={};n={}
+        for y in HS:
+
+            # per area and year: mule [bucks, all deer, hunters, NR hunters, NR bucks, hunters on antlered-type licenses], then the same six for whitetail
+            r=[]
+            for s_ in ('mule','wtd'):
+                T=HS[y][s_].get((a,'TOT'),(0,0,0));N=HS[y][s_].get((a,'NR'),(0,0,0));bh=sum(HS[y][s_].get((a,k),(0,0,0))[0] for k in ('GEN','1','2','3'));r+=[int(T[1]),int(T[2]),int(T[0]),int(N[0]),int(N[1]),int(bh)]
+            dsp.setdefault(str(y),{})[str(a)]=r
+        uh['1'][str(a)]=t;nr[str(a)]=n
+    names={str(a):G[a]['properties'].get('HUNTNAME') or '' for a in G}
+    dsave({'codes':codes,'hp':hp,'hpS':hpS,'hpG':None,'hp0':YR[0],'drawYr':2026,'hist':{},'uharv':uh,'uyrs':['2024','2025'],'succYr':2025,'nrh':nr,'cdesc':desc,'hdn':names,'wyreg':{str(a):ar[a] for a in G},'dau':{},'pops':{},'otc':{},'maps':[],'cabins':[],'dsp':dsp,'deerwy':1})
+    print('deer codes',len(codes),collections.Counter(c[5]+c[4]+c[1] for c in codes),'hp',len(hp),'with succ',sum(1 for c in codes if c[11] is not None),'gen hp',sum(1 for c in codes if c[5]=='G' and hp.get(c[0])))
 def codes():
+    if SPD:return codes_deer()
     G=districts();R=regs();YR=list(range(2021,2027))
     reg={'Western':'W','Southern':'S','Eastern':'E'};ar={u:reg.get(G[u]['properties'].get('Region'),'W') for u in G}
     PP={y:drawrep(D+f'draw/{y}PP.txt',True) for y in YR};RN={y:drawrep(D+f'draw/{y}R.txt',False) for y in YR}
@@ -384,7 +521,7 @@ def codes():
         seas='; '.join(f"{x[2]}: {('archery '+dfmt(x[0])+', ') if x[0] else ''}{dfmt(x[1])}" for x in L)
         priv='P' if 'private land' in first.lower() and 'entire area' not in first.lower() else 'O'
         if typ=='Gen':
-            rk=ar[a]+'-G';sc,hn=succ(a,'GEN')
+            rk=ar[a]+'-G';sc,hn=succ(a,'GEN',sk=sk)
             hc=f"GEN-{a}";codes.append([hc,sx,priv,1,'R','G',[a],None,None,None,0,sc,hn,None]);hp[hc]=hp_of(rk)
             desc[hc]=f"Nonresident Region {ar[a]} general elk license · {seas}"
             if any(x[0] for x in L):
@@ -828,11 +965,11 @@ def fires():
 def ux():
     from scipy import ndimage
     from rasterio import features
-    d=json.load(open(DJ));e=json.load(open(OUT+'extra.json'))
-    own=np.load(D+'own.npy');lab=np.load(D+'lab.npy');NY,NX=own.shape;CS=OCS
+    d=json.load(open(DJ));e=json.load(open(OUTB+'extra.json'))
+    own=np.load(D+'own.npy');lab=np.load(LABF);NY,NX=own.shape;CS=OCS
     c=own&7;pub=((c>=1)&(c<=5))|((own>>3)&1==1);ll=np.zeros_like(own)
     up=lambda img,f:np.array(img)[np.minimum((np.arange(NY)[:,None]*CS/f).astype(int),np.array(img).shape[0]-1),np.minimum((np.arange(NX)[None,:]*CS/f).astype(int),np.array(img).shape[1]-1)]
-    elk=up(Image.open(OUT+'elkrange.png'),WCS);wolf=up(Image.open(OUT+'wolf.png'),WCS)>0
+    elk=up(Image.open(OUTB+'elkrange.png'),WCS);wolf=up(Image.open(OUTB+'wolf.png'),WCS)>0
     r=json.load(open(D+'roads.json'));Q=r['q'];lines=[];segs=[]
     for l in r['ln'].split('\n'):
         t=l.split(' ');cl,i,x,y=map(int,t[0].split(','));p=[(X0+x/Q,Y0-y/Q)]

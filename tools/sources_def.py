@@ -32,6 +32,13 @@ S = {
   (['summer', 'wolf'], 'Elk range and wolf activity', 'Wyoming Game and Fish', '2026', 'https://wgfd.wyo.gov/'),
   (['sxs'], 'Side-by-side access', 'USFS motor vehicle use maps, BLM routes, OpenStreetMap', '2026', 'https://www.fs.usda.gov/visit/maps'),
  ],
+ 'WD': [
+  (['bsq', 'tsq', 'bsucc', 'nrh'], 'Deer harvest by hunt area', 'Wyoming Game and Fish deer harvest reports (mule deer and white-tailed deer tables by hunt area)', '2024–2025 seasons', 'https://wgfd.wyo.gov/hunting-trapping/harvest-reports-surveys'),
+  (['draw', 'fill'], 'Draw odds', 'Wyoming Game and Fish nonresident deer demand reports (regular and special, preference point and random)', '2023–2026 draws', 'https://wgfd.wyo.gov/licenses-applications/draw-results-odds'),
+  (['succ'], 'License success and seasons', 'WGFD 2025 deer harvest report by license type; WGFD Chapter 6 deer regulation', '2025 season; 2026 seasons', 'https://wgfd.wyo.gov/regulations'),
+  (['pub', 'remote'], 'Public land', 'BLM, USFS, state trust land, Walk-In and Hunter Management Areas listing deer', '2026', 'https://wgfd.wyo.gov/'),
+  (['sxs'], 'Side-by-side access', 'USFS motor vehicle use maps, BLM routes, OpenStreetMap', '2026', 'https://www.fs.usda.gov/visit/maps'),
+ ],
  'MN': [
   (['bsq', 'tsq', 'btr'], 'Deer harvest', 'Minnesota DNR deer harvest reports (Table 3, harvest per permit area)', '2021–2025 seasons', 'https://files.dnr.state.mn.us/wildlife/deer/reports/harvest/deerharvest_2025.pdf'),
   (['lot'], 'Antlerless lottery', 'Minnesota DNR antlerless permit lottery tables in the deer harvest reports', '2021–2025', 'https://files.dnr.state.mn.us/wildlife/deer/reports/harvest/deerharvest_2025.pdf'),
