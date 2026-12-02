@@ -938,7 +938,7 @@ body.tabV:not(.mapFS)::before{content:"";position:fixed;left:0;right:0;top:0;hei
 <div id="hvSheet" hidden><div class="msBack" data-hvx="1"></div><div class="msBox" role="dialog" aria-modal="true" aria-labelledby="hvT"><div class="msHead"><b id="hvT">Log a harvest</b><button class="btn" data-hvx="1" aria-label="Close">✕</button></div><div id="hvBody"></div></div></div>
 <div id="setSheet" hidden><div class="msBack" data-ssx="1"></div><div class="msBox" role="dialog" aria-modal="true" aria-labelledby="ssT"><div class="msHead"><b id="ssT">Settings</b><button class="btn" data-ssx="1" aria-label="Close">✕</button></div><div id="ssBody"></div></div></div>
 <footer><div class="offl" id="offBox"></div>Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> (ODbL): the base for roads, tracks and trails, with Forest Service and BLM travel-map rules on top. Sources: CPW 2026 elk post-draw and secondary-draw reports, 2025 elk harvest report, 2025 post-hunt population and sex-ratio estimates, 2026 big game brochure (hunt code units); CPW GMU boundaries and managed properties; BLM Colorado surface management agency; USFS recreation sites and wilderness; OSRM road routing (OpenStreetMap); Airbnb listings searched Nov 27, 2026 for Oct 2027 dates. OTC units are inferred from where no limited bull tag exists for that season; confirm against the brochure's OTC map. 2027 season dates and prices are not yet set. Always confirm boundaries and access before hunting.</footer>
-<div class="appFoot" id="appFoot" data-noloc><button type="button" class="lbtn ftShare" id="ftShare"><i class="ic ic-share" aria-hidden="true"></i> Share this app</button><br><b>Big Game Atlas</b> v<span id="bVer">1.1.120</span> · Updated <span id="bDate">Dec 2, 2026</span><br>Built by Gabe Holum with Claude · <a href="#privacy">Privacy</a></div>
+<div class="appFoot" id="appFoot" data-noloc><button type="button" class="lbtn ftShare" id="ftShare"><i class="ic ic-share" aria-hidden="true"></i> Share this app</button><br><b>Big Game Atlas</b> v<span id="bVer">1.1.121</span> · Updated <span id="bDate">Dec 2, 2026</span><br>Built by Gabe Holum with Claude · <a href="#privacy">Privacy</a></div>
 <script src="firebase-config.js"></script>
 <script>
 const RB='https://pub-fdd5fd8ebfe14182b410c23c4051f681.r2.dev/'/*RB*/,RBX=/^(states|roads|terrain)\//;
@@ -6292,15 +6292,26 @@ async function gvStart(lo,la){if(!ML){try{localStorage.setItem('elkEngine','gpu'
   ML.jumpTo({center:[lo,la],zoom:15,pitch:60});let g=null;for(let i=0;i<40;i++){g=ML.queryTerrainElevation([lo,la]);if(g)break;await new Promise(r=>setTimeout(r,150))}
   if(!GV)return;const e0=elevAt(lo,la),m0=e0!=null?e0*.3048:null;if(!g)g=m0??0;
   /* heights ahead come from the app's own elevation grid (steady while the 3D tiles stream in), shifted to match the drawn terrain here */
-  GV.g=g;GV.off=m0!=null?g-m0:0;pk.style.display='none';gvBar()}
+  GV.g=g;GV.m0=m0;GV.off=m0!=null?g-m0:0;pk.style.display='none';gvBar()}
 const gvGround=(lo,la)=>{const e=elevAt(lo,la);return e!=null?e*.3048+GV.off:GV.g};
 /* look: GV.b compass direction, GV.th degrees below the horizon (drag up and down). The camera stands 1.8 m above the ground and aims at
    the ground point that angle hits; looking level over rising ground it aims nearer, and only lifts the eye if it must */
+/* the drawn 3D ground sharpens as finer terrain tiles arrive and can rise a few metres under the eye; an eye below it sees only sky, so
+   each update re-reads the drawn ground under and around the eye (0 means not loaded yet) and keeps the eye clear of the highest of it */
+function gvFloor(){const cl=Math.cos(GV.la*Math.PI/180);let hi=-1e9,c=null;
+  for(const [dx,dy] of [[0,0],[12,0],[-12,0],[0,12],[0,-12],[8,8],[-8,8],[8,-8],[-8,-8]]){let q=null;try{q=ML.queryTerrainElevation([GV.lo+dx/(111320*cl),GV.la+dy/111320])}catch(e){}
+    if(q==null||(q===0&&Math.abs(GV.g)>5))continue;if(!dx&&!dy)c=q;hi=Math.max(hi,q)}
+  if(c!=null){GV.g=c;if(GV.m0!=null)GV.off=c-GV.m0}return hi>-1e9?hi:GV.g}
 function gvApply(){if(!GV||!ML)return;const r=GV.b*Math.PI/180,cl=Math.cos(GV.la*Math.PI/180),pt=d=>[GV.lo+d*Math.sin(r)/(111320*cl),GV.la+d*Math.cos(r)/111320];
-  let eye=GV.g+1.8,tn=Math.tan(GV.th*Math.PI/180),d=300,t=pt(d),gt=gvGround(t[0],t[1]);
+  const fl=gvFloor();let eye=Math.max(GV.g+1.8,fl+1.5),tn=Math.tan(GV.th*Math.PI/180),d=300,t=pt(d),gt=gvGround(t[0],t[1]);
   for(let i=0;i<8;i++){const dh=eye-gt;if(dh<=.5){d=Math.max(25,d/2)}else d=Math.max(25,Math.min(6000,dh/tn));t=pt(d);gt=gvGround(t[0],t[1])}
-  const need=gt+d*Math.tan(.8*Math.PI/180);if(need>eye)eye=need;GV.up=eye-(GV.g+1.8);
-  try{const o={...ML.calculateCameraOptionsFromTo([GV.lo,GV.la],eye,t,gt)};delete o.elevation;ML.jumpTo(o)}catch(e){console.warn(e)}
+  GV.up=eye-(GV.g+1.8);
+  /* MapLibre places the camera from the height it is told for the aimed-at point; left out, it reads the drawn terrain there, which is 0
+     where that tile hasn't loaded and drops the eye hundreds of metres underground (the land vanishes). So always pass it, preferring the drawn height */
+  let gq=null;try{gq=ML.queryTerrainElevation(t)}catch(e){}if(gq!=null&&!(gq===0&&Math.abs(gt)>5)&&Math.abs(gq-gt)<150)gt=gq;
+  /* ground ahead rising above eye level (looking level up a slope): keep the eye where it is and aim slightly down through the hill; the view still shows the slope */
+  gt=Math.min(gt,eye-d*Math.tan(.8*Math.PI/180));
+  try{ML.jumpTo(ML.calculateCameraOptionsFromTo([GV.lo,GV.la],eye,t,gt))}catch(e){console.warn(e)}
   const gt0=$('#gvT');if(gt0)gt0.textContent=`Facing ${DIRS16[Math.round(GV.b/22.5)%16]} (${Math.round(GV.b)}°) · ground ${Math.round(GV.g*3.281).toLocaleString()} ft${GV.up>3?` · eye raised ${Math.round(GV.up*3.281)} ft to see over the slope`:''}`;mlNorth()}
 let GVF=0;function gvLook(b,th){if(!GV)return;GV.b=((b%360)+360)%360;GV.th=Math.max(.8,Math.min(40,th));if(!GVF)GVF=requestAnimationFrame(()=>{GVF=0;gvApply()})}
 function gvBar(){const host=$('#ml');if(!host)return;let b=$('#gvBar');if(!b){b=document.createElement('div');b.id='gvBar';
@@ -6313,8 +6324,8 @@ function gvBar(){const host=$('#ml');if(!host)return;let b=$('#gvBar');if(!b){b=
     const tc=e=>{if(GV)sw(e)};
     cvs.style.touchAction='none';cvs.addEventListener('pointerdown',dn,true);cvs.addEventListener('pointermove',mv,true);cvs.addEventListener('pointerup',up,true);cvs.addEventListener('pointercancel',up,true);
     cvs.addEventListener('touchstart',tc,{capture:true,passive:false});cvs.addEventListener('touchmove',tc,{capture:true,passive:false});cvs.addEventListener('wheel',tc,{capture:true,passive:false});GV.h=[cvs,dn,mv,up,tc]}
-  b.hidden=false;gvApply();if(!GV.idle){GV.idle=()=>{if(GV)gvApply()};ML.once('idle',GV.idle)}}
-function gvStop(){if(!GV)return;const g=GV;GV=null;const b=$('#gvBar');if(b)b.remove();if(g.h){const [c,dn,mv,up,tc]=g.h;c.removeEventListener('pointerdown',dn,true);c.removeEventListener('pointermove',mv,true);c.removeEventListener('pointerup',up,true);c.removeEventListener('pointercancel',up,true);c.removeEventListener('touchstart',tc,{capture:true});c.removeEventListener('touchmove',tc,{capture:true});c.removeEventListener('wheel',tc,{capture:true});c.style.touchAction=''}
+  b.hidden=false;gvApply();if(!GV.idle){let tm=0;GV.idle=()=>{if(GV&&!tm)tm=setTimeout(()=>{tm=0;if(GV)gvApply()},120)};ML.on('idle',GV.idle);ML.on('sourcedata',GV.idle)}}
+function gvStop(){if(!GV)return;const g=GV;GV=null;if(g.idle&&ML){ML.off('idle',g.idle);ML.off('sourcedata',g.idle)}const b=$('#gvBar');if(b)b.remove();if(g.h){const [c,dn,mv,up,tc]=g.h;c.removeEventListener('pointerdown',dn,true);c.removeEventListener('pointermove',mv,true);c.removeEventListener('pointerup',up,true);c.removeEventListener('pointercancel',up,true);c.removeEventListener('touchstart',tc,{capture:true});c.removeEventListener('touchmove',tc,{capture:true});c.removeEventListener('wheel',tc,{capture:true});c.style.touchAction=''}
   if(!ML)return;for(const h of ['dragPan','dragRotate','touchZoomRotate','touchPitch','scrollZoom','doubleClickZoom','keyboard','boxZoom'])try{ML[h].enable()}catch(e){}ML.setMaxPitch(75);
   ML.setTerrain({source:'dem',exaggeration:g.ex});try{ML.jumpTo({center:[g.lo,g.la],zoom:Math.max(13,Math.min(15,g.cam.z)),pitch:60,bearing:g.b||0})}catch(e){console.warn(e)}}
 function ml3dPins(){if(!ML||!ML.getSource('wp3d'))return;const F=[],X3=[];for(const w of WP)if(w.lo!=null)F.push({type:'Feature',properties:{n:w.n||'',id:w.id,o:0},geometry:{type:'Point',coordinates:[w.lo,w.la]}});
