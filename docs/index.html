@@ -935,7 +935,7 @@ body.tabV:not(.mapFS)::before{content:"";position:fixed;left:0;right:0;top:0;hei
 <div id="hvSheet" hidden><div class="msBack" data-hvx="1"></div><div class="msBox" role="dialog" aria-modal="true" aria-labelledby="hvT"><div class="msHead"><b id="hvT">Log a harvest</b><button class="btn" data-hvx="1" aria-label="Close">✕</button></div><div id="hvBody"></div></div></div>
 <div id="setSheet" hidden><div class="msBack" data-ssx="1"></div><div class="msBox" role="dialog" aria-modal="true" aria-labelledby="ssT"><div class="msHead"><b id="ssT">Settings</b><button class="btn" data-ssx="1" aria-label="Close">✕</button></div><div id="ssBody"></div></div></div>
 <footer><div class="offl" id="offBox"></div>Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> (ODbL): the base for roads, tracks and trails, with Forest Service and BLM travel-map rules on top. Sources: CPW 2026 elk post-draw and secondary-draw reports, 2025 elk harvest report, 2025 post-hunt population and sex-ratio estimates, 2026 big game brochure (hunt code units); CPW GMU boundaries and managed properties; BLM Colorado surface management agency; USFS recreation sites and wilderness; OSRM road routing (OpenStreetMap); Airbnb listings searched Nov 27, 2026 for Oct 2027 dates. OTC units are inferred from where no limited bull tag exists for that season; confirm against the brochure's OTC map. 2027 season dates and prices are not yet set. Always confirm boundaries and access before hunting.</footer>
-<div class="appFoot" id="appFoot" data-noloc><button type="button" class="lbtn ftShare" id="ftShare"><i class="ic ic-share" aria-hidden="true"></i> Share this app</button><br><b>Big Game Atlas</b> v<span id="bVer">1.1.94</span> · Updated <span id="bDate">Dec 2, 2026</span><br>Built by Gabe Holum with Claude · <a href="#privacy">Privacy</a></div>
+<div class="appFoot" id="appFoot" data-noloc><button type="button" class="lbtn ftShare" id="ftShare"><i class="ic ic-share" aria-hidden="true"></i> Share this app</button><br><b>Big Game Atlas</b> v<span id="bVer">1.1.97</span> · Updated <span id="bDate">Dec 2, 2026</span><br>Built by Gabe Holum with Claude · <a href="#privacy">Privacy</a></div>
 <script src="firebase-config.js"></script>
 <script>
 const RB='https://pub-fdd5fd8ebfe14182b410c23c4051f681.r2.dev/'/*RB*/,RBX=/^(states|roads|terrain)\//;
@@ -1414,7 +1414,7 @@ function drawTop(c,X,Y,l0,l1,a0,a1){
   if(NAV&&GPS){const w=navTgt();if(w)line([[GPS.lo,GPS.la],[w.lo,w.la]],'#f2620f',2.5,[4,6])}
   xDraw(c,X,Y,l0,l1,a0,a1);
   /* pins, harvest and log marks go over roads, tracks and drawn trails */
-  if(LYR.wp&&LYR.oth&&FB)for(const [id,m] of Object.entries(MEMB)){if(id==FBU)continue;for(const w of (m.wps||[])){if(!sgnPass(w,0)||w.lo<l0||w.lo>l1||w.la<a0||w.la>a1)continue;const x=X(w.lo),y=Y(w.la);pinDraw(c,x,y,w.ic,'#00897b');hits.push({x,y:y-12,txt:`${w.n||pinLbl(w.ic)} · placed by ${m.name||'a partner'}${pinWhen(w.t)?' on '+pinWhen(w.t):''}`})}}
+  if(LYR.wp&&LYR.oth&&FB)for(const [id,m] of Object.entries(MEMB)){if(id==FBU)continue;for(const w of (m.wps||[])){if(!sgnPass(w,0)||w.lo<l0||w.lo>l1||w.la<a0||w.la>a1)continue;const x=X(w.lo),y=Y(w.la);pinDraw(c,x,y,w.ic,'#00897b');hits.push({x,y:y-12,txt:`${w.n||pinLbl(w.ic)} · placed by ${m.name||'a partner'}${pinWhen(w.t)?' on '+pinWhen(w.t):''}`,rt:[w.lo,w.la,w.n||pinLbl(w.ic)]})}}
   if(LYR.wp)for(const l of visIt()){if(l.kind!='log'||(SGN.when!='all'&&SGN.when!='0'&&Date.now()-(l.t||0)>=(+SGN.when)*864e5)||l.lo<l0||l.lo>l1||l.la<a0||l.la>a1)continue;const t=LOGC[l.type]||LOGC.note;const x=X(l.lo),y=Y(l.la);c.fillStyle=t[2];c.strokeStyle='#fff';c.lineWidth=2;c.beginPath();c.moveTo(x,y-8);c.lineTo(x+7,y);c.lineTo(x,y+8);c.lineTo(x-7,y);c.closePath();c.fill();c.stroke();hits.push({x,y,txt:`${t[1]}${l.n?' ×'+l.n:''}${l.note?': '+l.note:''} (${new Date(l.t).toLocaleDateString('en-US',{month:'short',day:'numeric'})})`})}
   if(LYR.wp)for(const hv of visIt()){if(hv.kind!='harv'||hv.lo==null||(CAMP&&hvYr(hv)!=CYEAR)||hv.lo<l0||hv.lo>l1||hv.la<a0||hv.la>a1)continue;const x=X(hv.lo),y=Y(hv.la);pinDraw(c,x,y,'kill','#b71c1c');hits.push({x,y,txt:`${hvName(hv)}: ${hvDesc(hv)} (${new Date(hv.t).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'})})`})}
   if(LYR.wp)for(const w of WP){if(!sgnPass(w,1)||w.lo<l0||w.lo>l1||w.la<a0||w.la>a1)continue;const x=X(w.lo),y=Y(w.la);pinDraw(c,x,y,w.ic,'#e53935');c.font='600 12px Barlow,sans-serif';c.textAlign='left';c.strokeStyle='rgba(255,255,255,.9)';c.lineWidth=3;{const ix=w.ic&&w.ic!='flag',lx=x+(ix?14:4),ly=y-(ix?13:21);c.strokeText(w.n,lx,ly);c.fillStyle='#222';c.fillText(w.n,lx,ly);occAdd(c,'txt',x,y,lx-x,ly-y,w.n,c.font,'left','alphabetic')}c.textAlign='center';hits.push({x,y:y-12,txt:w.n,wp:w.id})}
@@ -1610,7 +1610,7 @@ function bindUnit(){const cv=$('#cv');
     if(drag&&!drag.moved&&PIN){const W=cv.clientWidth,H=cv.clientHeight;const w={id:Date.now(),n:'Pin '+(WP.length+1),lo:(e.clientX-r.left-W/2)/(K*V.s)+V.cx,la:V.cy-(e.clientY-r.top-H/2)/V.s,u:V.id};if(!needEdit())return;WP.push(w);saveWP();drawUnit();legendFor();showWp(w.id,true);drag=null;return}
     if(drag&&!drag.moved&&DRAW){const W=cv.clientWidth,H=cv.clientHeight;let q=[(e.clientX-r.left-W/2)/(K*V.s)+V.cx,V.cy-(e.clientY-r.top-H/2)/V.s];if(DRAW.g=='trail'){const sn=trailSnap(q[0],q[1]);if(sn){q=[sn[0],sn[1]];q.sn=1}}DRAW.p.push(q);drawBar();drawUnit();drag=null;return}
     if(drag&&!drag.moved&&MEAS){const W=cv.clientWidth,H=cv.clientHeight;MPTS.push([(e.clientX-r.left-W/2)/(K*V.s)+V.cx,V.cy-(e.clientY-r.top-H/2)/V.s]);updMeas();drawUnit();drag=null;return}
-    if(drag&&!drag.moved){const x=e.clientX-r.left,y=e.clientY-r.top;let b=null,bd=196;for(const h of hits){const d=(h.x-x)**2+(h.y-y)**2;if(d<bd){bd=d;b=h}}if(!b&&LHITS.length){const W=cv.clientWidth,H=cv.clientHeight,X=l=>(l-V.cx)*K*V.s+W/2,Y=a=>(V.cy-a)*V.s+H/2;let bl=null,bd2=64;for(const ln of LHITS){for(let i=1;i<ln.p.length;i++){const ax=X(ln.p[i-1][0]),ay=Y(ln.p[i-1][1]),bx=X(ln.p[i][0]),by=Y(ln.p[i][1]),dx=bx-ax,dy=by-ay,L=dx*dx+dy*dy||1,t=Math.max(0,Math.min(1,((x-ax)*dx+(y-ay)*dy)/L)),d=(ax+t*dx-x)**2+(ay+t*dy-y)**2;if(d<bd2){bd2=d;bl=ln}}}if(bl)b={txt:roadTxt(bl),ln:bl}}const pk=$('#pick');if(b&&b.wp){showWp(b.wp);SPOT=null;drawUnit()}else if(b&&b.ln){SPOT=null;openProfile(b.ln)}else if(b){pk.textContent=b.txt;pk.style.display='block';SPOT=null;drawUnit()}else{pk.style.display='none';const W=cv.clientWidth,H=cv.clientHeight,lo=(x-W/2)/(K*V.s)+V.cx,la=V.cy-(y-H/2)/V.s;const n=GLIST.find(g=>lo>=g.bb[0]&&lo<=g.bb[2]&&la>=g.bb[1]&&la<=g.bb[3]&&inPoly(lo,la,g.rings));if(n&&n.id!=V.id&&!DRAW)goUnitKeep(n.id);else if(n&&shapeTap(lo,la,x,y)){}else if(n){showSpot(lo,la);refineSpot(lo,la);$('#spLog').onclick=()=>logPick($('#spLogF'),lo,la);drawUnit()}else if(SPOT){SPOT=null;drawUnit()}}}drag=null});
+    if(drag&&!drag.moved){const x=e.clientX-r.left,y=e.clientY-r.top;let b=null,bd=196;for(const h of hits){const d=(h.x-x)**2+(h.y-y)**2;if(d<bd){bd=d;b=h}}if(!b&&LHITS.length){const W=cv.clientWidth,H=cv.clientHeight,X=l=>(l-V.cx)*K*V.s+W/2,Y=a=>(V.cy-a)*V.s+H/2;let bl=null,bd2=64;for(const ln of LHITS){for(let i=1;i<ln.p.length;i++){const ax=X(ln.p[i-1][0]),ay=Y(ln.p[i-1][1]),bx=X(ln.p[i][0]),by=Y(ln.p[i][1]),dx=bx-ax,dy=by-ay,L=dx*dx+dy*dy||1,t=Math.max(0,Math.min(1,((x-ax)*dx+(y-ay)*dy)/L)),d=(ax+t*dx-x)**2+(ay+t*dy-y)**2;if(d<bd2){bd2=d;bl=ln}}}if(bl)b={txt:roadTxt(bl),ln:bl}}const pk=$('#pick');if(b&&b.wp){showWp(b.wp);SPOT=null;drawUnit()}else if(b&&b.ln){SPOT=null;openProfile(b.ln)}else if(b){hitBox(b);SPOT=null;drawUnit()}else{pk.style.display='none';const W=cv.clientWidth,H=cv.clientHeight,lo=(x-W/2)/(K*V.s)+V.cx,la=V.cy-(y-H/2)/V.s;const n=GLIST.find(g=>lo>=g.bb[0]&&lo<=g.bb[2]&&la>=g.bb[1]&&la<=g.bb[3]&&inPoly(lo,la,g.rings));if(n&&n.id!=V.id&&!DRAW)goUnitKeep(n.id);else if(n&&shapeTap(lo,la,x,y)){}else if(n){showSpot(lo,la);refineSpot(lo,la);$('#spLog').onclick=()=>logPick($('#spLogF'),lo,la);drawUnit()}else if(SPOT){SPOT=null;drawUnit()}}}drag=null});
   cv.addEventListener('dblclick',e=>{e.preventDefault();const r=cv.getBoundingClientRect();$('#pick').style.display='none';SPOT=null;zoom(e.shiftKey?.5:2,e.clientX-r.left,e.clientY-r.top)});
   xInit();
   const ro=new ResizeObserver(()=>{if($('#unit').classList.contains('on'))drawUnit()});ro.observe(cv);
@@ -6244,7 +6244,7 @@ async function mlBuf(cv,type,q){try{const b=await new Promise(r=>cv.toBlob(r,typ
 const mlNaipT=yr=>(yr=='plus'?'https://imagery.nationalmap.gov/arcgis/rest/services/USGSNAIPPlus/ImageServer/':nyU(yr))+'exportImage?bbox={bbox-epsg-3857}&bboxSR=3857&imageSR=3857&size=512,512&format=jpg&compressionQuality=80&f=image';
 /* which NAIP year: the one picked under Layers, else the newest year actually flown at the map centre (the USDA "latest" service returns solid black
    where its newest year is missing, e.g. much of Colorado); USGS imagery shows underneath until the year is known */
-function mlNaip(){if(!ML||!ML._elkReady)return;const on=mode=='img';let yr=LYR.iyr|0;
+function mlNaip(){if(!ML||!ML._elkReady)return;const on=mode=='img'&&!MLOFF;let yr=LYR.iyr|0;
   if(on&&!yr){const k=nyKey(V.cx,V.cy),a=NYA[k];if(a)yr=a[0]||0;else if(MLV.nyq!==k){MLV.nyq=k;nyAvail(V.cx,V.cy).then(b=>{if(b&&b.length&&!NYA[k])NYA[k]=b;else if(!b||!b.length)MLV.nyx=k;if(ML)mlNaip()})}
     /* the year lookup failed (or found nothing): USGS's NAIP Plus service, slower but it holds the newest photos everywhere */
     if(!yr&&MLV.nyx===k)yr='plus'}
@@ -6252,11 +6252,15 @@ function mlNaip(){if(!ML||!ML._elkReady)return;const on=mode=='img';let yr=LYR.i
   if(MLV.naipOn!==vis){MLV.naipOn=vis;ML.setLayoutProperty('naip','visibility',vis?'visible':'none')}}
 const mlLidT=k=>MLDBG.mlproto?'elkimg://'+k+'/{z}/{x}/{y}':TURL[k](12,tX(V.cx,12),tY(V.cy,12)).replace(/bbox=[^&]*/,'bbox={bbox-epsg-3857}').replace(/size=\d+,\d+/,'size=512,512');
 /* the GPU map is the default for every state (Dec 2026); "Classic map" in Tools switches back and is remembered on this device.
-   Offline the classic map is used: its saved tiles are what "Get ready for the trip" downloads. */
+   Offline it draws from the tiles trip downloads saved (MLOFF): the same addresses the downloads use, read from the phone's cache. */
+let MLOFF=false;addEventListener('offline',()=>{if(ML&&!MLOFF){mlClose();mlAuto()}});addEventListener('online',()=>{if(ML&&MLOFF){mlClose();mlAuto()}});
 let MLGL=null,MLOPN=0;
 function mlGL(){if(MLGL===null){try{const c=document.createElement('canvas');MLGL=!!(c.getContext('webgl2')||c.getContext('webgl'))}catch(e){MLGL=false}}return MLGL}
 const mlPref=()=>{try{return localStorage.getItem('elkEngine')||'gpu'}catch(e){return 'gpu'}};
-function mlAuto(){if(ML||MLOPN||mlPref()!='gpu'||navigator.onLine===false||!mlGL())return;const u=$('#unit');if(!u||!u.classList.contains('on'))return;MLOPN=1;Promise.resolve(mlOpen()).catch(e=>console.warn(e)).finally(()=>{MLOPN=0})}
+function mlAuto(){if(ML||MLOPN||mlPref()!='gpu'||!mlGL())return;const u=$('#unit');if(!u||!u.classList.contains('on'))return;MLOPN=1;Promise.resolve(mlOpen()).catch(e=>console.warn(e)).finally(()=>{MLOPN=0})}
+/* offline: photos, LiDAR, topo and land cover come from what trip downloads saved (zoom 14 at most; the map enlarges past that) */
+function mlOffStyle(st){if(!MLOFF)return st;const S=st.sources,o=(k,mz)=>({type:'raster',tiles:['elkimg://off/'+k+'/{z}/{x}/{y}'],tileSize:256,maxzoom:mz});
+  S.img=o('img',14);S.lid=o('lhs',14);S.lidov=o('lslp',14);S.topo=o('topo',14);S.nlcd=o('nlcd',13);return st}
 function mlFC(f){return {type:'FeatureCollection',features:f}}
 function mlStyle(){const base=location.href.replace(/[?#].*$/,'').replace(/[^/]*$/,'');
   const wz=(w,add=0,m=null)=>{const f=k=>m?['+',['*',w*k,m],add]:w*k+add;return ['interpolate',['exponential',1.6],['zoom'],8,f(.45),12,f(.9),14,f(1.3),17,f(2.6)]};
@@ -6299,7 +6303,12 @@ function mlStyle(){const base=location.href.replace(/[?#].*$/,'').replace(/[^/]*
 async function mlOpen(){if(ML)return;const b=$('#mlBtn');b.querySelector('span').textContent='Loading…';let gl;try{gl=await mlLoad()}catch(e){b.querySelector('span').textContent='GPU map';const pk=$('#pick');pk.textContent='The new map couldn’t load (offline?).';pk.style.display='block';return}try{gl.setMaxParallelImageRequests(24)}catch(e){}
   if(!window.__mlProto){window.__mlProto=1;gl.addProtocol('elkpv',async(p)=>{if(MLDBG.mlpv===0)return {data:await ML_BLANK()};const m=p.url.match(/elkpv:\/\/(\w+)\/(\d+)\/(\d+)\/(\d+)/);try{const cv=await mlPaint(m[1],+m[2],+m[3],+m[4]);return {data:cv?await mlBuf(cv):await ML_BLANK()}}catch(e){console.warn(e);return {data:await ML_BLANK()}}});
     /* aerial photos (USGS, or NAIP by year) and LiDAR (fast R2 tiles when the unit has them, else USGS 3DEP): same choice of URL as the classic map */
-    gl.addProtocol('elkimg',async(p)=>{let m=p.url.match(/elkimg:\/\/(\w+)\/(\d+)\/(\d+)\/(\d+)(?:\?y=(\d+))?/),k=m[1],z=+m[2],x=+m[3],y=+m[4],yr=+(m[5]||0);
+    gl.addProtocol('elkimg',async(p)=>{const om=p.url.match(/^elkimg:\/\/off\/(\w+)\/(\d+)\/(\d+)\/(\d+)/);
+      if(om){const k=om[1],z=+om[2],x=+om[3],y=+om[4],u=TURL[k]?TURL[k](z,x,y):TSRC[k]+z+'/'+y+'/'+x;
+        try{const r=await fetch(u,{signal:p.signal});if(!r.ok)throw 0;if(!SUPK(k))return {data:await r.arrayBuffer()};
+          const bm=await createImageBitmap(await r.blob()),bd=Math.round(bm.width/66),n=bm.width-2*bd,cv=document.createElement('canvas');cv.width=cv.height=n;cv.getContext('2d').drawImage(bm,bd,bd,n,n,0,0,n,n);bm.close&&bm.close();return {data:await mlBuf(cv,k=='lhs'||k=='lgs'?'image/jpeg':'image/png',.88)}}
+        catch(e){if(e&&e.name=='AbortError')throw e;return {data:await ML_BLANK()}}}
+      let m=p.url.match(/elkimg:\/\/(\w+)\/(\d+)\/(\d+)\/(\d+)(?:\?y=(\d+))?/),k=m[1],z=+m[2],x=+m[3],y=+m[4],yr=+(m[5]||0);
       /* fast LiDAR (your built R2 tiles) drawn over the USGS layer: blank outside the built units so the USGS tiles show there */
       let flOnly=0;if(k=='flhs'||k=='flgs'){const fk=k.slice(2),fu0=flUrl(fk,z,x,y);if(!fu0)return {data:await ML_BLANK()};k=fk;flOnly=1}
       const kind=k=='img'?(yr?nyKind(yr):'img'):k,fu=flUrl(kind,z,x,y),nx=k=='img'&&MLNX,urls=flOnly?[fu]:[fu,nx?null:TURL[kind]?(SUPK(kind)?TURL[kind](z,x,y).replace(/bbox=[^&]*/,'bbox='+tBB(z,x,y)).replace(/size=\d+,\d+/,'size=512,512'):TURL[kind](z,x,y)):TSRC[kind]+z+'/'+y+'/'+x,k=='img'?TSRC.img+Math.min(z,16)+'/'+y+'/'+x:null].filter(Boolean);
@@ -6318,7 +6327,7 @@ async function mlOpen(){if(ML)return;const b=$('#mlBtn');b.querySelector('span')
      plus the GPU map's own tiles is past what Safari allows, and it kills the page. The classic map reloads what it needs when it comes back. */
   for(const c of SMAC.values())try{c.width=c.height=0}catch(e){}SMAC.clear();for(const im of TIMGS.values())try{im.onload=im.onerror=null;im.src=''}catch(e){}TIMGS.clear();
   const wrap=$('#cv').parentElement;const d=document.createElement('div');d.id='ml';wrap.insertBefore(d,$('#cv').nextSibling);
-  MLV={};ML=new gl.Map({container:d,style:mlStyle(),center:[V.cx,V.cy],zoom:mlZ(),attributionControl:{compact:true,customAttribution:'USGS · BLM · OSM contributors'},pixelRatio:MLDBG.mlpr||Math.min(devicePixelRatio||1,2),maxTileCacheSize:MLDBG.mlcache||(/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.maxTouchPoints>1&&/Mac/.test(navigator.platform))?40:90),maxPitch:0,dragRotate:false,touchPitch:false,fadeDuration:220});
+  MLV={};MLOFF=navigator.onLine===false;ML=new gl.Map({container:d,style:mlOffStyle(mlStyle()),center:[V.cx,V.cy],zoom:mlZ(),attributionControl:{compact:true,customAttribution:'USGS · BLM · OSM contributors'},pixelRatio:MLDBG.mlpr||Math.min(devicePixelRatio||1,2),maxTileCacheSize:MLDBG.mlcache||(/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.maxTouchPoints>1&&/Mac/.test(navigator.platform))?40:90),maxPitch:0,dragRotate:false,touchPitch:false,fadeDuration:220});
   ML.touchZoomRotate.disableRotation();ML.on('error',e=>console.warn('map',e&&e.error&&e.error.message));
   b.querySelector('span').textContent='Classic map';b.setAttribute('aria-pressed',false);
   const ov=document.createElement('canvas');ov.id='mlo';ov.style.cssText='position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none';d.appendChild(ov);if(MLDBG.mlov!==0)ML.on('render',mlTop);
@@ -6327,7 +6336,10 @@ async function mlOpen(){if(ML)return;const b=$('#mlBtn');b.querySelector('span')
     legIco(e.id);const cv=LICV[e.id+(AKS?'A':IDS?'I':WYS?'W':MT1?'M':'C')];if(cv)ML.addImage(e.id,cv.getContext('2d').getImageData(0,0,cv.width,cv.height),{pixelRatio:cv.width/24})});
   /* ready once the style is in: 'load' alone waits for every first tile, and a slow or failed tile server could hold the layers back */
   const ready=()=>{if(!ML||ML._elkReady||!(ML.style&&ML.style._loaded))return;ML._elkReady=1;const at=d.querySelector('.maplibregl-ctrl-attrib');if(at)at.classList.remove('maplibregl-compact-show');MLID=V.id;MLRK=null;MLMODE='';MLPK='';MLWK='';MLRN=0;MLRF=[];mlStatic();mlSync();mlFetch()};ML.on('load',ready);ML.on('style.load',()=>setTimeout(ready,0));ML.on('idle',ready);{const M=ML,t=setInterval(()=>{if(ML!==M||M._elkReady){clearInterval(t);return}M.triggerRepaint();ready()},400)}
-  ML.on('moveend',()=>{mlBack();mlFetch();mlRoads();mlNaip()});ML.on('move',mlBack);
+  ML.on('moveend',()=>{mlBack();mlFetch();mlRoads();mlNaip();if(CMP.on)try{cmpDraw()}catch(e){}});
+  /* mouse: elevation and position under the pointer, as on the classic map */
+  ML.on('mousemove',e=>{const hd=$('#hud');if(!hd)return;const lo=e.lngLat.lng,la=e.lngLat.lat,el=elevAt(lo,la),n=GLIST.find(g=>lo>=g.bb[0]&&lo<=g.bb[2]&&la>=g.bb[1]&&la<=g.bb[3]&&inPoly(lo,la,g.rings));if(el!=null){hd.textContent=`${ftf(el).toLocaleString()} ft · ${la.toFixed(4)}, ${lo.toFixed(4)}${n?' · '+UW+' '+ul(n.id):''}`;hd.style.display=$('#meas').style.display=='block'?'none':'block'}else hd.style.display='none'});
+  ML.on('mouseout',()=>{const hd=$('#hud');if(hd)hd.style.display='none'});ML.on('move',mlBack);
   new ResizeObserver(()=>ML&&ML.resize()).observe(d);
   ML.on('click',e=>{const pk=$('#pick'),lo=e.lngLat.lng,la=e.lngLat.lat,x=e.point.x,y=e.point.y;
     /* the tool picks the classic map handles first (block hunt, harvest, route start, glassing view, scent cone), then a tap on the orange centre of
@@ -6343,12 +6355,13 @@ async function mlOpen(){if(ML)return;const b=$('#mlBtn');b.querySelector('span')
     if(MEAS){MPTS.push([lo,la]);updMeas();ML.triggerRepaint();return}
     if(DRAW){let q=[lo,la];if(DRAW.g=='trail'){const sn=trailSnap(lo,la);if(sn){q=[sn[0],sn[1]];q.sn=1}}DRAW.p.push(q);drawBar();ML.triggerRepaint();return}
     let b=null,bd=196;for(const h of hits){const d2=(h.x-x)**2+(h.y-y)**2;if(d2<bd){bd=d2;b=h}}
-    if(b&&b.wp){showWp(b.wp);SPOT=null;ML.triggerRepaint();return}if(b){pk.textContent=b.txt;pk.style.display='block';SPOT=null;ML.triggerRepaint();return}
+    if(b&&b.wp){showWp(b.wp);SPOT=null;ML.triggerRepaint();return}if(b){hitBox(b);SPOT=null;ML.triggerRepaint();return}
     const f=ML.queryRenderedFeatures([[x-14,y-14],[x+14,y+14]],{layers:['poi']});if(f.length&&f[0].properties.t){pk.textContent=f[0].properties.t;pk.style.display='block';SPOT=null;ML.triggerRepaint();return}
     const rl=ML.queryRenderedFeatures([[x-7,y-7],[x+7,y+7]],{layers:RST.map((_,c)=>'r'+c)});if(rl.length){const ln=MLLN[rl[0].properties.i];if(ln){SPOT=null;openProfile(ln);return}}
     pk.style.display='none';const n=GLIST.find(g=>lo>=g.bb[0]&&lo<=g.bb[2]&&la>=g.bb[1]&&la<=g.bb[3]&&inPoly(lo,la,g.rings));
     if(n&&n.id!=V.id)goUnitKeep(n.id);else if(n&&shapeTap(lo,la,x,y)){}else if(n){showSpot(lo,la);refineSpot(lo,la);$('#spLog').onclick=()=>logPick($('#spLogF'),lo,la);ML.triggerRepaint()}else if(SPOT){SPOT=null;ML.triggerRepaint()}})}
-function mlBack(){if(!ML)return;const c=ML.getCenter();V.cx=c.lng;V.cy=c.lat;V.s=mlS(ML.getZoom());try{xyUpd()}catch(e){}}
+let MLBR=0;function mlBack(){if(!ML)return;const c=ML.getCenter();V.cx=c.lng;V.cy=c.lat;V.s=mlS(ML.getZoom());try{xyUpd()}catch(e){}
+  if(CMP.on&&!MLBR)MLBR=requestAnimationFrame(()=>{MLBR=0;try{cmpFast()}catch(e){}})}
 function mlClose(){if(!ML)return;mlBack();ML.remove();ML=null;const d=$('#ml');if(d)d.remove();const b=$('#mlBtn');if(b){b.querySelector('span').textContent='GPU map';b.setAttribute('aria-pressed',false)}drawUnit()}
 function mlFetch(){if(!ML)return;const b=ML.getBounds(),z=ML.getZoom(),bb=[b.getWest(),b.getSouth(),b.getEast(),b.getNorth()],pw=(bb[2]-bb[0])*.3,ph=(bb[3]-bb[1])*.3,pb=[bb[0]-pw,bb[1]-ph,bb[2]+pw,bb[3]+ph];
   if(LYR.rd){const cb=rdClip(pb),dn=()=>{MLRK=null;mlRoadsSoon()};{const nb=rdNear(pb);if(bbOk(nb))ensureRoads(nb,false).then(dn)}if(bbOk(cb))ensureRoads(cb,true).then(dn)}
@@ -6411,7 +6424,7 @@ function mlSync(){if(!ML)return;if(!$('#unit').classList.contains('on')){mlClose
   const v=(id,on)=>ML.setLayoutProperty(id,'visibility',on?'visible':'none');
   v('terr',mode=='terr');v('vegl',mode=='veg');v('nlcd',mode=='veg');v('own',mode=='land');v('ownov',(mode=='img'||mode=='topo')&&LYR.ownl);
   ML.setPaintProperty('ownov','raster-opacity',mode=='img'?.42:.36);{const ls=LYR.lsty|0;v('lid',mode=='lidar');if(mode=='lidar')try{flCheck()}catch(e){}v('lidf',mode=='lidar'&&(LYR.lsty|0)<2&&Object.keys(FL).length>0);v('lidov',mode=='lidar'&&ls>=2);
-    const lk=(ls==1?'lgs':'lhs')+(ls>=2?(ls==2?'lslp':'lasp'):'')+'/'+(LYR.iyr|0);if(MLV.lk!==lk){const first=MLV.lk===undefined;MLV.lk=lk;if(!first){ML.getSource('lid').setTiles([mlLidT(ls==1?'lgs':'lhs')]);if(ls>=2)ML.getSource('lidov').setTiles([mlLidT(ls==2?'lslp':'lasp')]);ML.getSource('lidf').setTiles(['elkimg://fl'+(ls==1?'lgs':'lhs')+'/{z}/{x}/{y}'])}}}  v('parc',parcOn());v('ll',mode!='land'&&LYR.ll);v('wolf',LYR.wolf);v('elk',LYR.elk>=0);v('band',LYR.band);v('walk',LYR.walk);v('mig',LYR.mig);for(const id of ['fire-f','fire-l'])v(id,LYR.fire);
+    const lk=(ls==1?'lgs':'lhs')+(ls>=2?(ls==2?'lslp':'lasp'):'')+'/'+(LYR.iyr|0);if(MLV.lk!==lk){const first=MLV.lk===undefined;MLV.lk=lk;if(!first&&!MLOFF){ML.getSource('lid').setTiles([mlLidT(ls==1?'lgs':'lhs')]);if(ls>=2)ML.getSource('lidov').setTiles([mlLidT(ls==2?'lslp':'lasp')]);ML.getSource('lidf').setTiles(['elkimg://fl'+(ls==1?'lgs':'lhs')+'/{z}/{x}/{y}'])}}}  v('parc',parcOn());v('ll',mode!='land'&&LYR.ll);v('wolf',LYR.wolf);v('elk',LYR.elk>=0);v('band',LYR.band);v('walk',LYR.walk);v('mig',LYR.mig);for(const id of ['fire-f','fire-l'])v(id,LYR.fire);
   const sig={elk:LYR.elk,band:LYR.bmin+'-'+LYR.bmax,walk:LYR.wmi+'/'+(RD?RD.length:0)+'/'+PTS.length,parc:mode,ll:OWN?1:0,terr:EL?1:0,veg:VEG?1:0,wolf:WOLF?1:0};
   for(const k of MLPV){if(sig[k]===undefined||MLV[k]===sig[k])continue;const first=MLV[k]===undefined;MLV[k]=sig[k];if(!first||k=='walk'){const src=ML.getSource('pv_'+k);if(src&&src.setTiles){if(k=='walk'){clearTimeout(MLV._wt);MLV._wt=setTimeout(()=>src.setTiles(['elkpv://walk/{z}/{x}/{y}?v='+encodeURIComponent(MLV.walk)]),600)}else src.setTiles(['elkpv://'+k+'/{z}/{x}/{y}?v='+encodeURIComponent(sig[k])])}}}
   if(LYR.fire&&EX&&!MLV.fire){MLV.fire=1;const ub=(G[V.id]||{}).bb||[V.cx,V.cy,V.cx,V.cy];ML.getSource('fire').setData(mlFC(EX.fires.filter(f=>f.y>=LYR.fyr&&f.bb[2]>=ub[0]-1.5&&f.bb[0]<=ub[2]+1.5&&f.bb[3]>=ub[1]-1.2&&f.bb[1]<=ub[3]+1.2).map(f=>{const age=2026-f.y;return {type:'Feature',properties:{col:age<=5?'#d9480f':age<=10?'#e8890c':'#9c5a2c'},geometry:{type:'Polygon',coordinates:f.rings}}})))}
@@ -6489,6 +6502,10 @@ function carryFrom(newId,state){const sel=$('#nhFrom');if(!sel||!sel.value)retur
    and from the network, A* on walking time using Tobler's hiking function with elevation from the app's terrain grid. */
 let ROUTEPICK=null;const ROUTE_MAX_MI=10;
 function routeTime(h){const m=Math.round(h*60);return m<60?m+' min':Math.floor(m/60)+' h '+String(m%60).padStart(2,'0')+' min'}
+/* a partner's pin: its text plus Route here and Pack-out, the same buttons your own pins have */
+function hitBox(b){const pk=$('#pick');if(!b.rt){pk.textContent=b.txt;pk.style.display='block';return}
+  pk.innerHTML=`<div>${esc(b.txt)}</div><button class="lbtn" id="htR" style="margin-top:6px">Route here</button> <button class="lbtn" id="htP" style="margin-top:6px">Pack-out from here</button>`;pk.style.display='block';
+  $('#htR').onclick=()=>routeTo([b.rt[0],b.rt[1]],b.rt[2]);$('#htP').onclick=()=>packOut(b.rt[0],b.rt[1],b.rt[2])}
 function routeTo(dest,label){const pk=$('#pick');
   /* pick the start: base camp (camps), your current location, or tap the map (always on while this box is open) */
   ROUTEPICK={dest,label};const hasB=!!(CAMP&&CAMP.base),far=q=>miBetween(q[0],q[1],dest[0],dest[1])>ROUTE_MAX_MI;
