@@ -51,11 +51,13 @@ def pending():
     firebase_admin.initialize_app(credentials.Certificate(sa))
     db = firestore.client()
     out = []
-    for a in db.collection('admins').stream():                 # entitled accounts (later: paid ones too)
-        d = db.collection('users').document(a.id).get()
+    who = {a.id for a in db.collection('admins').stream()}       # admins, plus the accounts an admin approved on the admin page
+    who |= {g.id for g in db.collection('fastLidar').stream()}   # (later: paid ones too)
+    for uid in sorted(who):
+        d = db.collection('users').document(uid).get()
         for key, r in ((d.to_dict() or {}).get('fastLidar') or {}).items():
             if isinstance(r, dict) and (not r.get('done') or (r.get('at') or 0) > r['done']) and r.get('bb') and len(r['bb']) == 4:
-                out.append((a.id, key, r))
+                out.append((uid, key, r))
     return db, out
 
 
