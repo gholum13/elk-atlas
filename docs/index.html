@@ -936,7 +936,7 @@ body.tabV:not(.mapFS)::before{content:"";position:fixed;left:0;right:0;top:0;hei
 <div id="hvSheet" hidden><div class="msBack" data-hvx="1"></div><div class="msBox" role="dialog" aria-modal="true" aria-labelledby="hvT"><div class="msHead"><b id="hvT">Log a harvest</b><button class="btn" data-hvx="1" aria-label="Close">✕</button></div><div id="hvBody"></div></div></div>
 <div id="setSheet" hidden><div class="msBack" data-ssx="1"></div><div class="msBox" role="dialog" aria-modal="true" aria-labelledby="ssT"><div class="msHead"><b id="ssT">Settings</b><button class="btn" data-ssx="1" aria-label="Close">✕</button></div><div id="ssBody"></div></div></div>
 <footer><div class="offl" id="offBox"></div>Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> (ODbL): the base for roads, tracks and trails, with Forest Service and BLM travel-map rules on top. Sources: CPW 2026 elk post-draw and secondary-draw reports, 2025 elk harvest report, 2025 post-hunt population and sex-ratio estimates, 2026 big game brochure (hunt code units); CPW GMU boundaries and managed properties; BLM Colorado surface management agency; USFS recreation sites and wilderness; OSRM road routing (OpenStreetMap); Airbnb listings searched Nov 27, 2026 for Oct 2027 dates. OTC units are inferred from where no limited bull tag exists for that season; confirm against the brochure's OTC map. 2027 season dates and prices are not yet set. Always confirm boundaries and access before hunting.</footer>
-<div class="appFoot" id="appFoot" data-noloc><button type="button" class="lbtn ftShare" id="ftShare"><i class="ic ic-share" aria-hidden="true"></i> Share this app</button><br><b>Big Game Atlas</b> v<span id="bVer">1.1.80</span> · Updated <span id="bDate">Dec 2, 2026</span><br>Built by Gabe Holum with Claude · <a href="#privacy">Privacy</a></div>
+<div class="appFoot" id="appFoot" data-noloc><button type="button" class="lbtn ftShare" id="ftShare"><i class="ic ic-share" aria-hidden="true"></i> Share this app</button><br><b>Big Game Atlas</b> v<span id="bVer">1.1.83</span> · Updated <span id="bDate">Dec 2, 2026</span><br>Built by Gabe Holum with Claude · <a href="#privacy">Privacy</a></div>
 <script src="firebase-config.js"></script>
 <script>
 const RB='https://pub-fdd5fd8ebfe14182b410c23c4051f681.r2.dev/'/*RB*/,RBX=/^(states|roads|terrain)\//;
@@ -2355,7 +2355,7 @@ function smaRecolor(im,z,x,y){const cv=document.createElement('canvas');cv.width
     const pv=q===LC[0];if(LYR.ll&&r.ll)q=[(q[0]+2*LLC[0])/3|0,(q[1]+2*LLC[1])/3|0,(q[2]+2*LLC[2])/3|0];
     d[o]=q[0];d[o+1]=q[1];d[o+2]=q[2];d[o+3]=SMOV&&pv&&!(LYR.ll&&r.ll)?0:255}
   g.putImageData(id,0,0);return cv}
-let SMOV=false;function smaTile(z,x,y,load){const k=z+'/'+y+'/'+x+'|'+LYR.ll+'|'+SMOV;let c=SMAC.get(k);if(c)return c;const im=tImg(z>=15?'smx':'sma',z,x,y,load);if(!im||!OWN)return null;c=smaRecolor(im,z,x,y);if(!c)return null;SMAC.set(k,c);if(SMAC.size>260)SMAC.delete(SMAC.keys().next().value);return c}
+let SMOV=false;function smaTile(z,x,y,load){const k=z+'/'+y+'/'+x+'|'+LYR.ll+'|'+SMOV;let c=SMAC.get(k);if(c)return c;const im=tImg(z>=15?'smx':'sma',z,x,y,load);if(!im||!OWN)return null;c=smaRecolor(im,z,x,y);if(!c)return null;SMAC.set(k,c);if(SMAC.size>(IOSD?120:260))SMAC.delete(SMAC.keys().next().value);return c}
 const REL_S=2600;
 function drawRelief(c,X,Y,l0,l1,a0,a1){let z=Math.round(Math.log2(360*K*V.s/256)+.3);z=Math.max(9,Math.min(17,z));
   while(z>9&&(tX(l1,z)-tX(l0,z)+1)*(tY(a0,z)-tY(a1,z)+1)>66)z--;
@@ -2402,7 +2402,7 @@ const flZ=kind=>{if(!(kind=='lhs'||kind=='lgs'))return 99;for(const [k,m] of Obj
 function tImg(kind,z,x,y,load){const fu=flUrl(kind,z,x,y),u=fu||(TURL[kind]?TURL[kind](z,x,y):TSRC[kind]+z+'/'+y+'/'+x);let im=TIMGS.get(u);if(!im&&load&&!(SUPK(kind)&&!fu&&SLOWN>=4)){im=new Image();if(SUPK(kind)&&!fu){SLOWN++;im._sl=1}const slDone=()=>{if(im._sl){im._sl=0;SLOWN--}};if(kind=='sma'||kind=='smx'||kind=='nlcd'||SLOWK(kind))im.crossOrigin='anonymous';const naip=kind=='img'&&z>=12&&!NAIPOFF;if(naip)im.crossOrigin='anonymous';let fb=null;
     im.onload=()=>{slDone();if(kind=='lslp'||kind=='lasp'||kind=='lhs'||kind=='lgs')im._pad=im.naturalWidth/66;if(naip&&!im._fb&&naipBlank(im)){NAIPBLK++;if(NAIPBLK>=4&&!NAIPOFF){NAIPOFF=true;TMAX.img=16;TIMGS.clear()}im._fb=1;if(z<=16){im.src=TSRC.img+z+'/'+y+'/'+x;return}}im._t=performance.now();tileRedraw()};im.src=u;
     if(!naip){im.onerror=()=>{slDone();if(fu){FLMISS.add(fu);if(TIMGS.get(u)===im)TIMGS.delete(u);tileRedraw();return}tileRedraw();const n=(TRETRY.get(u)||0)+1;TRETRY.set(u,n);if(n>2||navigator.onLine===false)im._dead=1;if(n<=2&&navigator.onLine!==false)setTimeout(()=>{if(TIMGS.get(u)===im){TIMGS.delete(u);tileRedraw()}},1500*n)}}
-    if(naip){fb=()=>{if(im._fb||(im.complete&&im.naturalWidth))return;im._fb=1;NAIPSLOW++;if(z<=16){im.crossOrigin='anonymous';im.src=TSRC.img+z+'/'+y+'/'+x}};im.onerror=fb;setTimeout(fb,NAIPSLOW>8?2500:5000)}TIMGS.set(u,im);if(TIMGS.size>600){const k=TIMGS.keys().next().value;TIMGS.delete(k)}}TLAST=im;return im&&im.complete&&im.naturalWidth?im:null}
+    if(naip){fb=()=>{if(im._fb||(im.complete&&im.naturalWidth))return;im._fb=1;NAIPSLOW++;if(z<=16){im.crossOrigin='anonymous';im.src=TSRC.img+z+'/'+y+'/'+x}};im.onerror=fb;setTimeout(fb,NAIPSLOW>8?2500:5000)}TIMGS.set(u,im);if(TIMGS.size>(IOSD?220:600)){const k=TIMGS.keys().next().value;TIMGS.delete(k)}}TLAST=im;return im&&im.complete&&im.naturalWidth?im:null}
 /* tiles arriving trigger a redraw at most every 90 ms, or slower when a redraw itself is slow (big screens, Safari), so the page stays responsive while maps load */
 let TRDT=0,TRDL=0,DRAWMS=0;function tileRedraw(){if(TRDT)return;const wait=Math.max(0,Math.max(90,DRAWMS*3)-(performance.now()-TRDL));TRDT=setTimeout(()=>{TRDT=0;if(ANIM||GRAF){tileRedraw();return}TRDL=performance.now();if($('#unit').classList.contains('on'))drawUnit()},wait)}
 let LPEND=0,TLAST=null,SLOWN=0;/* at most four slow (server-drawn) images at a time, so LiDAR never crowds out the hunt's own data */
@@ -4982,6 +4982,21 @@ function errReport(msg,src,stack){try{if(!fbOK())return;msg=String(msg||'Error')
   const cl=s=>String(s||'').replace(/(https?:\/\/[^\s)'"]*\/)([^\/\s)'"?#]*)(\?[^\s):'"]*)?/g,'$2').replace(/[\w.+-]+@[\w-]+\.[\w.-]+/g,'[email]');
   const o={msg:cl(msg).slice(0,300),src:cl(src).slice(0,300),stack:cl(stack).slice(0,2000),ver:'v'+(($('#bVer')||{}).textContent||'')+' '+(($('#bDate')||{}).textContent||''),ua:uaShort(),view:(location.hash||'#').replace(/-\d+$/,'').slice(0,20),at:Date.now()};
   setTimeout(async()=>{try{const C=await fbCore();await fsQ(C.fs.addDoc(C.fs.collection(C.db,'errors'),o))}catch(e){}},1500)}catch(e){}}
+/* ---------- map health reports from real phones (Dec 2026): freezes and probable crashes go to errors/ (src perf:…) with the map engine, view,
+   state and unit, so the admin dashboard shows where people hit jank. Same privacy rules and the same 5-per-session cap as error reports. ---------- */
+const IOSD=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.maxTouchPoints>1&&/Mac/.test(navigator.platform));
+const pg_=f=>{try{const v=f();return v==null?'':v}catch(e){return ''}};
+function perfCtx(){try{const u=$('#unit'),onMap=u&&u.classList.contains('on');return (onMap?(pg_(()=>ML)?'GPU map':'classic map')+' · '+pg_(()=>mode)+' · '+pg_(()=>STK)+' '+pg_(()=>V.id):'page '+(location.hash||'#home').replace(/-\d+$/,''))+(pg_(()=>CAMP)?' · camp':'')}catch(e){return '?'}}
+(()=>{try{const prev=JSON.parse(localStorage.getItem('elkRun')||'null');
+    if(prev&&!prev.clean&&Date.now()-prev.t<120000)setTimeout(()=>errReport('Page reloaded unexpectedly (probable crash) on the '+prev.ctx,'perf:crash',JSON.stringify(prev)),4000)}catch(e){}
+  const beat=clean=>{try{localStorage.setItem('elkRun',JSON.stringify({t:Date.now(),ctx:perfCtx(),clean:clean?1:0,dpr:devicePixelRatio,w:innerWidth,h:innerHeight}))}catch(e){}};
+  beat(0);setInterval(()=>{if(!document.hidden)beat(0)},5000);
+  addEventListener('pagehide',()=>beat(1));document.addEventListener('visibilitychange',()=>beat(document.hidden?1:0));
+  /* freezes: watch frame gaps while a map is on screen */
+  let last=0,n=0,worst=0,raf=0,since=0;const tick=t=>{raf=0;if(document.hidden){last=0;return}const u=$('#unit');if(!u||!u.classList.contains('on')){last=0;since=0;setTimeout(()=>{if(!raf)raf=requestAnimationFrame(tick)},1500);return}
+    if(!since)since=t;if(last&&t-since>6000&&performance.now()>10000){const g=t-last;if(g>1000){n++;worst=Math.max(worst,g);if(g>2500||n==3)errReport('Freeze '+(g/1000).toFixed(1)+' s on the '+perfCtx()+(n>1?' ('+n+' freezes over 1 s this session, worst '+(worst/1000).toFixed(1)+' s)':''),'perf:freeze','')}}
+    last=t;raf=requestAnimationFrame(tick)};
+  document.addEventListener('visibilitychange',()=>{last=0;if(!document.hidden&&!raf)raf=requestAnimationFrame(tick)});raf=requestAnimationFrame(tick)})();
 window.addEventListener('error',e=>{if(e.error||e.message)errReport(e.message,(e.filename||'')+':'+(e.lineno||0)+':'+(e.colno||0),e.error&&e.error.stack)});
 window.addEventListener('unhandledrejection',e=>{const r=e.reason;if(r&&/permission|offline|network|unavailable|Failed to fetch|Load failed|AbortError/i.test(String(r.code||'')+' '+String(r.message||r)))return;errReport(r&&r.message||String(r),'promise',r&&r.stack)});
 
