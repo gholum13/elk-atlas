@@ -8,6 +8,10 @@ on:
         description: 'Optional: ST-unit:lon0,lat0,lon1,lat1 (semicolon separated). Empty = requests from the app.'
         required: false
         default: ''
+      purge:
+        description: 'Optional: lidar/... folders to delete (semicolon separated)'
+        required: false
+        default: ''
 permissions:
   contents: read
 concurrency:
@@ -32,4 +36,5 @@ jobs:
           R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
           R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
           UNITS: ${{ github.event.inputs.units }}
+          PURGE: ${{ github.event.inputs.purge }}
         run: python tools/lidar_build.py
