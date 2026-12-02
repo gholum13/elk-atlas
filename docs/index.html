@@ -936,7 +936,7 @@ body.tabV:not(.mapFS)::before{content:"";position:fixed;left:0;right:0;top:0;hei
 <div id="hvSheet" hidden><div class="msBack" data-hvx="1"></div><div class="msBox" role="dialog" aria-modal="true" aria-labelledby="hvT"><div class="msHead"><b id="hvT">Log a harvest</b><button class="btn" data-hvx="1" aria-label="Close">✕</button></div><div id="hvBody"></div></div></div>
 <div id="setSheet" hidden><div class="msBack" data-ssx="1"></div><div class="msBox" role="dialog" aria-modal="true" aria-labelledby="ssT"><div class="msHead"><b id="ssT">Settings</b><button class="btn" data-ssx="1" aria-label="Close">✕</button></div><div id="ssBody"></div></div></div>
 <footer><div class="offl" id="offBox"></div>Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> (ODbL): the base for roads, tracks and trails, with Forest Service and BLM travel-map rules on top. Sources: CPW 2026 elk post-draw and secondary-draw reports, 2025 elk harvest report, 2025 post-hunt population and sex-ratio estimates, 2026 big game brochure (hunt code units); CPW GMU boundaries and managed properties; BLM Colorado surface management agency; USFS recreation sites and wilderness; OSRM road routing (OpenStreetMap); Airbnb listings searched Nov 27, 2026 for Oct 2027 dates. OTC units are inferred from where no limited bull tag exists for that season; confirm against the brochure's OTC map. 2027 season dates and prices are not yet set. Always confirm boundaries and access before hunting.</footer>
-<div class="appFoot" id="appFoot" data-noloc><button type="button" class="lbtn ftShare" id="ftShare"><i class="ic ic-share" aria-hidden="true"></i> Share this app</button><br><b>Big Game Atlas</b> v<span id="bVer">1.1.78</span> · Updated <span id="bDate">Dec 2, 2026</span><br>Built by Gabe Holum with Claude · <a href="#privacy">Privacy</a></div>
+<div class="appFoot" id="appFoot" data-noloc><button type="button" class="lbtn ftShare" id="ftShare"><i class="ic ic-share" aria-hidden="true"></i> Share this app</button><br><b>Big Game Atlas</b> v<span id="bVer">1.1.79</span> · Updated <span id="bDate">Dec 2, 2026</span><br>Built by Gabe Holum with Claude · <a href="#privacy">Privacy</a></div>
 <script src="firebase-config.js"></script>
 <script>
 const RB='https://pub-fdd5fd8ebfe14182b410c23c4051f681.r2.dev/'/*RB*/,RBX=/^(states|roads|terrain)\//;
@@ -6216,7 +6216,7 @@ function wChains(L,dp=5){const by=new Map();for(const q of L){if(!q.n)continue;(
    existing road cells and NHD cells, land ownership as BLM tiles recoloured through a custom protocol. */
 /* MLNX: the NAIP photo servers refuse the GPU map's requests from this site (no CORS), so use USGS imagery */
 /* crash hunting on phones: ?mlpr=1 draws the GPU map at 1x, ?mlov=0 turns off the overlay canvas, ?mlcache=N sets the tile cache (remembered on this device; ?mldbg=0 clears them) */
-const MLDBG=(()=>{try{const q=new URLSearchParams(location.search);if(q.get('mldbg')==='0')localStorage.removeItem('elkMLDbg');const o=JSON.parse(localStorage.getItem('elkMLDbg')||'{}');for(const k of ['mlpr','mlov','mlcache','mlproto'])if(q.has(k))o[k]=+q.get(k);localStorage.setItem('elkMLDbg',JSON.stringify(o));return o}catch(e){return {}}})();
+const MLDBG=(()=>{try{const q=new URLSearchParams(location.search);if(q.get('mldbg')==='0')localStorage.removeItem('elkMLDbg');const o=JSON.parse(localStorage.getItem('elkMLDbg')||'{}');for(const k of ['mlpr','mlov','mlcache','mlproto','mlrd','mlpv','mlun'])if(q.has(k))o[k]=+q.get(k);localStorage.setItem('elkMLDbg',JSON.stringify(o));return o}catch(e){return {}}})();
 let MLNF=0,MLNX=0;let ML=null,MLID=null,MLRK=null,MLRS=0,MLBY=new Map(),MLLN=[],MLV={},MLPV=['terr','veg','parc','ll','wolf','elk','band','walk'],MLP=null,MLRN=0,MLRF=[],MLWK='',MLRT=0,MLPK='',MLMODE='';
 const AVU=f=>f+(AV[f]?'?v='+AV[f]:''),mlZ=()=>Math.log2(K*V.s*360/512),mlS=z=>512*2**z/360/K;
 function mlLoad(){if(MLP)return MLP;MLP=new Promise((res,rej)=>{const l=document.createElement('link');l.rel='stylesheet';l.href=AVU('vendor/maplibre/maplibre-gl.css');document.head.appendChild(l);
@@ -6267,7 +6267,7 @@ function mlStyle(){const base=location.href.replace(/[?#].*$/,'').replace(/[^/]*
       ...Object.fromEntries(MLPV.map(k=>['pv_'+k,{type:'raster',tiles:['elkpv://'+k+'/{z}/{x}/{y}?v=0'],tileSize:256,minzoom:k=='parc'?10:5,maxzoom:k=='parc'?17:k=='walk'?15:13}])),fire:{type:'geojson',data:mlFC([])},mig:{type:'geojson',data:mlFC([])},
       water:{type:'geojson',data:mlFC([]),tolerance:.45},wlab:{type:'geojson',data:mlFC([]),buffer:512},rlab:E(),roads:{type:'geojson',data:mlFC([]),tolerance:.45},mask:E(),units:E(),hunt:E(),ulab:E(),poi:E()},layers:L}}
 async function mlOpen(){if(!MT1)return;const b=$('#mlBtn');b.textContent='Loading…';let gl;try{gl=await mlLoad()}catch(e){b.textContent='New map (beta)';const pk=$('#pick');pk.textContent='The new map couldn’t load (offline?).';pk.style.display='block';return}
-  if(!window.__mlProto){window.__mlProto=1;gl.addProtocol('elkpv',async(p)=>{const m=p.url.match(/elkpv:\/\/(\w+)\/(\d+)\/(\d+)\/(\d+)/);try{const cv=await mlPaint(m[1],+m[2],+m[3],+m[4]);return {data:cv?await mlBuf(cv):await ML_BLANK()}}catch(e){console.warn(e);return {data:await ML_BLANK()}}});
+  if(!window.__mlProto){window.__mlProto=1;gl.addProtocol('elkpv',async(p)=>{if(MLDBG.mlpv===0)return {data:await ML_BLANK()};const m=p.url.match(/elkpv:\/\/(\w+)\/(\d+)\/(\d+)\/(\d+)/);try{const cv=await mlPaint(m[1],+m[2],+m[3],+m[4]);return {data:cv?await mlBuf(cv):await ML_BLANK()}}catch(e){console.warn(e);return {data:await ML_BLANK()}}});
     /* aerial photos (USGS, or NAIP by year) and LiDAR (fast R2 tiles when the unit has them, else USGS 3DEP): same choice of URL as the classic map */
     gl.addProtocol('elkimg',async(p)=>{const m=p.url.match(/elkimg:\/\/(\w+)\/(\d+)\/(\d+)\/(\d+)(?:\?y=(\d+))?/),k=m[1],z=+m[2],x=+m[3],y=+m[4],yr=+(m[5]||0);
       const kind=k=='img'?(yr?nyKind(yr):'img'):k,fu=flUrl(kind,z,x,y),nx=k=='img'&&MLNX,urls=[fu,nx?null:TURL[kind]?(SUPK(kind)?TURL[kind](z,x,y).replace(/bbox=[^&]*/,'bbox='+tBB(z,x,y)).replace(/size=\d+,\d+/,'size=512,512'):TURL[kind](z,x,y)):TSRC[kind]+z+'/'+y+'/'+x,k=='img'?TSRC.img+Math.min(z,16)+'/'+y+'/'+x:null].filter(Boolean);
@@ -6278,7 +6278,7 @@ async function mlOpen(){if(!MT1)return;const b=$('#mlBtn');b.textContent='Loadin
         const cv=document.createElement('canvas');cv.width=cv.height=n;cv.getContext('2d').drawImage(bm,bd,bd,n,n,0,0,n,n);bm.close&&bm.close();
         return {data:await mlBuf(cv,kind=='lhs'||kind=='lgs'?'image/jpeg':'image/png',.88)}}}if(u===fu)FLMISS.add(u)}catch(e){if(e&&e.name=='AbortError')throw e;if(u===fu)FLMISS.add(u);else if(k=='img'&&!/basemap\.nationalmap/.test(u)&&++MLNF>=3)MLNX=1}}
       return {data:await ML_BLANK()}});
-    gl.addProtocol('elksma',async(p)=>{const m=p.url.match(/(\d+)\/(\d+)\/(\d+)(\?ov=1)?$/),z=+m[1],x=+m[2],y=+m[3];
+    gl.addProtocol('elksma',async(p)=>{if(MLDBG.mlpv===0)return {data:await ML_BLANK()};const m=p.url.match(/(\d+)\/(\d+)\/(\d+)(\?ov=1)?$/),z=+m[1],x=+m[2],y=+m[3];
     try{await loadExtras();const im=await loadImgP(z>=15?TURL.smx(z,x,y):TSRC.sma+z+'/'+y+'/'+x);SMOV=!!m[4];let cv;try{cv=smaRecolor(im,z,x,y)}finally{SMOV=false}if(!cv)return {data:await ML_BLANK()};return {data:await mlBuf(cv)}}catch(e){return {data:await ML_BLANK()}}})}
   if(MEAS)$('#zmeas').click();if(DRAW){DRAW=null;drawBar()}
   BIG=null;SNAP=null;SNAPV=null;{const cv=$('#cv');cv.width=1;cv.height=1}
@@ -6314,7 +6314,7 @@ function mlFetch(){if(!ML)return;const b=ML.getBounds(),z=ML.getZoom(),bb=[b.get
   if(LYR.rd){const cb=rdClip(pb),dn=()=>{MLRK=null;mlRoadsSoon()};{const nb=rdNear(pb);if(bbOk(nb))ensureRoads(nb,false).then(dn)}if(bbOk(cb))ensureRoads(cb,true).then(dn)}
   if(LYR.water&&mlS(z)>=900){const L=mlS(z)>=4500?1:0;for(const [i,j] of wCells(L,pb))wGet(L,i,j,true,true);for(const [i,j] of wCells(L,bb))wGet(L,i,j,true);mlWater()}}
 function mlRoadsSoon(){if(!MLRT)MLRT=setTimeout(()=>{MLRT=0;mlRoads()},120)}
-function mlRoads(){if(!ML||!RD||!ML.getSource('roads'))return;const z=ML.getZoom(),sv=mlS(z),b=ML.getBounds(),bb=[b.getWest(),b.getSouth(),b.getEast(),b.getNorth()],pw=(bb[2]-bb[0])*.5,ph=(bb[3]-bb[1])*.5;
+function mlRoads(){if(!ML||!RD||!ML.getSource('roads')||MLDBG.mlrd===0)return;const z=ML.getZoom(),sv=mlS(z),b=ML.getBounds(),bb=[b.getWest(),b.getSouth(),b.getEast(),b.getNorth()],pw=(bb[2]-bb[0])*.5,ph=(bb[3]-bb[1])*.5;
   const lod=[];for(let c=0;c<RST.length;c++)lod[c]=sv>=RD_MINOR*.8?1:sv>=RD_MID*.8?(c>=7&&c<=9?1:0):(c==7?1:0);
   const vis=rdView(bb[0]-pw,bb[2]+pw,bb[1]-ph,bb[3]+ph,lod),key=vis.length+':'+RD.length+':'+lod.join('');
   if(MLRK&&MLRK.k==key&&bb[0]>=MLRK.bb[0]&&bb[2]<=MLRK.bb[2]&&bb[1]>=MLRK.bb[1]&&bb[3]<=MLRK.bb[3])return;MLRK={k:key,bb:[bb[0]-pw*.8,bb[1]-ph*.8,bb[2]+pw*.8,bb[3]+ph*.8]};
@@ -6340,14 +6340,14 @@ function mlAnch(p,text,shield,c){const out=[];
       let ang=Math.atan2(-(a1[2]-a0[2])/cl,(a1[1]-a0[1]))*180/Math.PI;if(ang>90)ang-=180;if(ang<-90)ang+=180;
       out.push({type:'Feature',properties:{n:text,s:shield?1:0,mz,a:shield?0:ang,k:N*10+(c==7?0:c==8?1:c==9?2:3)},geometry:{type:'Point',coordinates:[q[1],q[2]]}})}}
   return out}
-function mlWater(){if(!ML||!ML.getSource('water'))return;const z=ML.getZoom(),L=mlS(z)>=4500?1:0,b=ML.getBounds(),bb=[b.getWest(),b.getSouth(),b.getEast(),b.getNorth()],pw=(bb[2]-bb[0])*.3,ph=(bb[3]-bb[1])*.3;
+function mlWater(){if(MLDBG.mlrd===0)return;if(!ML||!ML.getSource('water'))return;const z=ML.getZoom(),L=mlS(z)>=4500?1:0,b=ML.getBounds(),bb=[b.getWest(),b.getSouth(),b.getEast(),b.getNorth()],pw=(bb[2]-bb[0])*.3,ph=(bb[3]-bb[1])*.3;
   const cells=new Set(),r=WLV[0].cs/WLV[1].cs;for(const [i,j] of wCells(L,[bb[0]-pw,bb[1]-ph,bb[2]+pw,bb[3]+ph])){const e=wGet(L,i,j,false);if(e){cells.add(e);continue}if(L==1){const p=wGet(0,Math.floor((i+.5)/r),Math.floor((j+.5)/r),false);if(p)cells.add(p)}}
   const key=[...cells].map(e=>e.t).join(',');if(key==MLWK)return;MLWK=key;const F=[],LB=[];
   for(const e of cells){for(const q of e.d.P){F.push({type:'Feature',properties:{},geometry:{type:'Polygon',coordinates:q.r}});if(q.n)LB.push({type:'Feature',properties:{n:q.n},geometry:{type:'Point',coordinates:[(q.bb[0]+q.bb[2])/2,(q.bb[1]+q.bb[3])/2]}})}
     for(const q of e.d.L)if(!q.a)F.push({type:'Feature',properties:{n:q.n?1:0,d:q.d?1:0},geometry:{type:'LineString',coordinates:q.p}});
     for(const q of e.d.N)for(const a of mlWAnch(q))LB.push(a)}
   ML.getSource('water').setData(mlFC(F));ML.getSource('wlab').setData(mlFC(LB))}
-function mlStatic(){const HU=huntUnitsFor(V.id);ML.getSource('units').setData(mlFC(GLIST.map(n=>({type:'Feature',properties:{},geometry:{type:'MultiLineString',coordinates:n.rings}}))));
+function mlStatic(){if(MLDBG.mlun===0)return;const HU=huntUnitsFor(V.id);ML.getSource('units').setData(mlFC(GLIST.map(n=>({type:'Feature',properties:{},geometry:{type:'MultiLineString',coordinates:n.rings}}))));
   ML.getSource('hunt').setData(mlFC(HU.map(u=>({type:'Feature',properties:{},geometry:{type:'MultiLineString',coordinates:G[u].rings}}))));
   ML.getSource('mask').setData(mlFC([{type:'Feature',properties:{},geometry:{type:'Polygon',coordinates:[[[-179,-84],[179,-84],[179,84],[-179,84],[-179,-84]],...HU.flatMap(u=>G[u].rings.map(r=>r.slice().reverse()))]}}]));
   ML.getSource('ulab').setData(mlFC(LYR.lab?GLIST.filter(n=>n.id!=V.id).map(n=>({type:'Feature',properties:{n:String(n.id)},geometry:{type:'Point',coordinates:n.c}})):[]))}
