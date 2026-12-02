@@ -936,7 +936,7 @@ body.tabV:not(.mapFS)::before{content:"";position:fixed;left:0;right:0;top:0;hei
 <div id="hvSheet" hidden><div class="msBack" data-hvx="1"></div><div class="msBox" role="dialog" aria-modal="true" aria-labelledby="hvT"><div class="msHead"><b id="hvT">Log a harvest</b><button class="btn" data-hvx="1" aria-label="Close">✕</button></div><div id="hvBody"></div></div></div>
 <div id="setSheet" hidden><div class="msBack" data-ssx="1"></div><div class="msBox" role="dialog" aria-modal="true" aria-labelledby="ssT"><div class="msHead"><b id="ssT">Settings</b><button class="btn" data-ssx="1" aria-label="Close">✕</button></div><div id="ssBody"></div></div></div>
 <footer><div class="offl" id="offBox"></div>Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> (ODbL): the base for roads, tracks and trails, with Forest Service and BLM travel-map rules on top. Sources: CPW 2026 elk post-draw and secondary-draw reports, 2025 elk harvest report, 2025 post-hunt population and sex-ratio estimates, 2026 big game brochure (hunt code units); CPW GMU boundaries and managed properties; BLM Colorado surface management agency; USFS recreation sites and wilderness; OSRM road routing (OpenStreetMap); Airbnb listings searched Nov 27, 2026 for Oct 2027 dates. OTC units are inferred from where no limited bull tag exists for that season; confirm against the brochure's OTC map. 2027 season dates and prices are not yet set. Always confirm boundaries and access before hunting.</footer>
-<div class="appFoot" id="appFoot" data-noloc><button type="button" class="lbtn ftShare" id="ftShare"><i class="ic ic-share" aria-hidden="true"></i> Share this app</button><br><b>Big Game Atlas</b> v<span id="bVer">1.1.79</span> · Updated <span id="bDate">Dec 2, 2026</span><br>Built by Gabe Holum with Claude · <a href="#privacy">Privacy</a></div>
+<div class="appFoot" id="appFoot" data-noloc><button type="button" class="lbtn ftShare" id="ftShare"><i class="ic ic-share" aria-hidden="true"></i> Share this app</button><br><b>Big Game Atlas</b> v<span id="bVer">1.1.80</span> · Updated <span id="bDate">Dec 2, 2026</span><br>Built by Gabe Holum with Claude · <a href="#privacy">Privacy</a></div>
 <script src="firebase-config.js"></script>
 <script>
 const RB='https://pub-fdd5fd8ebfe14182b410c23c4051f681.r2.dev/'/*RB*/,RBX=/^(states|roads|terrain)\//;
@@ -6316,13 +6316,13 @@ function mlFetch(){if(!ML)return;const b=ML.getBounds(),z=ML.getZoom(),bb=[b.get
 function mlRoadsSoon(){if(!MLRT)MLRT=setTimeout(()=>{MLRT=0;mlRoads()},120)}
 function mlRoads(){if(!ML||!RD||!ML.getSource('roads')||MLDBG.mlrd===0)return;const z=ML.getZoom(),sv=mlS(z),b=ML.getBounds(),bb=[b.getWest(),b.getSouth(),b.getEast(),b.getNorth()],pw=(bb[2]-bb[0])*.5,ph=(bb[3]-bb[1])*.5;
   const lod=[];for(let c=0;c<RST.length;c++)lod[c]=sv>=RD_MINOR*.8?1:sv>=RD_MID*.8?(c>=7&&c<=9?1:0):(c==7?1:0);
-  const vis=rdView(bb[0]-pw,bb[2]+pw,bb[1]-ph,bb[3]+ph,lod),key=vis.length+':'+RD.length+':'+lod.join('');
+  const vis=rdView(bb[0]-pw,bb[2]+pw,bb[1]-ph,bb[3]+ph,lod),zi=Math.floor(z),key=vis.length+':'+RD.length+':'+lod.join('')+':'+zi;
   if(MLRK&&MLRK.k==key&&bb[0]>=MLRK.bb[0]&&bb[2]<=MLRK.bb[2]&&bb[1]>=MLRK.bb[1]&&bb[3]<=MLRK.bb[3])return;MLRK={k:key,bb:[bb[0]-pw*.8,bb[1]-ph*.8,bb[2]+pw*.8,bb[3]+ph*.8]};
   const F=vis.map(mlFeat);ML.getSource('roads').setData(mlFC(F));
   for(let i=MLRS;i<RD.length;i++){const ln=RD[i],f=mlFeat(ln).properties;if(!f.n&&!f.r)continue;const lab=f.r||f.n,sh=!!f.r;if(!sh&&!(ln.c<=4||ln.c==7||ln.c==8||ln.c==9))continue;
     const key=(sh?'S':'N')+lab;let e=MLBY.get(key);if(!e)MLBY.set(key,e={lab,sh,c:ln.c,L:[],bb:[1e9,1e9,-1e9,-1e9]});e.L.push(ln);e.A=null;const q=ln.bb;e.bb=[Math.min(e.bb[0],q[0]),Math.min(e.bb[1],q[1]),Math.max(e.bb[2],q[2]),Math.max(e.bb[3],q[3])]}MLRS=RD.length;
   const LB=[];for(const e of MLBY.values()){if(e.bb[2]<bb[0]-pw||e.bb[0]>bb[2]+pw||e.bb[3]<bb[1]-ph||e.bb[1]>bb[3]+ph)continue;if(!e.A){e.A=[];for(const ch of wChains(e.L.map(ln=>({n:e.lab,p:ln.p})),4))for(const a of mlAnch(ch.p,e.lab,e.sh,e.c))e.A.push(a)}
-    for(const a of e.A){const q=a.geometry.coordinates;if(q[0]>=bb[0]-pw&&q[0]<=bb[2]+pw&&q[1]>=bb[1]-ph&&q[1]<=bb[3]+ph)LB.push(a)}}
+    for(const a of e.A){if(a.properties.mz>zi+1)continue;const q=a.geometry.coordinates;if(q[0]>=bb[0]-pw&&q[0]<=bb[2]+pw&&q[1]>=bb[1]-ph&&q[1]<=bb[3]+ph)LB.push(a)}}
   ML.getSource('rlab').setData(mlFC(LB))}
 function mlFeat(ln){if(ln._mf)return ln._mf;let nm=(ln.i||'').split('|')[0].trim(),ref='';
     if(/^(Local road|Road|Highway|County road|Service road|Track|Trail|Footpath|4WD road)$/i.test(nm))nm='';
@@ -6340,17 +6340,20 @@ function mlAnch(p,text,shield,c){const out=[];
       let ang=Math.atan2(-(a1[2]-a0[2])/cl,(a1[1]-a0[1]))*180/Math.PI;if(ang>90)ang-=180;if(ang<-90)ang+=180;
       out.push({type:'Feature',properties:{n:text,s:shield?1:0,mz,a:shield?0:ang,k:N*10+(c==7?0:c==8?1:c==9?2:3)},geometry:{type:'Point',coordinates:[q[1],q[2]]}})}}
   return out}
-function mlWater(){if(MLDBG.mlrd===0)return;if(!ML||!ML.getSource('water'))return;const z=ML.getZoom(),L=mlS(z)>=4500?1:0,b=ML.getBounds(),bb=[b.getWest(),b.getSouth(),b.getEast(),b.getNorth()],pw=(bb[2]-bb[0])*.3,ph=(bb[3]-bb[1])*.3;
+/* water and its labels go to the GPU map's worker as GeoJSON; each send is copied and indexed there, so send only what this view and zoom need, at most
+   every 200 ms (sending every stream name copy for every zoom, 10-20 MB at a time, is what crashed iPhones) */
+let MLWT=0;function mlWater(){if(!MLWT)MLWT=setTimeout(()=>{MLWT=0;try{mlWater0()}catch(e){console.warn(e)}},200)}
+function mlWater0(){if(MLDBG.mlrd===0)return;if(!ML||!ML.getSource('water'))return;const z=ML.getZoom(),zi=Math.floor(z),L=mlS(z)>=4500?1:0,b=ML.getBounds(),bb=[b.getWest(),b.getSouth(),b.getEast(),b.getNorth()],pw=(bb[2]-bb[0])*.3,ph=(bb[3]-bb[1])*.3;
   const cells=new Set(),r=WLV[0].cs/WLV[1].cs;for(const [i,j] of wCells(L,[bb[0]-pw,bb[1]-ph,bb[2]+pw,bb[3]+ph])){const e=wGet(L,i,j,false);if(e){cells.add(e);continue}if(L==1){const p=wGet(0,Math.floor((i+.5)/r),Math.floor((j+.5)/r),false);if(p)cells.add(p)}}
-  const key=[...cells].map(e=>e.t).join(',');if(key==MLWK)return;MLWK=key;const F=[],LB=[];
+  const key=[...cells].map(e=>e.t).join(',')+':'+zi;if(key==MLWK)return;MLWK=key;const F=[],LB=[],inV=c=>c[0]>=bb[0]-pw&&c[0]<=bb[2]+pw&&c[1]>=bb[1]-ph&&c[1]<=bb[3]+ph;
   for(const e of cells){for(const q of e.d.P){F.push({type:'Feature',properties:{},geometry:{type:'Polygon',coordinates:q.r}});if(q.n)LB.push({type:'Feature',properties:{n:q.n},geometry:{type:'Point',coordinates:[(q.bb[0]+q.bb[2])/2,(q.bb[1]+q.bb[3])/2]}})}
     for(const q of e.d.L)if(!q.a)F.push({type:'Feature',properties:{n:q.n?1:0,d:q.d?1:0},geometry:{type:'LineString',coordinates:q.p}});
-    for(const q of e.d.N)for(const a of mlWAnch(q))LB.push(a)}
+    for(const q of e.d.N)for(const a of mlWAnch(q)){const k=+a.properties.zi;if(k<zi-1||k>zi+1)continue;const g=a.geometry.coordinates;if(inV(g[0])||inV(g[g.length-1]))LB.push(a)}}
   ML.getSource('water').setData(mlFC(F));ML.getSource('wlab').setData(mlFC(LB))}
-function mlStatic(){if(MLDBG.mlun===0)return;const HU=huntUnitsFor(V.id);ML.getSource('units').setData(mlFC(GLIST.map(n=>({type:'Feature',properties:{},geometry:{type:'MultiLineString',coordinates:n.rings}}))));
+function mlStatic(){if(MLDBG.mlun===0)return;const HU=huntUnitsFor(V.id),ub=(G[V.id]||{}).bb||[V.cx,V.cy,V.cx,V.cy],near=n=>n.bb[2]>=ub[0]-1.5&&n.bb[0]<=ub[2]+1.5&&n.bb[3]>=ub[1]-1.2&&n.bb[1]<=ub[3]+1.2;ML.getSource('units').setData(mlFC(GLIST.filter(near).map(n=>({type:'Feature',properties:{},geometry:{type:'MultiLineString',coordinates:n.rings}}))));
   ML.getSource('hunt').setData(mlFC(HU.map(u=>({type:'Feature',properties:{},geometry:{type:'MultiLineString',coordinates:G[u].rings}}))));
   ML.getSource('mask').setData(mlFC([{type:'Feature',properties:{},geometry:{type:'Polygon',coordinates:[[[-179,-84],[179,-84],[179,84],[-179,84],[-179,-84]],...HU.flatMap(u=>G[u].rings.map(r=>r.slice().reverse()))]}}]));
-  ML.getSource('ulab').setData(mlFC(LYR.lab?GLIST.filter(n=>n.id!=V.id).map(n=>({type:'Feature',properties:{n:String(n.id)},geometry:{type:'Point',coordinates:n.c}})):[]))}
+  ML.getSource('ulab').setData(mlFC(LYR.lab?GLIST.filter(n=>n.id!=V.id&&near(n)).map(n=>({type:'Feature',properties:{n:String(n.id)},geometry:{type:'Point',coordinates:n.c}})):[]))}
 function mlSync(){if(!ML)return;if(!$('#unit').classList.contains('on')){mlClose();return}if(!ML._elkReady)return;
   if(MLID!=V.id){MLID=V.id;mlStatic();ML.jumpTo({center:[V.cx,V.cy],zoom:mlZ()})}
   if(MLMODE!=mode+LYR.ownl){MLMODE=mode+LYR.ownl;const v=(id,on)=>ML.setLayoutProperty(id,'visibility',on?'visible':'none');
@@ -6371,7 +6374,7 @@ function mlSync(){if(!ML)return;if(!$('#unit').classList.contains('on')){mlClose
     const lk=(ls==1?'lgs':'lhs')+(ls>=2?(ls==2?'lslp':'lasp'):'')+'/'+(LYR.iyr|0);if(MLV.lk!==lk){const first=MLV.lk===undefined;MLV.lk=lk;if(!first){ML.getSource('lid').setTiles([mlLidT(ls==1?'lgs':'lhs')]);if(ls>=2)ML.getSource('lidov').setTiles([mlLidT(ls==2?'lslp':'lasp')]);if(MLDBG.mlproto)ML.getSource('img').setTiles(['elkimg://img/{z}/{x}/{y}?y='+(LYR.iyr|0)])}}}  v('parc',parcOn());v('ll',mode!='land'&&LYR.ll);v('wolf',LYR.wolf);v('elk',LYR.elk>=0);v('band',LYR.band);v('walk',LYR.walk);v('mig',LYR.mig);for(const id of ['fire-f','fire-l'])v(id,LYR.fire);
   const sig={elk:LYR.elk,band:LYR.bmin+'-'+LYR.bmax,walk:LYR.wmi+'/'+(RD?RD.length:0)+'/'+PTS.length,parc:mode,ll:OWN?1:0,terr:EL?1:0,veg:VEG?1:0,wolf:WOLF?1:0};
   for(const k of MLPV){if(sig[k]===undefined||MLV[k]===sig[k])continue;const first=MLV[k]===undefined;MLV[k]=sig[k];if(!first||k=='walk'){const src=ML.getSource('pv_'+k);if(src&&src.setTiles){if(k=='walk'){clearTimeout(MLV._wt);MLV._wt=setTimeout(()=>src.setTiles(['elkpv://walk/{z}/{x}/{y}?v='+encodeURIComponent(MLV.walk)]),600)}else src.setTiles(['elkpv://'+k+'/{z}/{x}/{y}?v='+encodeURIComponent(sig[k])])}}}
-  if(LYR.fire&&EX&&!MLV.fire){MLV.fire=1;ML.getSource('fire').setData(mlFC(EX.fires.filter(f=>f.y>=LYR.fyr).map(f=>{const age=2026-f.y;return {type:'Feature',properties:{col:age<=5?'#d9480f':age<=10?'#e8890c':'#9c5a2c'},geometry:{type:'Polygon',coordinates:f.rings}}})))}
+  if(LYR.fire&&EX&&!MLV.fire){MLV.fire=1;const ub=(G[V.id]||{}).bb||[V.cx,V.cy,V.cx,V.cy];ML.getSource('fire').setData(mlFC(EX.fires.filter(f=>f.y>=LYR.fyr&&f.bb[2]>=ub[0]-1.5&&f.bb[0]<=ub[2]+1.5&&f.bb[3]>=ub[1]-1.2&&f.bb[1]<=ub[3]+1.2).map(f=>{const age=2026-f.y;return {type:'Feature',properties:{col:age<=5?'#d9480f':age<=10?'#e8890c':'#9c5a2c'},geometry:{type:'Polygon',coordinates:f.rings}}})))}
   if(MLV.fyr!==LYR.fyr){MLV.fyr=LYR.fyr;MLV.fire=0}
   if(LYR.mig&&EX&&!MLV.mig){MLV.mig=1;ML.getSource('mig').setData(mlFC(EX.mig.map(l=>({type:'Feature',properties:{},geometry:{type:'LineString',coordinates:l.p}}))))}
   ML.triggerRepaint();
