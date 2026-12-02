@@ -936,7 +936,7 @@ body.tabV:not(.mapFS)::before{content:"";position:fixed;left:0;right:0;top:0;hei
 <div id="hvSheet" hidden><div class="msBack" data-hvx="1"></div><div class="msBox" role="dialog" aria-modal="true" aria-labelledby="hvT"><div class="msHead"><b id="hvT">Log a harvest</b><button class="btn" data-hvx="1" aria-label="Close">✕</button></div><div id="hvBody"></div></div></div>
 <div id="setSheet" hidden><div class="msBack" data-ssx="1"></div><div class="msBox" role="dialog" aria-modal="true" aria-labelledby="ssT"><div class="msHead"><b id="ssT">Settings</b><button class="btn" data-ssx="1" aria-label="Close">✕</button></div><div id="ssBody"></div></div></div>
 <footer><div class="offl" id="offBox"></div>Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> (ODbL): the base for roads, tracks and trails, with Forest Service and BLM travel-map rules on top. Sources: CPW 2026 elk post-draw and secondary-draw reports, 2025 elk harvest report, 2025 post-hunt population and sex-ratio estimates, 2026 big game brochure (hunt code units); CPW GMU boundaries and managed properties; BLM Colorado surface management agency; USFS recreation sites and wilderness; OSRM road routing (OpenStreetMap); Airbnb listings searched Nov 27, 2026 for Oct 2027 dates. OTC units are inferred from where no limited bull tag exists for that season; confirm against the brochure's OTC map. 2027 season dates and prices are not yet set. Always confirm boundaries and access before hunting.</footer>
-<div class="appFoot" id="appFoot" data-noloc><button type="button" class="lbtn ftShare" id="ftShare"><i class="ic ic-share" aria-hidden="true"></i> Share this app</button><br><b>Big Game Atlas</b> v<span id="bVer">1.1.83</span> · Updated <span id="bDate">Dec 2, 2026</span><br>Built by Gabe Holum with Claude · <a href="#privacy">Privacy</a></div>
+<div class="appFoot" id="appFoot" data-noloc><button type="button" class="lbtn ftShare" id="ftShare"><i class="ic ic-share" aria-hidden="true"></i> Share this app</button><br><b>Big Game Atlas</b> v<span id="bVer">1.1.84</span> · Updated <span id="bDate">Dec 2, 2026</span><br>Built by Gabe Holum with Claude · <a href="#privacy">Privacy</a></div>
 <script src="firebase-config.js"></script>
 <script>
 const RB='https://pub-fdd5fd8ebfe14182b410c23c4051f681.r2.dev/'/*RB*/,RBX=/^(states|roads|terrain)\//;
@@ -6313,10 +6313,18 @@ async function mlOpen(){if(!MT1)return;const b=$('#mlBtn');b.textContent='Loadin
   ML.on('moveend',()=>{mlBack();mlFetch();mlRoads()});ML.on('move',mlBack);
   new ResizeObserver(()=>ML&&ML.resize()).observe(d);
   ML.on('click',e=>{const pk=$('#pick'),lo=e.lngLat.lng,la=e.lngLat.lat,x=e.point.x,y=e.point.y;
-    if(HVPICK&&hvPicked(lo,la))return;
+    /* the tool picks the classic map handles first (block hunt, harvest, route start, glassing view, scent cone), then a tap on the orange centre of
+       the glassing view or scent cone brings its box back */
+    if(BLKPICK){blkTap(lo,la);return}
+    if(HVPICK){hvPicked(lo,la);return}
+    if(ROUTEPICK){const rp=ROUTEPICK;ROUTEPICK=null;routeRun([lo,la],rp.dest,rp.label,'your tapped start');return}
+    if(TPICK){const k=TPICK;TPICK=null;if(k=='vs')viewshed(lo,la);else scentAt(lo,la);return}
+    if(!MEAS&&!PIN&&!DRAW){const hitC=(qlo,qla)=>{const q=ML.project([qlo,qla]);return Math.hypot(x-q.x,y-q.y)<=22};
+      if(VSH&&vsShow&&hitC(VSH.lo,VSH.la)){vsShow();return}if(WNS&&WNS.pts&&hitC(WNS.lo,WNS.la)){scentTxt();return}}
+    if(PIN&&campArch()){archToast();return}
     if(PIN){const w={id:Date.now(),n:'Pin '+(WP.length+1),lo,la,u:V.id};if(!needEdit())return;WP.push(w);saveWP();mlSync();legendFor();showWp(w.id,true);return}
     if(MEAS){MPTS.push([lo,la]);updMeas();ML.triggerRepaint();return}
-    if(DRAW){DRAW.p.push([lo,la]);drawBar();ML.triggerRepaint();return}
+    if(DRAW){let q=[lo,la];if(DRAW.g=='trail'){const sn=trailSnap(lo,la);if(sn){q=[sn[0],sn[1]];q.sn=1}}DRAW.p.push(q);drawBar();ML.triggerRepaint();return}
     let b=null,bd=196;for(const h of hits){const d2=(h.x-x)**2+(h.y-y)**2;if(d2<bd){bd=d2;b=h}}
     if(b&&b.wp){showWp(b.wp);SPOT=null;ML.triggerRepaint();return}if(b){pk.textContent=b.txt;pk.style.display='block';SPOT=null;ML.triggerRepaint();return}
     const f=ML.queryRenderedFeatures([[x-14,y-14],[x+14,y+14]],{layers:['poi']});if(f.length&&f[0].properties.t){pk.textContent=f[0].properties.t;pk.style.display='block';SPOT=null;ML.triggerRepaint();return}
