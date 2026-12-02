@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>GPU map test · Big Game Atlas</title>
+<link rel="stylesheet" href="vendor/maplibre/maplibre-gl.css">
+<style>
+  html,body{margin:0;height:100%;font:14px/1.35 -apple-system,system-ui,sans-serif;background:#efe8da}
+  #map{position:fixed;inset:0}
+  #bar{position:fixed;left:8px;right:8px;top:calc(env(safe-area-inset-top) + 8px);z-index:2;display:flex;flex-wrap:wrap;gap:6px}
+  #bar button{border:1px solid #0003;border-radius:16px;padding:7px 12px;background:#fffd;font:inherit}
+  #bar button[aria-pressed=true]{background:#c2510f;color:#fff}
+  #st{position:fixed;left:8px;right:8px;bottom:calc(env(safe-area-inset-bottom) + 8px);z-index:2;background:#fffe;border-radius:10px;padding:8px 10px;font-size:12.5px}
+</style>
+</head>
+<body>
+<!-- Stand-alone GPU map test: only MapLibre and public tile servers, none of the app's code or data, to tell whether
+     the crashes on iPhone come from the GPU map itself or from it sharing memory with the classic map.
+     Query options: ?pr=1 (draw at 1x), ?cache=N (tile cache), ?lng=..&lat=..&z=.. (start view) -->
+<div id="map"></div>
+<div id="bar"></div>
+<div id="st">Loading…</div>
+<script src="vendor/maplibre/maplibre-gl.js"></script>
+<script>
+const q=new URLSearchParams(location.search);
+const E3='https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer/exportImage?bbox={bbox-epsg-3857}&bboxSR=3857&imageSR=3857&size=512,512&format=jpg&f=image&renderingRule=';
+const rr=f=>encodeURIComponent(JSON.stringify({rasterFunction:f}));
+const SRC={
+  img:{n:'Satellite',t:'https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer/tile/{z}/{y}/{x}',mz:16,ts:256},
+  topo:{n:'Topo',t:'https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer/tile/{z}/{y}/{x}',mz:16,ts:256},
+  lidar:{n:'LiDAR',t:E3+rr('Hillshade Multidirectional'),mz:16,ts:256},
+  land:{n:'Land (BLM)',t:'https://gis.blm.gov/arcgis/rest/services/lands/BLM_Natl_SMA_Cached_without_PriUnk/MapServer/tile/{z}/{y}/{x}',mz:14,ts:256}};
+const sources={relief:{type:'raster',tiles:['https://basemap.nationalmap.gov/arcgis/rest/services/USGSShadedReliefOnly/MapServer/tile/{z}/{y}/{x}'],tileSize:256,maxzoom:16}};
+const layers=[{id:'bg',type:'background',paint:{'background-color':'#efe8da'}},{id:'relief',type:'raster',source:'relief',paint:{'raster-opacity':.5}}];
+for(const [k,s] of Object.entries(SRC)){sources[k]={type:'raster',tiles:[s.t],tileSize:s.ts,maxzoom:s.mz};layers.push({id:k,type:'raster',source:k,layout:{visibility:k=='img'?'visible':'none'},paint:k=='land'?{'raster-opacity':.6}:{}})}
+let cur='img',errs=0,loads=0,t0=Date.now();
+const map=new maplibregl.Map({container:'map',style:{version:8,sources,layers},
+  center:[+(q.get('lng')||-112.08),+(q.get('lat')||44.93)],zoom:+(q.get('z')||12),
+  pixelRatio:+(q.get('pr')||Math.min(devicePixelRatio||1,2)),maxTileCacheSize:+(q.get('cache')||40),
+  dragRotate:false,touchPitch:false,maxPitch:0,attributionControl:{compact:true,customAttribution:'USGS · BLM'}});
+map.touchZoomRotate.disableRotation();
+map.on('error',e=>{errs++});map.on('data',e=>{if(e.dataType=='source'&&e.tile)loads++});
+const bar=document.getElementById('bar');
+for(const [k,s] of Object.entries(SRC)){const b=document.createElement('button');b.textContent=s.n;b.setAttribute('aria-pressed',k==cur);
+  b.onclick=()=>{for(const kk of Object.keys(SRC))map.setLayoutProperty(kk,'visibility',kk==k?'visible':'none');cur=k;bar.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b))};bar.appendChild(b)}
+const st=document.getElementById('st');
+setInterval(()=>{const m=performance.memory;st.textContent=`GPU map test (no app code) · ${SRC[cur].n} · zoom ${map.getZoom().toFixed(1)} · tiles loaded ${loads} · errors ${errs} · ${Math.round((Date.now()-t0)/1000)} s · ${map.getPixelRatio()}x`+(m?` · JS heap ${Math.round(m.usedJSHeapSize/1e6)} MB`:'')},1000);
+</script>
+</body>
+</html>
