@@ -936,7 +936,7 @@ body.tabV:not(.mapFS)::before{content:"";position:fixed;left:0;right:0;top:0;hei
 <div id="hvSheet" hidden><div class="msBack" data-hvx="1"></div><div class="msBox" role="dialog" aria-modal="true" aria-labelledby="hvT"><div class="msHead"><b id="hvT">Log a harvest</b><button class="btn" data-hvx="1" aria-label="Close">✕</button></div><div id="hvBody"></div></div></div>
 <div id="setSheet" hidden><div class="msBack" data-ssx="1"></div><div class="msBox" role="dialog" aria-modal="true" aria-labelledby="ssT"><div class="msHead"><b id="ssT">Settings</b><button class="btn" data-ssx="1" aria-label="Close">✕</button></div><div id="ssBody"></div></div></div>
 <footer><div class="offl" id="offBox"></div>Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> (ODbL): the base for roads, tracks and trails, with Forest Service and BLM travel-map rules on top. Sources: CPW 2026 elk post-draw and secondary-draw reports, 2025 elk harvest report, 2025 post-hunt population and sex-ratio estimates, 2026 big game brochure (hunt code units); CPW GMU boundaries and managed properties; BLM Colorado surface management agency; USFS recreation sites and wilderness; OSRM road routing (OpenStreetMap); Airbnb listings searched Nov 27, 2026 for Oct 2027 dates. OTC units are inferred from where no limited bull tag exists for that season; confirm against the brochure's OTC map. 2027 season dates and prices are not yet set. Always confirm boundaries and access before hunting.</footer>
-<div class="appFoot" id="appFoot" data-noloc><button type="button" class="lbtn ftShare" id="ftShare"><i class="ic ic-share" aria-hidden="true"></i> Share this app</button><br><b>Big Game Atlas</b> v<span id="bVer">1.1.71</span> · Updated <span id="bDate">Dec 1, 2026</span><br>Built by Gabe Holum with Claude · <a href="#privacy">Privacy</a></div>
+<div class="appFoot" id="appFoot" data-noloc><button type="button" class="lbtn ftShare" id="ftShare"><i class="ic ic-share" aria-hidden="true"></i> Share this app</button><br><b>Big Game Atlas</b> v<span id="bVer">1.1.72</span> · Updated <span id="bDate">Dec 1, 2026</span><br>Built by Gabe Holum with Claude · <a href="#privacy">Privacy</a></div>
 <script src="firebase-config.js"></script>
 <script>
 const RB='https://pub-fdd5fd8ebfe14182b410c23c4051f681.r2.dev/'/*RB*/,RBX=/^(states|roads|terrain)\//;
@@ -6220,6 +6220,8 @@ const AVU=f=>f+(AV[f]?'?v='+AV[f]:''),mlZ=()=>Math.log2(K*V.s*360/512),mlS=z=>51
 function mlLoad(){if(MLP)return MLP;MLP=new Promise((res,rej)=>{const l=document.createElement('link');l.rel='stylesheet';l.href=AVU('vendor/maplibre/maplibre-gl.css');document.head.appendChild(l);
   const sc=document.createElement('script');sc.src=AVU('vendor/maplibre/maplibre-gl.js');sc.onload=()=>res(window.maplibregl);sc.onerror=()=>{MLP=null;rej(new Error('MapLibre failed to load'))};document.head.appendChild(sc)});return MLP}
 const ML_BLANK=(()=>{let b=null;return async()=>{if(b)return b;const c=document.createElement('canvas');c.width=c.height=1;b=await (await new Promise(r=>c.toBlob(r))).arrayBuffer();return b}})();
+/* encode a tile canvas and free its pixels right away: iOS Safari caps the memory all canvases may hold and reloads the page past it */
+async function mlBuf(cv,type,q){try{const b=await new Promise(r=>cv.toBlob(r,type||'image/png',q));return await b.arrayBuffer()}finally{cv.width=cv.height=0}}
 function mlFC(f){return {type:'FeatureCollection',features:f}}
 function mlStyle(){const base=location.href.replace(/[?#].*$/,'').replace(/[^/]*$/,'');
   const wz=(w,add=0,m=null)=>{const f=k=>m?['+',['*',w*k,m],add]:w*k+add;return ['interpolate',['exponential',1.6],['zoom'],8,f(.45),12,f(.9),14,f(1.3),17,f(2.6)]};
@@ -6260,7 +6262,7 @@ function mlStyle(){const base=location.href.replace(/[?#].*$/,'').replace(/[^/]*
       ...Object.fromEntries(MLPV.map(k=>['pv_'+k,{type:'raster',tiles:['elkpv://'+k+'/{z}/{x}/{y}?v=0'],tileSize:256,minzoom:k=='parc'?10:5,maxzoom:k=='parc'?17:k=='walk'?15:13}])),fire:{type:'geojson',data:mlFC([])},mig:{type:'geojson',data:mlFC([])},
       water:{type:'geojson',data:mlFC([]),tolerance:.45},wlab:{type:'geojson',data:mlFC([]),buffer:512},rlab:E(),roads:{type:'geojson',data:mlFC([]),tolerance:.45},mask:E(),units:E(),hunt:E(),ulab:E(),poi:E()},layers:L}}
 async function mlOpen(){if(!MT1)return;const b=$('#mlBtn');b.textContent='Loading…';let gl;try{gl=await mlLoad()}catch(e){b.textContent='New map (beta)';const pk=$('#pick');pk.textContent='The new map couldn’t load (offline?).';pk.style.display='block';return}
-  if(!window.__mlProto){window.__mlProto=1;gl.addProtocol('elkpv',async(p)=>{const m=p.url.match(/elkpv:\/\/(\w+)\/(\d+)\/(\d+)\/(\d+)/);try{const cv=await mlPaint(m[1],+m[2],+m[3],+m[4]);return {data:cv?await (await new Promise(r=>cv.toBlob(r,'image/png'))).arrayBuffer():await ML_BLANK()}}catch(e){console.warn(e);return {data:await ML_BLANK()}}});
+  if(!window.__mlProto){window.__mlProto=1;gl.addProtocol('elkpv',async(p)=>{const m=p.url.match(/elkpv:\/\/(\w+)\/(\d+)\/(\d+)\/(\d+)/);try{const cv=await mlPaint(m[1],+m[2],+m[3],+m[4]);return {data:cv?await mlBuf(cv):await ML_BLANK()}}catch(e){console.warn(e);return {data:await ML_BLANK()}}});
     /* aerial photos (USGS, or NAIP by year) and LiDAR (fast R2 tiles when the unit has them, else USGS 3DEP): same choice of URL as the classic map */
     gl.addProtocol('elkimg',async(p)=>{const m=p.url.match(/elkimg:\/\/(\w+)\/(\d+)\/(\d+)\/(\d+)(?:\?y=(\d+))?/),k=m[1],z=+m[2],x=+m[3],y=+m[4],yr=+(m[5]||0);
       const kind=k=='img'?(yr?nyKind(yr):'img'):k,fu=flUrl(kind,z,x,y),nx=k=='img'&&MLNX,urls=[fu,nx?null:TURL[kind]?TURL[kind](z,x,y):TSRC[kind]+z+'/'+y+'/'+x,k=='img'?TSRC.img+Math.min(z,16)+'/'+y+'/'+x:null].filter(Boolean);
@@ -6268,14 +6270,14 @@ async function mlOpen(){if(!MT1)return;const b=$('#mlBtn');b.textContent='Loadin
         /* LiDAR tiles (USGS and the fast R2 ones) carry a border of 1/66 of their width so the classic map's seams never show; the GPU map wants the tile alone */
         if(!SUPK(kind))return {data:await r.arrayBuffer()};const bm=await createImageBitmap(await r.blob()),bd=Math.round(bm.width/66),n=bm.width-2*bd;
         const cv=document.createElement('canvas');cv.width=cv.height=n;cv.getContext('2d').drawImage(bm,bd,bd,n,n,0,0,n,n);bm.close&&bm.close();
-        return {data:await (await new Promise(rs=>cv.toBlob(rs,kind=='lhs'||kind=='lgs'?'image/jpeg':'image/png',.88))).arrayBuffer()}}}if(u===fu)FLMISS.add(u)}catch(e){if(e&&e.name=='AbortError')throw e;if(u===fu)FLMISS.add(u);else if(k=='img'&&!/basemap\.nationalmap/.test(u)&&++MLNF>=3)MLNX=1}}
+        return {data:await mlBuf(cv,kind=='lhs'||kind=='lgs'?'image/jpeg':'image/png',.88)}}}if(u===fu)FLMISS.add(u)}catch(e){if(e&&e.name=='AbortError')throw e;if(u===fu)FLMISS.add(u);else if(k=='img'&&!/basemap\.nationalmap/.test(u)&&++MLNF>=3)MLNX=1}}
       return {data:await ML_BLANK()}});
     gl.addProtocol('elksma',async(p)=>{const m=p.url.match(/(\d+)\/(\d+)\/(\d+)(\?ov=1)?$/),z=+m[1],x=+m[2],y=+m[3];
-    try{await loadExtras();const im=await loadImgP(z>=15?TURL.smx(z,x,y):TSRC.sma+z+'/'+y+'/'+x);SMOV=!!m[4];let cv;try{cv=smaRecolor(im,z,x,y)}finally{SMOV=false}if(!cv)return {data:await ML_BLANK()};return {data:await (await new Promise(r=>cv.toBlob(r,'image/png'))).arrayBuffer()}}catch(e){return {data:await ML_BLANK()}}})}
+    try{await loadExtras();const im=await loadImgP(z>=15?TURL.smx(z,x,y):TSRC.sma+z+'/'+y+'/'+x);SMOV=!!m[4];let cv;try{cv=smaRecolor(im,z,x,y)}finally{SMOV=false}if(!cv)return {data:await ML_BLANK()};return {data:await mlBuf(cv)}}catch(e){return {data:await ML_BLANK()}}})}
   if(MEAS)$('#zmeas').click();if(DRAW){DRAW=null;drawBar()}
   BIG=null;SNAP=null;SNAPV=null;{const cv=$('#cv');cv.width=1;cv.height=1}
   const wrap=$('#cv').parentElement;const d=document.createElement('div');d.id='ml';wrap.insertBefore(d,$('#cv').nextSibling);
-  ML=new gl.Map({container:d,style:mlStyle(),center:[V.cx,V.cy],zoom:mlZ(),attributionControl:{compact:true,customAttribution:'USGS · BLM · OSM contributors'},pixelRatio:Math.min(devicePixelRatio||1,2),maxTileCacheSize:90,maxPitch:0,dragRotate:false,touchPitch:false,fadeDuration:220});
+  ML=new gl.Map({container:d,style:mlStyle(),center:[V.cx,V.cy],zoom:mlZ(),attributionControl:{compact:true,customAttribution:'USGS · BLM · OSM contributors'},pixelRatio:Math.min(devicePixelRatio||1,2),maxTileCacheSize:/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.maxTouchPoints>1&&/Mac/.test(navigator.platform))?40:90,maxPitch:0,dragRotate:false,touchPitch:false,fadeDuration:220});
   ML.touchZoomRotate.disableRotation();ML.on('error',e=>console.warn('map',e&&e.error&&e.error.message));
   b.textContent='Classic map';b.setAttribute('aria-pressed',true);
   const ov=document.createElement('canvas');ov.id='mlo';ov.style.cssText='position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none';d.appendChild(ov);ML.on('render',mlTop);
@@ -6367,7 +6369,7 @@ function mlSync(){if(!ML)return;if(!$('#unit').classList.contains('on')){mlClose
   mlRoads();mlWater()}
 
 /* overlay canvas above the GPU map: waypoints, tracks, GPS, measure, drawings, wind, shot and route tools, drawn with the classic code */
-function mlTop(){if(!ML)return;const o=$('#mlo');if(!o)return;const d=o.parentElement,W=d.clientWidth,H=d.clientHeight,dpr=devicePixelRatio||1;if(o.width!=Math.round(W*dpr)||o.height!=Math.round(H*dpr)){o.width=Math.round(W*dpr);o.height=Math.round(H*dpr)}
+function mlTop(){if(!ML)return;const o=$('#mlo');if(!o)return;const d=o.parentElement,W=d.clientWidth,H=d.clientHeight,dpr=Math.min(2,devicePixelRatio||1);if(o.width!=Math.round(W*dpr)||o.height!=Math.round(H*dpr)){o.width=Math.round(W*dpr);o.height=Math.round(H*dpr)}
   const c=o.getContext('2d');c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,o.width,o.height);c.setTransform(dpr,0,0,dpr,0,0);const cen=ML.getCenter();
   const X=l=>ML.project([l,cen.lat]).x,Y=a=>ML.project([cen.lng,a]).y,b=ML.getBounds();hits=[];const l0=b.getWest(),l1=b.getEast(),a0=b.getSouth(),a1=b.getNorth();
   if(LYR.cont)try{drawCont(c,X,Y,l0,l1,a0,a1,contCol(mode))}catch(e){console.warn('cont',e)}try{sunDraw(c,X,Y,l0,l1,a0,a1)}catch(e){console.warn('sun',e)}try{vsDraw(c,X,Y)}catch(e){console.warn('viewshed',e)}try{wnDraw(c,X,Y)}catch(e){console.warn('wind',e)}
