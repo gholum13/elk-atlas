@@ -75,6 +75,8 @@ self.addEventListener('fetch', e => {
   // Firebase's libraries are versioned URLs: keep them so shared hunts and camps open with no signal
   if (u.hostname === 'www.gstatic.com' && u.pathname.startsWith('/firebasejs/')) { e.respondWith(cacheFirst(req, 'elk-fb')); return; }
   if (u.origin === location.origin && u.searchParams.has('v')) { e.respondWith(cacheFirst(req, ASSET_CACHE)); return; }
+  // pre-built fast LiDAR tiles live with the other LiDAR tiles (kept across releases, capped in number)
+  if (u.origin === R2 && u.pathname.startsWith('/lidar/') && u.pathname.endsWith('.jpg')) { e.respondWith(lidarTile(req)); return; }
   // map data from R2; if R2 can't be reached and nothing is cached, try the same file on this site
   if (u.origin === R2 && u.searchParams.has('v')) { e.respondWith(cacheFirst(req, ASSET_CACHE).catch(() => fetch(new URL('.' + u.pathname + u.search, self.registration.scope)))); return; }
   if (u.hostname === 'fonts.googleapis.com' || u.hostname === 'fonts.gstatic.com') { e.respondWith(cacheFirst(req, FONT_CACHE)); return; }
