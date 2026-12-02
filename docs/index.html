@@ -936,7 +936,7 @@ body.tabV:not(.mapFS)::before{content:"";position:fixed;left:0;right:0;top:0;hei
 <div id="hvSheet" hidden><div class="msBack" data-hvx="1"></div><div class="msBox" role="dialog" aria-modal="true" aria-labelledby="hvT"><div class="msHead"><b id="hvT">Log a harvest</b><button class="btn" data-hvx="1" aria-label="Close">✕</button></div><div id="hvBody"></div></div></div>
 <div id="setSheet" hidden><div class="msBack" data-ssx="1"></div><div class="msBox" role="dialog" aria-modal="true" aria-labelledby="ssT"><div class="msHead"><b id="ssT">Settings</b><button class="btn" data-ssx="1" aria-label="Close">✕</button></div><div id="ssBody"></div></div></div>
 <footer><div class="offl" id="offBox"></div>Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> (ODbL): the base for roads, tracks and trails, with Forest Service and BLM travel-map rules on top. Sources: CPW 2026 elk post-draw and secondary-draw reports, 2025 elk harvest report, 2025 post-hunt population and sex-ratio estimates, 2026 big game brochure (hunt code units); CPW GMU boundaries and managed properties; BLM Colorado surface management agency; USFS recreation sites and wilderness; OSRM road routing (OpenStreetMap); Airbnb listings searched Nov 27, 2026 for Oct 2027 dates. OTC units are inferred from where no limited bull tag exists for that season; confirm against the brochure's OTC map. 2027 season dates and prices are not yet set. Always confirm boundaries and access before hunting.</footer>
-<div class="appFoot" id="appFoot" data-noloc><button type="button" class="lbtn ftShare" id="ftShare"><i class="ic ic-share" aria-hidden="true"></i> Share this app</button><br><b>Big Game Atlas</b> v<span id="bVer">1.1.101</span> · Updated <span id="bDate">Dec 2, 2026</span><br>Built by Gabe Holum with Claude · <a href="#privacy">Privacy</a></div>
+<div class="appFoot" id="appFoot" data-noloc><button type="button" class="lbtn ftShare" id="ftShare"><i class="ic ic-share" aria-hidden="true"></i> Share this app</button><br><b>Big Game Atlas</b> v<span id="bVer">1.1.103</span> · Updated <span id="bDate">Dec 2, 2026</span><br>Built by Gabe Holum with Claude · <a href="#privacy">Privacy</a></div>
 <script src="firebase-config.js"></script>
 <script>
 const RB='https://pub-fdd5fd8ebfe14182b410c23c4051f681.r2.dev/'/*RB*/,RBX=/^(states|roads|terrain)\//;
@@ -6447,19 +6447,24 @@ function mlSync(){if(ML3D)try{ml3dPins()}catch(e){}if(!ML)return;if(!$('#unit').
   mlRoads();mlWater()}
 
 /* overlay canvas above the GPU map: waypoints, tracks, GPS, measure, drawings, wind, shot and route tools, drawn with the classic code */
-/* pins, tracks, tools and the scent cone are drawn on a canvas over the GPU map. While the map moves, the last drawing is slid and scaled with
-   the map (a GPU transform, no redrawing), and redrawn exactly every 300 ms and when the map stops; so panning stays smooth however many pins */
+/* pins, tracks, tools and the scent cone are drawn on a canvas over the GPU map. While the map pans, the last drawing slides with it (a GPU
+   transform, no redrawing), redrawn exactly every 300 ms and when the map stops; zooming redraws every frame. The scale bar has its own canvas
+   so it stays put. */
+function mlScale(){const o=$('#mlo');if(!o)return;const d=o.parentElement;let sb=$('#mlsb');if(!sb){sb=document.createElement('canvas');sb.id='mlsb';sb.style.cssText='position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:1';d.appendChild(sb)}
+  const W=d.clientWidth,H=d.clientHeight,dpr=Math.min(2,devicePixelRatio||1);if(sb.width!=Math.round(W*dpr)||sb.height!=Math.round(H*dpr)){sb.width=Math.round(W*dpr);sb.height=Math.round(H*dpr)}
+  const c=sb.getContext('2d');c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,sb.width,sb.height);if(ML.getPitch()>.5)return;c.setTransform(dpr,0,0,dpr,0,0);const cen=ML.getCenter(),vs=V.s;V.s=512*2**ML.getZoom()/360/Math.cos(cen.lat*Math.PI/180);try{scaleBar(c,W,H,$('#cv'))}finally{V.s=vs}}
 let MLTD=null;
-function mlTop(){if(!ML)return;const o=$('#mlo');if(!o)return;if(ML.getPitch()>.5||ML.getBearing()){if(o.style.display!='none'){o.style.display='none';hits=[]}return}if(o.style.display=='none')o.style.display='';
-  if(MLTD&&ML.isMoving()&&!ML.getPitch()&&performance.now()-MLTD.t<300){const k=2**(ML.getZoom()-MLTD.z),p=ML.project(MLTD.c);
-    o.style.transformOrigin='0 0';o.style.transform=`translate(${p.x-k*MLTD.px}px,${p.y-k*MLTD.py}px) scale(${k})`;return}
+function mlTop(){if(!ML)return;const o=$('#mlo');if(!o)return;if(ML.getPitch()>.5||ML.getBearing()){if(o.style.display!='none'){o.style.display='none';hits=[]}mlScale();return}if(o.style.display=='none')o.style.display='';
+  /* a pure pan slides the last drawing; any zoom redraws, so pins and trails keep their size smoothly */
+  if(MLTD&&ML.isMoving()&&!ML.getPitch()&&Math.abs(ML.getZoom()-MLTD.z)<1e-4&&performance.now()-MLTD.t<300){const p=ML.project(MLTD.c);
+    o.style.transform=`translate(${p.x-MLTD.px}px,${p.y-MLTD.py}px)`;mlScale();return}
   mlTopFull()}
 function mlTopFull(){if(!ML)return;const o=$('#mlo');if(!o)return;const d=o.parentElement,W=d.clientWidth,H=d.clientHeight,dpr=Math.min(2,devicePixelRatio||1);o.style.transform='';{const cc=ML.getCenter(),pc=ML.project(cc);MLTD={c:cc,z:ML.getZoom(),t:performance.now(),px:pc.x,py:pc.y}}if(o.width!=Math.round(W*dpr)||o.height!=Math.round(H*dpr)){o.width=Math.round(W*dpr);o.height=Math.round(H*dpr)}
   const c=o.getContext('2d');c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,o.width,o.height);c.setTransform(dpr,0,0,dpr,0,0);const cen=ML.getCenter();
   const X=l=>ML.project([l,cen.lat]).x,Y=a=>ML.project([cen.lng,a]).y,b=ML.getBounds();hits=[];const l0=b.getWest(),l1=b.getEast(),a0=b.getSouth(),a1=b.getNorth();
   if(LYR.cont&&mode=='lidar')try{drawCont(c,X,Y,l0,l1,a0,a1,contCol(mode))}catch(e){console.warn('cont',e)}try{sunDraw(c,X,Y,l0,l1,a0,a1)}catch(e){console.warn('sun',e)}try{vsDraw(c,X,Y)}catch(e){console.warn('viewshed',e)}try{wnDraw(c,X,Y)}catch(e){console.warn('wind',e)}
   try{drawTop(c,X,Y,l0,l1,a0,a1)}catch(e){console.warn(e)}
-  const vs=V.s;V.s=512*2**ML.getZoom()/360/Math.cos(cen.lat*Math.PI/180);try{scaleBar(c,W,H,$('#cv'))}finally{V.s=vs}}
+  mlScale()}
 /* raster tiles painted from the app's own grids (elevation bands, elk range, wolves, landlocked, access-distance fade, terrain colours, cover, parcels) */
 async function mlPaint(k,z,x,y){const S=512,n=2**z,cv=document.createElement('canvas');cv.width=cv.height=S;const c=cv.getContext('2d');
   const X=l=>((l+180)/360*n-x)*S,Y=a=>{const r=a*Math.PI/180;return ((1-Math.log(Math.tan(r)+1/Math.cos(r))/Math.PI)/2*n-y)*S};
