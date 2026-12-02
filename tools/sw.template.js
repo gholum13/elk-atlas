@@ -71,6 +71,8 @@ self.addEventListener('fetch', e => {
   const u = new URL(req.url);
   // the app page opens straight from this phone's copy (no waiting on a weak signal); a new release installs a new worker,
   // which brings a fresh copy, and the page offers a reload ("The atlas has been updated")
+  // other pages of the site (the stand-alone GPU map test, mlbeta.html) are not the app: let the browser load them
+  if (req.mode === 'navigate' && /\.html$/.test(u.pathname) && !/\/index\.html$/.test(u.pathname)) return;
   if (req.mode === 'navigate') { e.respondWith(shellFirst(req)); return; }
   // Firebase's libraries are versioned URLs: keep them so shared hunts and camps open with no signal
   if (u.hostname === 'www.gstatic.com' && u.pathname.startsWith('/firebasejs/')) { e.respondWith(cacheFirst(req, 'elk-fb')); return; }
