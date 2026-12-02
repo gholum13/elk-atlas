@@ -37,6 +37,7 @@ J = {
  'places': lambda: [esri(TW + "/Places_CouSub_ConCity_SubMCD/MapServer/4", O + "places.json", "STATE='02'"), esri(TW + "/Places_CouSub_ConCity_SubMCD/MapServer/5", O + "cdp.json", "STATE='02'")],
  'tprim': lambda: dl(TW + "/Transportation/MapServer/2", O + "tprim.geojson", fields="NAME,RTTYP,MTFCC", off="0.0001", page=500, bbox=True),
  'tsec': lambda: dl(TW + "/Transportation/MapServer/6", O + "tsec.geojson", where="MTFCC='S1200'", fields="NAME,RTTYP,MTFCC", off="0.0001", page=500, bbox=True),
+ 'nps': lambda: dl("https://services1.arcgis.com/fBc8EJBxQRMcHlei/arcgis/rest/services/NPS_Land_Resources_Division_Boundary_and_Tract_Data_Service/FeatureServer/2", O + "nps.geojson", where="STATE='AK'", fields="UNIT_CODE,UNIT_NAME,UNIT_TYPE", off="0.002", page=5),
  'moose': lambda: dl(A + "/homeranges/LandMammals_layers/MapServer/6", O + "moose.geojson", off="0.002", page=5),
  'caribou': lambda: dl(A + "/homeranges/LandMammals_layers/MapServer/2", O + "caribou.geojson", off="0.002", page=5),
 }
