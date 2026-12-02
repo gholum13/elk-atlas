@@ -53,7 +53,7 @@ def pending():
     for a in db.collection('admins').stream():                 # entitled accounts (later: paid ones too)
         d = db.collection('users').document(a.id).get()
         for key, r in ((d.to_dict() or {}).get('fastLidar') or {}).items():
-            if isinstance(r, dict) and not r.get('done') and r.get('bb') and len(r['bb']) == 4:
+            if isinstance(r, dict) and (not r.get('done') or (r.get('at') or 0) > r['done']) and r.get('bb') and len(r['bb']) == 4:
                 out.append((a.id, key, r))
     return db, out
 
@@ -115,9 +115,35 @@ def build(st, unit, bb):
 
 db, todo = pending()
 print(f'{len(todo)} unit(s) waiting')
-for i, (uid, key, r) in enumerate(todo[:3], 1):                                      # a few per run keeps each run well under the job time limit
-    t0 = time.time()
-    n, nb, bad = build(str(r['st']).upper(), str(r['unit']), [float(v) for v in r['bb']])
-    print(f'unit {i}: {n} tiles, {nb / 1e6:.0f} MB, {bad} failed blocks, {(time.time() - t0) / 60:.1f} min')
-    if db is not None and uid:
-        db.collection('users').document(uid).set({'fastLidar': {key: {'done': int(time.time() * 1000), 'tiles': n}}}, merge=True)
+def built(st, unit):
+    try:
+        return json.loads(s3.get_object(Bucket=BUCKET, Key=f'lidar/{st.lower()}/{unit}/meta.json')['Body'].read())
+    except Exception:
+        return None
+
+
+done = 0
+for i, (uid, key, r) in enumerate(todo, 1):
+    st, unit = str(r['st']).upper(), str(r['unit'])
+    meta = built(st, unit)
+    if not meta:
+        if done >= 3:                                              # a few builds per run keeps each run well under the time limit
+            continue
+        t0 = time.time()
+        n, nb, bad = build(st, unit, [float(v) for v in r['bb']])
+        done += 1
+        print(f'unit {i}: {n} tiles, {nb / 1e6:.0f} MB, {bad} failed blocks, {(time.time() - t0) / 60:.1f} min')
+        meta = built(st, unit)
+    else:
+        print(f'unit {i}: already built')
+    if db is None or not uid or not meta:
+        continue
+    # share with everyone in the hunt or camp, but only one this account owns
+    g = r.get('grp')
+    if g and isinstance(g, str) and '/' not in g:
+        h = db.document(f'groups/{g}/meta/hunt').get()
+        if h.exists and (h.to_dict() or {}).get('owner') == uid:
+            db.document(f'groups/{g}/meta/hunt').set({'fastLidar': {key: meta['v']}}, merge=True)
+        else:
+            print(f'unit {i}: not shared (the hunt or camp has another owner)')
+    db.collection('users').document(uid).set({'fastLidar': {key: {'done': int(time.time() * 1000)}}}, merge=True)
