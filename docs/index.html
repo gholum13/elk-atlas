@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<!-- map tile servers: open the connections early so the first tiles don’t wait on the handshake --><link rel="preconnect" href="https://basemap.nationalmap.gov" crossorigin><link rel="preconnect" href="https://elevation.nationalmap.gov" crossorigin><link rel="preconnect" href="https://imagery.geoplatform.gov" crossorigin><link rel="preconnect" href="https://pub-fdd5fd8ebfe14182b410c23c4051f681.r2.dev" crossorigin><link rel="preconnect" href="https://s3.amazonaws.com" crossorigin>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/touch-180.png">
@@ -937,7 +938,7 @@ body.tabV:not(.mapFS)::before{content:"";position:fixed;left:0;right:0;top:0;hei
 <div id="hvSheet" hidden><div class="msBack" data-hvx="1"></div><div class="msBox" role="dialog" aria-modal="true" aria-labelledby="hvT"><div class="msHead"><b id="hvT">Log a harvest</b><button class="btn" data-hvx="1" aria-label="Close">✕</button></div><div id="hvBody"></div></div></div>
 <div id="setSheet" hidden><div class="msBack" data-ssx="1"></div><div class="msBox" role="dialog" aria-modal="true" aria-labelledby="ssT"><div class="msHead"><b id="ssT">Settings</b><button class="btn" data-ssx="1" aria-label="Close">✕</button></div><div id="ssBody"></div></div></div>
 <footer><div class="offl" id="offBox"></div>Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> (ODbL): the base for roads, tracks and trails, with Forest Service and BLM travel-map rules on top. Sources: CPW 2026 elk post-draw and secondary-draw reports, 2025 elk harvest report, 2025 post-hunt population and sex-ratio estimates, 2026 big game brochure (hunt code units); CPW GMU boundaries and managed properties; BLM Colorado surface management agency; USFS recreation sites and wilderness; OSRM road routing (OpenStreetMap); Airbnb listings searched Nov 27, 2026 for Oct 2027 dates. OTC units are inferred from where no limited bull tag exists for that season; confirm against the brochure's OTC map. 2027 season dates and prices are not yet set. Always confirm boundaries and access before hunting.</footer>
-<div class="appFoot" id="appFoot" data-noloc><button type="button" class="lbtn ftShare" id="ftShare"><i class="ic ic-share" aria-hidden="true"></i> Share this app</button><br><b>Big Game Atlas</b> v<span id="bVer">1.1.114</span> · Updated <span id="bDate">Dec 2, 2026</span><br>Built by Gabe Holum with Claude · <a href="#privacy">Privacy</a></div>
+<div class="appFoot" id="appFoot" data-noloc><button type="button" class="lbtn ftShare" id="ftShare"><i class="ic ic-share" aria-hidden="true"></i> Share this app</button><br><b>Big Game Atlas</b> v<span id="bVer">1.1.115</span> · Updated <span id="bDate">Dec 2, 2026</span><br>Built by Gabe Holum with Claude · <a href="#privacy">Privacy</a></div>
 <script src="firebase-config.js"></script>
 <script>
 const RB='https://pub-fdd5fd8ebfe14182b410c23c4051f681.r2.dev/'/*RB*/,RBX=/^(states|roads|terrain)\//;
@@ -6315,13 +6316,21 @@ function ml3dPins(){if(!ML||!ML.getSource('wp3d'))return;const F=[],X3=[];for(co
   ML.getSource('x3d').setData(mlFC(X3));
   if(FB)for(const [id,m] of Object.entries(MEMB||{})){if(id==FBU)continue;for(const w of (m.wps||[]))if(w.lo!=null)F.push({type:'Feature',properties:{n:(w.n||'')+' · '+(m.name||'partner'),o:1,lo:w.lo,la:w.la},geometry:{type:'Point',coordinates:[w.lo,w.la]}})}
   ML.getSource('wp3d').setData(mlFC(F))}
+/* trim the 1/66 border off a fast-LiDAR tile in a background thread (OffscreenCanvas), so decoding and re-encoding tiles never stalls the map;
+   phones without OffscreenCanvas do it here */
+let MLCW=null,MLCN=0;const MLCP=new Map();
+function mlCrop(buf,type){if(MLCW===null){try{if(typeof OffscreenCanvas=='undefined')throw 0;MLCW=new Worker(URL.createObjectURL(new Blob([`onmessage=async e=>{const {id,buf,type}=e.data;try{const bm=await createImageBitmap(new Blob([buf])),bd=Math.round(bm.width/66),n=bm.width-2*bd,c=new OffscreenCanvas(n,n);c.getContext('2d').drawImage(bm,bd,bd,n,n,0,0,n,n);bm.close();const b=await c.convertToBlob({type,quality:.9}),ab=await b.arrayBuffer();postMessage({id,ab},[ab])}catch(x){postMessage({id,err:String(x)})}}`],{type:'text/javascript'})));
+    MLCW.onmessage=e=>{const f=MLCP.get(e.data.id);if(f){MLCP.delete(e.data.id);f(e.data)}};MLCW.onerror=()=>{MLCW=false;for(const f of MLCP.values())f({err:1});MLCP.clear()}}catch(e){MLCW=false}}
+  if(MLCW)return new Promise((ok,no)=>{const id=++MLCN;MLCP.set(id,d=>d.err?mlCropHere(buf,type).then(ok,no):ok(d.ab));const b2=buf.slice(0);MLCW.postMessage({id,buf:b2,type},[b2])});
+  return mlCropHere(buf,type)}
+async function mlCropHere(buf,type){const bm=await createImageBitmap(new Blob([buf])),bd=Math.round(bm.width/66),n=bm.width-2*bd,cv=document.createElement('canvas');cv.width=cv.height=n;cv.getContext('2d').drawImage(bm,bd,bd,n,n,0,0,n,n);bm.close&&bm.close();return mlBuf(cv,type,.9)}
 function mlFC(f){return {type:'FeatureCollection',features:f}}
 function mlStyle(){const base=location.href.replace(/[?#].*$/,'').replace(/[^/]*$/,'');
   const wz=(w,add=0,m=null)=>{const f=k=>m?['+',['*',w*k,m],add]:w*k+add;return ['interpolate',['exponential',1.6],['zoom'],8,f(.45),12,f(.9),14,f(1.3),17,f(2.6)]};
   const L=[{id:'bg',type:'background',paint:{'background-color':'#efe8da'}},
-    {id:'img',type:'raster',source:'img',layout:{visibility:'none'}},{id:'naip',type:'raster',source:'naip',minzoom:13,layout:{visibility:'none'}},{id:'topo',type:'raster',source:'topo',layout:{visibility:'none'}},
+    {id:'img',type:'raster',source:'img',layout:{visibility:'none'}},{id:'naip',type:'raster',source:'naip',minzoom:13,layout:{visibility:'none'},paint:{'raster-fade-duration':80}},{id:'topo',type:'raster',source:'topo',layout:{visibility:'none'}},
     {id:'terr',type:'raster',source:'pv_terr',layout:{visibility:'none'}},{id:'vegl',type:'raster',source:'pv_veg',maxzoom:11,layout:{visibility:'none'},paint:{'raster-opacity':.78}},{id:'nlcd',type:'raster',source:'nlcd',minzoom:11,layout:{visibility:'none'},paint:{'raster-opacity':.78}},
-    {id:'lid',type:'raster',source:'lid',layout:{visibility:'none'}},{id:'lidf',type:'raster',source:'lidf',minzoom:9,layout:{visibility:'none'}},{id:'lidov',type:'raster',source:'lidov',layout:{visibility:'none'},paint:{'raster-opacity':.55}},
+    {id:'lid',type:'raster',source:'lid',layout:{visibility:'none'},paint:{'raster-fade-duration':80}},{id:'lidf',type:'raster',source:'lidf',minzoom:9,layout:{visibility:'none'},paint:{'raster-fade-duration':80}},{id:'lidov',type:'raster',source:'lidov',layout:{visibility:'none'},paint:{'raster-opacity':.55}},
     {id:'own',type:'raster',source:'own',paint:{'raster-opacity':1,'raster-fade-duration':200}},{id:'ownov',type:'raster',source:'ownov',layout:{visibility:'none'}},
     {id:'relief',type:'raster',source:'relief',paint:{'raster-opacity':.28,'raster-contrast':.1}},
     {id:'w-fill',type:'fill',source:'water',filter:['==',['geometry-type'],'Polygon'],minzoom:8,paint:{'fill-color':'#a8cff0','fill-outline-color':'#4a8fd0'}},
@@ -6370,9 +6379,7 @@ async function mlOpen(){if(ML)return;const b=$('#mlBtn');b.querySelector('span')
       for(const u of urls){try{const r=await fetch(u,{signal:p.signal});if(r.ok){const t=r.headers.get('content-type')||'';if(/image/.test(t)||!t){
         /* USGS LiDAR is asked for at exactly 512 px with no border (the classic map's 1,056-px bordered tiles cost 4 MB each and crashed iPhones);
            the fast R2 tiles carry a border of 1/66 of their width, cropped off here */
-        if(!SUPK(kind)||u!==fu)return {data:await r.arrayBuffer()};const bm=await createImageBitmap(await r.blob()),bd=Math.round(bm.width/66),n=bm.width-2*bd;
-        const cv=document.createElement('canvas');cv.width=cv.height=n;cv.getContext('2d').drawImage(bm,bd,bd,n,n,0,0,n,n);bm.close&&bm.close();
-        return {data:await mlBuf(cv,kind=='lhs'||kind=='lgs'?'image/jpeg':'image/png',.88)}}}if(u===fu)FLMISS.add(u)}catch(e){if(e&&e.name=='AbortError')throw e;if(u===fu)FLMISS.add(u);else if(k=='img'&&!/basemap\.nationalmap/.test(u)&&++MLNF>=3)MLNX=1}}
+        if(!SUPK(kind)||u!==fu)return {data:await r.arrayBuffer()};return {data:await mlCrop(await r.arrayBuffer(),kind=='lhs'||kind=='lgs'?'image/jpeg':'image/png')}}}if(u===fu)FLMISS.add(u)}catch(e){if(e&&e.name=='AbortError')throw e;if(u===fu)FLMISS.add(u);else if(k=='img'&&!/basemap\.nationalmap/.test(u)&&++MLNF>=3)MLNX=1}}
       return {data:await ML_BLANK()}});
     gl.addProtocol('elksma',async(p)=>{if(MLDBG.mlpv===0)return {data:await ML_BLANK()};const m=p.url.match(/(\d+)\/(\d+)\/(\d+)(\?ov=1)?$/),z=+m[1],x=+m[2],y=+m[3];
     try{await loadExtras();const im=await loadImgP(z>=15?TURL.smx(z,x,y):TSRC.sma+z+'/'+y+'/'+x);SMOV=!!m[4];let cv;try{cv=smaRecolor(im,z,x,y)}finally{SMOV=false}if(!cv)return {data:await ML_BLANK()};return {data:await mlBuf(cv)}}catch(e){return {data:await ML_BLANK()}}})}
