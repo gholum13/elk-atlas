@@ -5,7 +5,7 @@ Each data/map file gets a content hash (?v=...). Phones keep cached copies
 across updates and only re-download files whose hash changed."""
 import hashlib, json, os, re, pathlib, sys
 ROOT = pathlib.Path(__file__).resolve().parent.parent / 'docs'
-ASSETS = ['data.json', 'sources.json', 'gmuhr.txt', 'cpwacc.txt', 'extra.json', 'veg.png', 'elkrange.png', 'own.png', 'wolf.png', 'elev2.png']
+ASSETS = ['data.json', 'sources.json', 'verify.json', 'gmuhr.txt', 'cpwacc.txt', 'extra.json', 'veg.png', 'elkrange.png', 'own.png', 'wolf.png', 'elev2.png']
 ASSETS += sorted('roads/' + f for f in os.listdir(ROOT / 'roads') if f.endswith('.json'))
 ASSETS += sorted('terrain/' + f for f in os.listdir(ROOT / 'terrain') if f.endswith('.jpg'))
 for st in sorted(os.listdir(ROOT / 'states')) if (ROOT / 'states').exists() else []:
