@@ -6,10 +6,14 @@ const FIRST = __FIRST__;      // data needed for the core views, cached on insta
 const R2 = '__RB__';          // states/, roads/ and terrain/ live in the Cloudflare R2 bucket
 const CORE_CACHE = 'elk-core-' + VERSION, ASSET_CACHE = 'elk-assets', FONT_CACHE = 'elk-fonts';
 
+// some hosts (Cloudflare Pages, which serves rutdex.com) answer index.html with a redirect to ./; Safari refuses a redirected
+// response for a page load, so cached copies are stored as plain responses
+const clean = async r => r.redirected ? new Response(await r.blob(), { status: r.status, statusText: r.statusText, headers: r.headers }) : r;
+
 self.addEventListener('install', e => {
   e.waitUntil((async () => {
     const c = await caches.open(CORE_CACHE);
-    await c.addAll(CORE.map(u => new Request(u, { cache: 'reload' })));
+    await Promise.all(CORE.map(async u => { const r = await fetch(new Request(u, { cache: 'reload' })); if (!r.ok) throw new Error('install ' + u); await c.put(u, await clean(r)); }));
     const a = await caches.open(ASSET_CACHE);
     for (const u of FIRST) { if (!(await a.match(u))) { try { const r = await fetch(u); if (r.ok) await a.put(u, r); } catch (err) {} } }
     await self.skipWaiting();
@@ -51,7 +55,7 @@ const lidarTile = req => tileRun(req, 'elk-lidar'), photoTile = req => tileRun(r
 async function networkFirst(req) {
   const c = await caches.open(CORE_CACHE);
   try {
-    const res = await Promise.race([fetch(req.url, { cache: 'no-cache', credentials: 'same-origin' }), new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 6000))]);
+    const res = await clean(await Promise.race([fetch(req.url, { cache: 'no-cache', credentials: 'same-origin' }), new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 6000))]));
     if (res.ok) c.put(req, res.clone());
     return res;
   } catch (err) {
