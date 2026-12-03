@@ -1,9 +1,7 @@
 name: Set R2 CORS origins
+# manual only: the R2 key the workflows use can read and write files but not change bucket settings, so this
+# needs a key with admin rights; otherwise set the same origins in the Cloudflare dashboard (README)
 on:
-  push:
-    branches: [main]
-    paths:
-      - 'tools/r2_cors.py'
   workflow_dispatch: {}
 permissions:
   contents: read
