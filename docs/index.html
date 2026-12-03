@@ -940,7 +940,7 @@ body.tabV:not(.mapFS)::before{content:"";position:fixed;left:0;right:0;top:0;hei
 <div id="hvSheet" hidden><div class="msBack" data-hvx="1"></div><div class="msBox" role="dialog" aria-modal="true" aria-labelledby="hvT"><div class="msHead"><b id="hvT">Log a harvest</b><button class="btn" data-hvx="1" aria-label="Close">✕</button></div><div id="hvBody"></div></div></div>
 <div id="setSheet" hidden><div class="msBack" data-ssx="1"></div><div class="msBox" role="dialog" aria-modal="true" aria-labelledby="ssT"><div class="msHead"><b id="ssT">Settings</b><button class="btn" data-ssx="1" aria-label="Close">✕</button></div><div id="ssBody"></div></div></div>
 <footer><div class="offl" id="offBox"></div>Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> (ODbL): the base for roads, tracks and trails, with Forest Service and BLM travel-map rules on top. Sources: CPW 2026 elk post-draw and secondary-draw reports, 2025 elk harvest report, 2025 post-hunt population and sex-ratio estimates, 2026 big game brochure (hunt code units); CPW GMU boundaries and managed properties; BLM Colorado surface management agency; USFS recreation sites and wilderness; OSRM road routing (OpenStreetMap); Airbnb listings searched Nov 27, 2026 for Oct 2027 dates. OTC units are inferred from where no limited bull tag exists for that season; confirm against the brochure's OTC map. 2027 season dates and prices are not yet set. Always confirm boundaries and access before hunting.</footer>
-<div class="appFoot" id="appFoot" data-noloc><button type="button" class="lbtn ftShare" id="ftShare"><i class="ic ic-share" aria-hidden="true"></i> Share this app</button><br><b>Rutdex</b> v<span id="bVer">1.2.0</span> · Updated <span id="bDate">Dec 2, 2026</span><br>Built by Gabe Holum with Claude · <a href="#privacy">Privacy</a></div>
+<div class="appFoot" id="appFoot" data-noloc><button type="button" class="lbtn ftShare" id="ftShare"><i class="ic ic-share" aria-hidden="true"></i> Share this app</button><br><b>Rutdex</b> v<span id="bVer">1.2.1</span> · Updated <span id="bDate">Dec 2, 2026</span><br>Built by Gabe Holum with Claude · <a href="#privacy">Privacy</a></div>
 <script src="firebase-config.js"></script>
 <script>
 const RB='https://pub-fdd5fd8ebfe14182b410c23c4051f681.r2.dev/'/*RB*/,RBX=/^(states|roads|terrain)\//;
@@ -6709,7 +6709,10 @@ init().catch(e=>{$('#rank').innerHTML='<li>Could not load the map data.</li>';co
    offline downloads and settings belong to this address and stay behind). ?rxmove=1 shows it anywhere, for testing */
 (function(){const here=location.hostname=='gholum13.github.io'||/[?&]rxmove=1/.test(location.search);if(!here)return;
   try{if(sessionStorage.getItem('rxMoveSeen'))return}catch(e){}
-  setTimeout(async()=>{let a=null;try{a=await acctState()}catch(e){}if(document.getElementById('rxMove'))return;
+  setTimeout(async()=>{
+    // only once rutdex.com is really up (until the domain is connected it doesn't answer, and the link would go nowhere)
+    if(!/[?&]rxmove=1/.test(location.search)){try{await Promise.race([fetch('https://rutdex.com/manifest.webmanifest?ping='+Date.now(),{mode:'no-cors',cache:'no-store'}),new Promise((_,j)=>setTimeout(()=>j(new Error('t')),8000))])}catch(e){return}}
+    let a=null;try{a=await acctState()}catch(e){}if(document.getElementById('rxMove'))return;
     let hasH=false;try{hasH=(JSON.parse(localStorage.getItem('elkHunts')||'[]')||[]).length>0}catch(e){}
     const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
     const who=a&&a.uid?(a.email?`<b>${esc(a.email)}</b>`:'the same account'):'';
