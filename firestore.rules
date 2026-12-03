@@ -22,6 +22,10 @@ service cloud.firestore {
       allow read: if request.auth != null && request.auth.uid == uid;
       allow write: if false;
     }
+    // the admin's data-verification checklist (ticks and notes), shared across the admin's devices
+    match /verify/{doc} {
+      allow read, write: if isAdmin();
+    }
     match /admin/{doc} {
       allow read: if request.auth != null
         && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
